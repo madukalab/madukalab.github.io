@@ -2147,13 +2147,11 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
 .recent-player-data strong { font-size: 14px; overflow-wrap: anywhere; }
 .recent-player-data span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .recent-players time { flex-shrink: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.ranking-movement-note { font-size: 12px; color: var(--muted); margin: 12px 0; }
 .school-movement { display: inline-block; margin-left: 7px; padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
 .school-movement.is-up { color: #24733c; background: #e6f3e8; }
 .school-movement.is-down { color: #b13a32; background: #fce9e7; }
 body.marquez-theme .recent-players { background: #211c24; border-color: #5a4145; }
-body.marquez-theme .recent-player-data span, body.marquez-theme .recent-players time,
-body.marquez-theme .ranking-movement-note { color: #d2c7be; }
+body.marquez-theme .recent-player-data span, body.marquez-theme .recent-players time { color: #d2c7be; }
 
 .recent-player-result { display: grid; gap: 4px; flex-shrink: 0; text-align: right; }
 .recent-player-result strong { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -2375,8 +2373,6 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
             <span>Escola</span>
             <span>Punts</span>
           </div>
-
-          <p class="ranking-movement-note">↑ ↓ Canvi de posició des de l’última classificació carregada en aquest navegador.</p>
           <ol id="ranking-list"></ol>
 
           <button
@@ -4247,23 +4243,6 @@ registrationStyle.textContent = `
     margin-top: 0;
   }
 
-  /* Explicació de les fletxes */
-
-  .ranking-arrow-info {
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .ranking-arrow-info > summary {
-    font-size: 12px;
-    font-weight: 400;
-  }
-
-  .ranking-arrow-info .ranking-movement-note {
-    margin: 8px 0 0;
-  }
-
   @keyframes registration-spin {
     to { transform: rotate(360deg); }
   }
@@ -4306,23 +4285,6 @@ rankingTitle.before(toolbar);
 toolbar.append(rankingTitle, rankingRefresh);
 
 rankingRefresh.textContent = '↻ Actualitza';
-
-// L’explicació de les fletxes deixa d’ocupar espai permanent.
-
-const movementNote = individualPanel.querySelector(
-  '.ranking-movement-note'
-);
-
-if (movementNote) {
-  const arrowInfo = document.createElement('details');
-  const summary = document.createElement('summary');
-
-  arrowInfo.className = 'ranking-arrow-info';
-  summary.textContent = 'ⓘ Sobre les fletxes';
-
-  arrowInfo.append(summary, movementNote);
-  rankingMore.after(arrowInfo);
-}
 
 // ESTATS DEL BOTÓ DE REGISTRE
 
@@ -4469,6 +4431,14 @@ rankingForm.addEventListener('submit', async event => {
     setRankingBusy(false);
   }
 });
+
+  // Controls de la classificació.
+  rankingRefresh.addEventListener('click', refreshRanking);
+
+  rankingMore.addEventListener('click', () => {
+    rankingExpanded = !rankingExpanded;
+    renderRanking();
+  });
 
   // ENTRADA AL JOC
 

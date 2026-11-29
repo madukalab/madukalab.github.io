@@ -2162,7 +2162,6 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
 .recent-participants-card { min-width: 0; margin: 22px 0 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
 .recent-ticker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .recent-ticker-heading h3 { margin: 0; font-size: 18px; }
-.recent-ticker-pause { padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 13px; }
 .recent-ticker-viewport { overflow: hidden; min-width: 0; border-radius: 12px; }
 #recent-ticker-track { display: flex; width: max-content; transform: translateX(0); }
 .recent-participants-card .recent-players-list { display: flex; flex: none; gap: 12px; list-style: none; margin: 0; padding: 0 12px 0 0; }
@@ -2176,18 +2175,15 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
 .recent-participants-card #recent-players-status { margin: 8px 0 0; }
 .recent-participants-card #recent-players-status:empty { display: none; }
 .recent-ticker-viewport.is-moving #recent-ticker-track { animation: recent-ticker-slide var(--ticker-duration,60s) linear infinite; }
-.recent-ticker-viewport.is-paused #recent-ticker-track,
 .recent-participants-card:focus-within #recent-ticker-track { animation-play-state: paused; }
 @media(hover:hover) { .recent-participants-card:hover #recent-ticker-track { animation-play-state: paused; } }
 @keyframes recent-ticker-slide { to { transform: translateX(calc(-1 * var(--ticker-distance))); } }
-body.marquez-theme .recent-ticker-pause { background: #211c24; color: #fff3e7; border-color: #5a4145; }
 body.marquez-theme .recent-participants-card .recent-players-list li { background: #282027; border-color: #5a4145; }
 @media(max-width:480px) { .recent-participants-card { padding: 14px; } .recent-participants-card .recent-players-list li { flex-basis: 245px; width: 245px; } }
 @media(prefers-reduced-motion:reduce) {
  .recent-ticker-viewport.is-moving #recent-ticker-track { animation: none; }
  #recent-ticker-copy { display: none; }
  .recent-ticker-viewport { overflow-x: auto; }
- .recent-ticker-pause { display: none; }
 }
   </style>
 </head>
@@ -5122,13 +5118,6 @@ rankingForm.addEventListener('submit', async event => {
       const title = get('recent-players-title');
       title.before(heading);
       heading.append(title);
-      const pause = document.createElement('button');
-      pause.type = 'button';
-      pause.className = 'recent-ticker-pause';
-      pause.textContent = 'Pausa';
-      pause.setAttribute('aria-pressed', 'false');
-      pause.setAttribute('aria-controls', 'recent-ticker-viewport');
-      heading.append(pause);
       const viewport = document.createElement('div');
       viewport.id = 'recent-ticker-viewport';
       viewport.className = 'recent-ticker-viewport';
@@ -5141,12 +5130,6 @@ rankingForm.addEventListener('submit', async event => {
       list.before(viewport);
       viewport.append(track);
       track.append(list);
-      pause.addEventListener('click', () => {
-        const paused = pause.getAttribute('aria-pressed') !== 'true';
-        pause.setAttribute('aria-pressed', String(paused));
-        pause.textContent = paused ? 'Reprèn' : 'Pausa';
-        viewport.classList.toggle('is-paused', paused);
-      });
       if ('ResizeObserver' in window) {
         new ResizeObserver(updateRecentTicker).observe(viewport);
       } else {
@@ -5499,7 +5482,6 @@ rankingForm.addEventListener('submit', async event => {
     cursor: grabbing;
   }
 
-  .recent-ticker-viewport.is-paused #recent-ticker-track,
   .recent-ticker-viewport.is-dragging #recent-ticker-track,
   .recent-ticker-viewport:focus-visible #recent-ticker-track {
     animation-play-state: paused !important;

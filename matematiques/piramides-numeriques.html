@@ -5481,5 +5481,121 @@ rankingForm.addEventListener('submit', async event => {
   });
 })();
 </script>
+
+  <style>
+  /* Un clic no ha de deixar la cinta aturada. */
+  .recent-participants-card:focus-within #recent-ticker-track {
+    animation-play-state: running;
+  }
+
+  .recent-ticker-viewport {
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .recent-ticker-viewport.is-dragging {
+    cursor: grabbing;
+  }
+
+  .recent-ticker-viewport.is-paused #recent-ticker-track,
+  .recent-ticker-viewport.is-dragging #recent-ticker-track,
+  .recent-ticker-viewport:focus-visible #recent-ticker-track {
+    animation-play-state: paused !important;
+  }
+
+  @media (hover: hover) {
+    .recent-participants-card:hover #recent-ticker-track {
+      animation-play-state: paused !important;
+    }
+  }
+</style>
+
+<script>
+(() => {
+  const viewport = document.getElementById('recent-ticker-viewport');
+  const track = document.getElementById('recent-ticker-track');
+  const list = document.getElementById('recent-players-list');
+
+  if (!viewport || !track || !list) return;
+
+  let pointerId = null;
+  let startX = 0;
+  let startTime = 0;
+  let startScroll = 0;
+  let duration = 0;
+  let distance = 0;
+  let animation = null;
+
+  viewport.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    animation = track.getAnimations().find(item =>
+      item.effect && item.effect.target === track
+    ) || null;
+
+    duration = animation
+      ? Number(animation.effect.getComputedTiming().duration)
+      : 0;
+
+    distance = parseFloat(
+      getComputedStyle(track).getPropertyValue('--ticker-distance')
+    ) || list.getBoundingClientRect().width;
+
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startTime = animation ? Number(animation.currentTime) || 0 : 0;
+    startScroll = viewport.scrollLeft;
+
+    viewport.classList.add('is-dragging');
+    viewport.setPointerCapture(pointerId);
+
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+    }
+  });
+
+  viewport.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointerId) return;
+
+    const movement = event.clientX - startX;
+
+    if (animation && duration > 0 && distance > 0) {
+      const nextTime = startTime - movement * duration / distance;
+
+      // Manté la continuïtat quan s’arriba a qualsevol extrem.
+      animation.currentTime =
+        ((nextTime % duration) + duration) % duration;
+    } else {
+      // Alternativa quan l’usuari té el moviment reduït activat.
+      viewport.scrollLeft = startScroll - movement;
+    }
+
+    if (event.cancelable) event.preventDefault();
+  });
+
+  function finishDrag(event) {
+    if (event.pointerId !== pointerId) return;
+
+    const capturedPointer = pointerId;
+    pointerId = null;
+
+    viewport.classList.remove('is-dragging');
+
+    if (viewport.hasPointerCapture(capturedPointer)) {
+      viewport.releasePointerCapture(capturedPointer);
+    }
+
+    animation = null;
+  }
+
+  viewport.addEventListener('pointerup', finishDrag);
+  viewport.addEventListener('pointercancel', finishDrag);
+  viewport.addEventListener('lostpointercapture', finishDrag);
+})();
+</script>
+  
 </body>
 </html>

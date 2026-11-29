@@ -2157,6 +2157,46 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
 
 .recent-player-result { display: grid; gap: 4px; flex-shrink: 0; text-align: right; }
 .recent-player-result strong { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Últims participants: targeta independent entre el joc i els rànquings. */
+.recent-participants-card {
+  margin: 22px 0 16px; padding: 18px 20px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--paper);
+}
+.recent-participants-card h3 {
+  margin: 0 0 14px; font-size: 18px; line-height: 1.3;
+}
+.recent-participants-card .recent-players-list {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0; margin: 0; padding: 0;
+}
+.recent-participants-card .recent-players-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start; gap: 10px; min-width: 0;
+  padding: 0 16px; border: 0; border-right: 1px solid var(--line);
+}
+.recent-participants-card .recent-players-list li:first-child { padding-left: 0; }
+.recent-participants-card .recent-players-list li:last-child { border-right: 0; padding-right: 0; }
+.recent-participants-card .recent-player-data strong { font-size: 14px; }
+.recent-participants-card .recent-player-data span { font-size: 12px; }
+.recent-participants-card .recent-player-result { min-width: 0; }
+.recent-participants-card .recent-player-result strong { font-size: 14px; }
+.recent-participants-card time { font-size: 11px; }
+.recent-participants-card #recent-players-status { margin: 0; }
+.recent-participants-card #recent-players-status:empty { display: none; }
+@media(max-width:1000px) {
+  .recent-participants-card .recent-players-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .recent-participants-card .recent-players-list li,
+  .recent-participants-card .recent-players-list li:first-child {
+    padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .recent-participants-card .recent-players-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+}
+@media(max-width:480px) {
+  .recent-participants-card { margin-top: 16px; padding: 15px; }
+  .recent-participants-card h3 { font-size: 17px; }
+}
   </style>
 </head>
 
@@ -4194,34 +4234,6 @@ registrationStyle.textContent = `
     margin-top: 0;
   }
 
-  /* Activitat recent, sota la classificació */
-
-  .ranking-activity {
-    margin-top: 18px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-  }
-
-  .ranking-activity > summary {
-    padding: 8px 0;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .ranking-activity .recent-players {
-    margin: 8px 0 0;
-    padding: 12px;
-  }
-
-  .ranking-activity .recent-players h3 {
-    font-size: 13px;
-    margin-bottom: 10px;
-  }
-
-  .ranking-activity .recent-players-list li {
-    padding-bottom: 6px;
-  }
-
   /* Explicació de les fletxes */
 
   .ranking-arrow-info {
@@ -4281,21 +4293,6 @@ rankingTitle.before(toolbar);
 toolbar.append(rankingTitle, rankingRefresh);
 
 rankingRefresh.textContent = '↻ Actualitza';
-
-// Última activitat desplegable, al final del rànquing.
-
-const recentPlayers = individualPanel.querySelector('.recent-players');
-
-if (recentPlayers) {
-  const activity = document.createElement('details');
-  const summary = document.createElement('summary');
-
-  activity.className = 'ranking-activity';
-  summary.textContent = 'Última activitat';
-
-  activity.append(summary, recentPlayers);
-  individualPanel.append(activity);
-}
 
 // L’explicació de les fletxes deixa d’ocupar espai permanent.
 
@@ -5096,6 +5093,16 @@ rankingForm.addEventListener('submit', async event => {
     `;
 
     layout.append(panel);
+
+    // Activitat recent: targeta pròpia, visible damunt de les dues classificacions.
+    const recentCard = individual.querySelector('.recent-players');
+    if (recentCard) {
+      recentCard.classList.add('card', 'recent-participants-card');
+      recentCard.setAttribute('aria-labelledby', 'recent-players-title');
+      get('recent-players-title').textContent = 'Últims participants';
+      layout.before(recentCard);
+    }
+
 
     const schoolTowns = {
       'Escola Enxaneta': 'Valls',

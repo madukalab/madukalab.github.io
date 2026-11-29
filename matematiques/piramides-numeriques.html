@@ -4102,12 +4102,363 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
     }
   });
 
-  rankingRefresh.addEventListener('click', refreshRanking);
+// DISTRIBUCIÓ DEL REGISTRE I DEL RÀNQUING
 
-  rankingMore.addEventListener('click', () => {
-    rankingExpanded = !rankingExpanded;
-    renderRanking();
-  });
+const registrationStyle = document.createElement('style');
+
+registrationStyle.textContent = `
+  /* Registre sota la piràmide */
+
+  #ranking-form.registration-dock {
+    display: block;
+    margin: 14px 0 0;
+  }
+
+  #ranking-form.registration-dock button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 13px 18px;
+    border-radius: 14px;
+    font-size: 16px;
+    transition: background .2s, transform .2s;
+  }
+
+  #ranking-form button[data-state="success"] {
+    background: #36784c;
+    animation: registration-confirm .35s ease-out;
+  }
+
+  #ranking-form button[data-state="error"] {
+    background: #983f36;
+  }
+
+  #ranking-form button[data-state="saving"]::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: registration-spin .7s linear infinite;
+  }
+
+  #ranking-form button:disabled {
+    opacity: .75;
+  }
+
+  /* Capçalera compacta */
+
+  .ranking-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .ranking-toolbar #ranking-title {
+    margin: 0;
+  }
+
+  .ranking-toolbar #ranking-refresh {
+    width: auto;
+    margin: 0;
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+
+  .ranking-panel .ranking-search {
+    margin: 0 0 12px;
+  }
+
+  .ranking-panel .ranking-search label {
+    font-size: 13px;
+  }
+
+  .ranking-panel .ranking-search input {
+    padding: 10px 13px;
+  }
+
+  #ranking-search-status:empty,
+  #ranking-status:empty {
+    display: none;
+  }
+
+  .ranking-panel .ranking-head {
+    margin-top: 0;
+  }
+
+  /* Activitat recent, sota la classificació */
+
+  .ranking-activity {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .ranking-activity > summary {
+    padding: 8px 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .ranking-activity .recent-players {
+    margin: 8px 0 0;
+    padding: 12px;
+  }
+
+  .ranking-activity .recent-players h3 {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .ranking-activity .recent-players-list li {
+    padding-bottom: 6px;
+  }
+
+  /* Explicació de les fletxes */
+
+  .ranking-arrow-info {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .ranking-arrow-info > summary {
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .ranking-arrow-info .ranking-movement-note {
+    margin: 8px 0 0;
+  }
+
+  @keyframes registration-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes registration-confirm {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.025); }
+    100% { transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #ranking-form button {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    #ranking-form button[data-state="saving"]::before {
+      animation: none;
+    }
+  }
+`;
+
+document.head.append(registrationStyle);
+
+// Trasllada el formulari original.
+// Conserva el botó i el registre de puntuacions.
+
+rankingForm.classList.add('registration-dock');
+puzzleForm.after(rankingForm);
+
+// Títol i actualització, a la mateixa fila.
+
+const individualPanel = rankingList.closest('.ranking-panel');
+const rankingTitle = get('ranking-title');
+const toolbar = document.createElement('div');
+
+toolbar.className = 'ranking-toolbar';
+
+rankingTitle.before(toolbar);
+toolbar.append(rankingTitle, rankingRefresh);
+
+rankingRefresh.textContent = '↻ Actualitza';
+
+// Última activitat desplegable, al final del rànquing.
+
+const recentPlayers = individualPanel.querySelector('.recent-players');
+
+if (recentPlayers) {
+  const activity = document.createElement('details');
+  const summary = document.createElement('summary');
+
+  activity.className = 'ranking-activity';
+  summary.textContent = 'Última activitat';
+
+  activity.append(summary, recentPlayers);
+  individualPanel.append(activity);
+}
+
+// L’explicació de les fletxes deixa d’ocupar espai permanent.
+
+const movementNote = individualPanel.querySelector(
+  '.ranking-movement-note'
+);
+
+if (movementNote) {
+  const arrowInfo = document.createElement('details');
+  const summary = document.createElement('summary');
+
+  arrowInfo.className = 'ranking-arrow-info';
+  summary.textContent = 'ⓘ Sobre les fletxes';
+
+  arrowInfo.append(summary, movementNote);
+  rankingMore.after(arrowInfo);
+}
+
+// ESTATS DEL BOTÓ DE REGISTRE
+
+let registeredPoints = null;
+let registrationSaving = false;
+let registrationFeedback = '';
+let registrationFeedbackTimer = null;
+
+rankingSubmit.setAttribute('aria-live', 'polite');
+rankingSubmit.setAttribute('aria-atomic', 'true');
+
+function updateRegistrationButton() {
+  const alreadyRegistered = registeredPoints === totalPoints;
+
+  rankingSubmit.disabled =
+    rankingBusy ||
+    !playerProfile ||
+    totalPoints <= 0 ||
+    alreadyRegistered;
+
+  rankingSubmit.setAttribute(
+    'aria-busy',
+    String(registrationSaving)
+  );
+
+  if (registrationSaving) {
+    rankingSubmit.dataset.state = 'saving';
+    rankingSubmit.textContent = 'Registrant…';
+    return;
+  }
+
+  if (registrationFeedback === 'success') {
+    rankingSubmit.dataset.state = 'success';
+    rankingSubmit.textContent = '✓ Puntuació registrada!';
+    return;
+  }
+
+  if (registrationFeedback === 'error') {
+    rankingSubmit.dataset.state = 'error';
+    rankingSubmit.textContent = 'Torna-ho a provar';
+    return;
+  }
+
+  rankingSubmit.dataset.state = 'ready';
+
+  if (alreadyRegistered) {
+    rankingSubmit.textContent = '✓ Registrada';
+  } else if (totalPoints > 0) {
+    rankingSubmit.textContent =
+      'Registra · ' +
+      totalPoints.toLocaleString('ca-ES') +
+      ' punts';
+  } else {
+    rankingSubmit.textContent = 'Registra la puntuació';
+  }
+}
+
+// Manté el bloqueig mentre es carrega o es desa el rànquing.
+
+const originalSetRankingBusy = setRankingBusy;
+
+setRankingBusy = function(busy) {
+  originalSetRankingBusy(busy);
+  updateRegistrationButton();
+};
+
+// Quan se sumen punts, el botó torna a estar disponible.
+
+new MutationObserver(() => {
+  if (
+    registrationFeedback === 'success' &&
+    totalPoints !== registeredPoints
+  ) {
+    registrationFeedback = '';
+  }
+
+  updateRegistrationButton();
+}).observe(points, {
+  childList: true,
+  characterData: true,
+  subtree: true
+});
+
+updateRegistrationButton();
+
+// REGISTRE: confirmació dins del mateix botó
+
+rankingForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (
+    rankingBusy ||
+    !playerProfile ||
+    totalPoints <= 0 ||
+    registeredPoints === totalPoints
+  ) {
+    return;
+  }
+
+  clearTimeout(registrationFeedbackTimer);
+
+  const { name, school, grade } = playerProfile;
+  const score = totalPoints;
+
+  registrationSaving = true;
+  registrationFeedback = '';
+
+  rankingSubmit.removeAttribute('title');
+  setRankingBusy(true);
+
+  try {
+    const data = await requestRanking({
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        name,
+        school,
+        grade,
+        score
+      })
+    });
+
+    showRanking(data.entries);
+
+    registeredPoints = score;
+
+    registrationFeedback =
+      totalPoints === score ? 'success' : '';
+
+    registrationFeedbackTimer = setTimeout(() => {
+      registrationFeedback = '';
+      updateRegistrationButton();
+    }, 2200);
+  } catch {
+    registrationFeedback = 'error';
+
+    rankingSubmit.title =
+      'No s’ha pogut confirmar el registre. ' +
+      'Prem el botó per tornar-ho a provar.';
+  } finally {
+    registrationSaving = false;
+    setRankingBusy(false);
+  }
+});
 
   // ENTRADA AL JOC
 

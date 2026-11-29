@@ -2136,6 +2136,24 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
   .support-modal-header h2 { font-size: 21px; }
   .support-modal-body { padding: 8px 16px 20px; }
 }
+
+/* Activitat recent i canvis reals de posició */
+.recent-players { margin: 16px 0 22px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.recent-players h3 { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+.recent-players-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.recent-players-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.recent-players-list li:last-child { border: 0; padding-bottom: 0; }
+.recent-player-data { display: grid; min-width: 0; gap: 3px; }
+.recent-player-data strong { font-size: 14px; overflow-wrap: anywhere; }
+.recent-player-data span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.recent-players time { flex-shrink: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ranking-movement-note { font-size: 12px; color: var(--muted); margin: 12px 0; }
+.school-movement { display: inline-block; margin-left: 7px; padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+.school-movement.is-up { color: #24733c; background: #e6f3e8; }
+.school-movement.is-down { color: #b13a32; background: #fce9e7; }
+body.marquez-theme .recent-players { background: #211c24; border-color: #5a4145; }
+body.marquez-theme .recent-player-data span, body.marquez-theme .recent-players time,
+body.marquez-theme .ranking-movement-note { color: #d2c7be; }
   </style>
 </head>
 
@@ -2286,6 +2304,12 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
         <section class="ranking-panel" aria-labelledby="ranking-title">
           <h2 id="ranking-title">Classificació</h2>
 
+          <section class="recent-players" aria-labelledby="recent-players-title">
+            <h3 id="recent-players-title">Últims jugadors que han registrat puntuació</h3>
+            <ol id="recent-players-list" class="recent-players-list"></ol>
+            <p id="recent-players-status" class="help" role="status">Carregant els últims registres…</p>
+          </section>
+
           <form id="ranking-form" class="actions">
             <button class="primary" type="submit">
               Registra la puntuació
@@ -2321,6 +2345,7 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
             <span>Punts</span>
           </div>
 
+          <p class="ranking-movement-note">↑ ↓ Canvi de posició des de l’última classificació carregada en aquest navegador.</p>
           <ol id="ranking-list"></ol>
 
           <button
@@ -3732,8 +3757,76 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
   let rankingExpanded = false;
 
   // Comparació amb l’última classificació carregada.
-  let previousRankPositions = null;
+  let previousRankPositions = readPositionSnapshot('players');
   let rankingMovements = new Map();
+
+  // Referències locals: mai no es comparen amb una posició inventada.
+  function snapshotStorageKey(kind) {
+    return 'maduka:piramides:ranking:v1:' + kind;
+  }
+
+  function readPositionSnapshot(kind) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(snapshotStorageKey(kind)) || 'null');
+      if (!raw || raw.version !== 1 || !Array.isArray(raw.positions) || raw.positions.length > 30000) return null;
+      const pairs = raw.positions.filter(pair => Array.isArray(pair) && pair.length === 2 &&
+        typeof pair[0] === 'string' && Number.isSafeInteger(pair[1]) && pair[1] > 0);
+      return pairs.length === raw.positions.length ? new Map(pairs) : null;
+    } catch { return null; }
+  }
+
+  function savePositionSnapshot(kind, positions) {
+    try {
+      localStorage.setItem(snapshotStorageKey(kind), JSON.stringify({
+        version: 1, positions: [...positions], savedAt: new Date().toISOString()
+      }));
+    } catch { /* El rànquing funciona igual amb l’emmagatzematge bloquejat. */ }
+  }
+
+  function participationTimestamp(entry) {
+    const raw = entry.lastPlayedAt || entry.updatedAt;
+    if (!raw) return 0;
+    const value = Date.parse(raw);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function renderRecentPlayers(entries) {
+    const list = get('recent-players-list');
+    const message = get('recent-players-status');
+    list.replaceChildren();
+    const latestByPlayer = new Map();
+    for (const entry of entries) {
+      const timestamp = participationTimestamp(entry);
+      if (!timestamp) continue;
+      const key = rankingPlayerKey(entry);
+      const previous = latestByPlayer.get(key);
+      if (!previous || timestamp > previous.timestamp) latestByPlayer.set(key, { entry, timestamp });
+    }
+    const recent = [...latestByPlayer.values()]
+      .sort((a, b) => b.timestamp - a.timestamp || String(a.entry.name).localeCompare(String(b.entry.name), 'ca'))
+      .slice(0, 8);
+    for (const { entry, timestamp } of recent) {
+      const item = document.createElement('li');
+      const details = document.createElement('div');
+      details.className = 'recent-player-data';
+      const name = document.createElement('strong');
+      name.textContent = entry.name;
+      const school = document.createElement('span');
+      school.textContent = [entry.grade, entry.school].filter(Boolean).join(' · ');
+      const time = document.createElement('time');
+      time.dateTime = new Date(timestamp).toISOString();
+      time.textContent = new Intl.DateTimeFormat('ca-ES', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid'
+      }).format(new Date(timestamp));
+      time.title = new Intl.DateTimeFormat('ca-ES', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(timestamp));
+      details.append(name, school);
+      item.append(details, time);
+      list.append(item);
+    }
+    message.textContent = recent.length ? '' : entries.length
+      ? 'Encara no es reben dates dels registres. Actualitza el codi de Google Apps Script.'
+      : 'Els últims registres apareixeran aquí.';
+  }
 
   function rankingPlayerKey(entry) {
     const normalize = value => String(value || '')
@@ -3823,7 +3916,7 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
         (up ? 'Ha pujat ' : 'Ha baixat ') +
         positions +
         (positions === 1 ? ' posició' : ' posicions') +
-        ' respecte de l’última actualització';
+        ' respecte de l’última classificació carregada en aquest navegador';
 
         badge.title = description;
         badge.setAttribute('role', 'img');
@@ -3883,6 +3976,8 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
     rankingEntries = sortedEntries;
     rankingMovements = movements;
     previousRankPositions = currentPositions;
+    savePositionSnapshot('players', currentPositions);
+    renderRecentPlayers(sortedEntries);
 
     renderRanking();
   }
@@ -3942,6 +4037,7 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
     } catch {
       rankingStatus.textContent =
       'No s’ha pogut carregar la classificació. Torna-ho a provar.';
+      if (!rankingEntries.length) get('recent-players-status').textContent = 'No s’han pogut carregar els últims registres.';
     } finally {
       setRankingBusy(false);
     }
@@ -4382,8 +4478,7 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
       ],
       [
         'Escola La Canonja',
-        ['La Canonja']
-        'Escola La Canonja la millor'
+        ['La Canonja', 'Escola La Canonja la millor']
       ],
       [
         'Escola Camps Elisis',
@@ -4667,11 +4762,14 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
       'Escola La Canonja': 'Tarragona'
       };
 
+    let previousSchoolPositions = readPositionSnapshot('schools');
+
     function renderSchools(entries) {
       const body = get('school-ranking-body');
       body.replaceChildren();
 
       const schools = calculateSchools(entries);
+      const currentSchoolPositions = new Map(schools.map((school, index) => [schoolKey(school.name), index + 1]));
 
       schools.forEach((school, index) => {
         const row = document.createElement('tr');
@@ -4692,6 +4790,23 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
 
         const schoolCell = document.createElement('td');
         schoolCell.textContent = school.name;
+        const key = schoolKey(school.name);
+        if (previousSchoolPositions?.has(key)) {
+          const change = previousSchoolPositions.get(key) - (index + 1);
+          if (change !== 0) {
+            const badge = document.createElement('span');
+            const up = change > 0;
+            badge.className = 'school-movement ' + (up ? 'is-up' : 'is-down');
+            badge.textContent = (up ? '↑ ' : '↓ ') + Math.abs(change);
+            const description = (up ? 'Ha pujat ' : 'Ha baixat ') + Math.abs(change) +
+              (Math.abs(change) === 1 ? ' posició' : ' posicions') +
+              ' respecte de l’última classificació carregada en aquest navegador';
+            badge.title = description;
+            badge.setAttribute('role', 'img');
+            badge.setAttribute('aria-label', description);
+            schoolCell.append(badge);
+          }
+        }
 
         const townCell = document.createElement('td');
         townCell.textContent = schoolTowns[school.name] || '—';
@@ -4714,6 +4829,9 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
 
         body.append(row);
       });
+
+      previousSchoolPositions = currentSchoolPositions;
+      savePositionSnapshot('schools', currentSchoolPositions);
 
       get('school-ranking-status').textContent = schools.length
       ? 'Classificació actualitzada.'

@@ -3,7 +3,7 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#163d31">
   <title>Pugem esglaons! · PCMAT</title>
   <style>
@@ -28,18 +28,16 @@ header { border-bottom: 1px solid var(--line); }
   gap: 8px;
 }
 
-.brand { gap: 12px; padding: 16px 0; font-weight: 800; }
-
-.mark {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--green);
-  color: white;
+.brand {
+  display: block;
+  padding: 16px 0;
+  color: inherit;
   font-size: 24px;
+  font-weight: 900;
+  text-decoration: none;
 }
+
+.brand:hover { text-decoration: underline; }
 
 h1 {
   margin: 24px 0 5px;
@@ -492,14 +490,371 @@ body.game-expanded { overflow: hidden; }
 }
 
   </style>
+
+<style>
+  .fullscreen-tabs, .touch-controls, .touch-guide { display: none; }
+
+  .touch-controls {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #203d33;
+  }
+
+  .joystick, .touch-actions button {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .joystick {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 112px;
+    height: 60px;
+    padding: 0 10px;
+    border: 1px solid #a0b79a;
+    border-radius: 36px;
+    background: #122b23;
+    color: #fff9e8;
+    font-size: 25px;
+  }
+
+  .joystick-knob {
+    position: absolute;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #c5d9a2;
+    box-shadow: 0 3px 0 #65794d;
+    transform: translateX(var(--stick-x, 0px));
+    pointer-events: none;
+  }
+
+  .touch-actions { display: flex; align-items: center; gap: 9px; }
+
+  .touch-actions button {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: 1px solid #e4ca7e;
+    border-bottom-width: 4px;
+    border-radius: 50%;
+    background: #f4d784;
+    font-size: 20px;
+  }
+
+  #touch-double { background: #d5e9ab; border-color: #a8bd81; }
+
+  .touch-actions button:active { transform: translateY(2px); }
+
+  #game-shell.is-fullscreen {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #172f29;
+  }
+
+  #game-shell.is-fullscreen.is-expanded { position: fixed; }
+
+  #game-shell.is-fullscreen .layout { display: contents; }
+
+  #game-shell.is-fullscreen #game-card {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  #game-shell.is-fullscreen #game-card .scene {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  #game-shell.is-fullscreen #game-card canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  #game-shell.is-fullscreen #fullscreen-toggle {
+    top: 10px;
+    right: 10px;
+  }
+
+  #game-shell.is-fullscreen .game-toolbar {
+    position: absolute;
+    z-index: 7;
+    top: 10px;
+    left: 10px;
+    right: 60px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  #game-shell.is-fullscreen #levels,
+  #game-shell.is-fullscreen .fullscreen-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid #b8c9ac;
+    border-radius: 11px;
+    background: rgba(31, 60, 49, .94);
+    pointer-events: auto;
+  }
+
+  #game-shell.is-fullscreen .fullscreen-tabs button {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  #game-shell.is-fullscreen .fullscreen-tabs button[aria-expanded="true"] {
+    background: #f4d784;
+    border-color: #caa759;
+    color: #25382e;
+  }
+
+  #game-shell.is-fullscreen #game-card > .bar { display: none; }
+
+  #game-shell.is-fullscreen #game-card > :is(.replay-status, .route-bar, .feedback) {
+    position: absolute;
+    z-index: 2;
+    width: max-content;
+    max-width: min(90%, 620px);
+    min-height: 0;
+    max-height: 68px;
+    margin: 0;
+    padding: 6px 10px;
+    overflow: auto;
+    border-radius: 8px;
+    background: rgba(255, 253, 246, .95);
+    color: #163d31;
+  }
+
+  #game-shell.is-fullscreen #game-card > .replay-status {
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff0bc;
+  }
+
+  #game-shell.is-fullscreen #game-card > .route-bar {
+    left: 50%;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    gap: 4px 10px;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  #game-shell.is-fullscreen .customization {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 3;
+  }
+
+  #game-shell.is-fullscreen .customization button {
+    width: 56px;
+    height: 56px;
+    font-size: 28px;
+  }
+
+  #game-shell.is-fullscreen #game-card > .feedback {
+    bottom: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  #game-shell.is-fullscreen #game-card > .feedback:empty,
+  #game-shell.is-fullscreen #game-card > .replay-status:empty {
+    display: none;
+  }
+
+  #game-shell.is-fullscreen .route-bar .route { margin: 0; }
+
+  #game-shell.is-fullscreen #game-card > .moves {
+    position: absolute;
+    z-index: 2;
+    left: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 112px);
+    padding: 5px;
+    border-radius: 11px;
+    background: rgba(31, 60, 49, .94);
+  }
+
+  #game-shell.is-fullscreen :is(#floating-routes, #floating-summary) {
+    position: absolute;
+    z-index: 8;
+    top: 66px;
+    left: 10px;
+    display: none;
+    width: min(280px, calc(100% - 20px));
+    max-height: min(260px, 35dvh);
+    margin: 0;
+    padding: 9px 11px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 2px solid #a0b79a;
+    background: #fffdf6;
+    box-shadow: 0 8px 25px rgba(15, 34, 27, .36);
+  }
+
+  #game-shell.is-fullscreen #floating-routes h2 { font-size: 15px; }
+  #game-shell.is-fullscreen #floating-routes :is(.count, .hint) { margin: 4px 0; font-size: 13px; }
+  #game-shell.is-fullscreen #floating-routes .hint:empty { display: none; }
+  #game-shell.is-fullscreen #floating-routes #hint-button { margin: 3px 0; padding: 5px 9px; font-size: 13px; }
+  #game-shell.is-fullscreen #floating-routes .routes li { padding: 4px 5px; font-size: 13px; }
+
+  #game-shell.is-fullscreen[data-panel="routes"] #floating-routes,
+  #game-shell.is-fullscreen[data-panel="summary"] #floating-summary {
+    display: block;
+  }
+
+  #game-shell.is-fullscreen:has(.awaiting-start)
+    :is(.game-toolbar, #game-card > .route-bar, #game-card > .moves) {
+    visibility: hidden;
+  }
+
+  @media (max-width: 700px) {
+    #game-shell.is-fullscreen :is(#floating-routes, #floating-summary) {
+      top: 112px;
+      max-height: calc(100% - 128px);
+    }
+
+    #game-shell.is-fullscreen #game-card > .replay-status { top: 112px; }
+  }
+
+  @media (max-width: 1150px) and (not (any-pointer: coarse)) {
+    #game-shell.is-fullscreen #game-card > .moves { bottom: 42px; }
+    #game-shell.is-fullscreen #game-card > .feedback { bottom: 92px; }
+  }
+
+  @media (max-width: 720px) {
+    .wrap { width: calc(100% - 20px); }
+    h1 { margin-top: 16px; font-size: clamp(31px, 8vw, 48px); }
+    .intro { margin-bottom: 12px; }
+    .game-toolbar { margin-bottom: 10px; }
+    #levels { gap: 4px; }
+    #levels button { min-width: 39px; min-height: 42px; padding: 5px; }
+    .card { padding: 10px; }
+    #game-shell:not(.is-fullscreen) .scene.awaiting-start { min-height: 305px; }
+    .walkthrough { max-width: 88%; text-align: center; }
+    .walkthrough-label { white-space: normal; font-size: 13px; }
+    .jump-legend { font-size: 12px; }
+  }
+
+  @media (any-pointer: coarse) {
+    .keyboard-guide, #game-card .keyboard { display: none; }
+    .touch-guide { display: grid; }
+    .touch-controls:not([hidden]) { display: flex; }
+    .scene + .touch-controls:not([hidden]) { margin-top: 8px; }
+    #game-shell.is-fullscreen {
+      --touch-dock: 76px;
+      --toolbar-height: 62px;
+    }
+
+    #game-shell.is-fullscreen #game-card .scene:not(.awaiting-start) {
+      inset: var(--toolbar-height) 0 calc(var(--touch-dock) + env(safe-area-inset-bottom) + 38px);
+      overflow: visible;
+    }
+
+    #game-shell.is-fullscreen #game-card canvas { object-fit: contain; }
+
+    #game-shell.is-fullscreen #fullscreen-toggle {
+      position: fixed;
+      top: 8px;
+      right: max(8px, env(safe-area-inset-right));
+    }
+
+    #game-shell.is-fullscreen .touch-controls:not([hidden]) {
+      position: absolute;
+      z-index: 4;
+      inset: auto 0 0;
+      height: calc(var(--touch-dock) + env(safe-area-inset-bottom));
+      margin: 0;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      border-radius: 0;
+    }
+
+    #game-shell.is-fullscreen #game-card > .moves {
+      display: none;
+    }
+
+    #game-shell.is-fullscreen #game-card > .route-bar {
+      bottom: calc(var(--touch-dock) + env(safe-area-inset-bottom) + 2px);
+      width: max-content;
+      max-width: calc(100% - 12px);
+      gap: 0 9px;
+      padding: 3px 6px;
+      font-size: 11px;
+    }
+
+    #game-shell.is-fullscreen .route-bar .jump-legend { gap: 2px 6px; font-size: 10px; }
+    #game-shell.is-fullscreen .route-bar .jump-legend span::before { width: 7px; height: 7px; }
+    #game-shell.is-fullscreen #game-card > .feedback {
+      bottom: calc(var(--touch-dock) + env(safe-area-inset-bottom) + 38px);
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    #game-shell.is-fullscreen .customization { top: 5px; bottom: auto; }
+    #game-shell.is-fullscreen .customization button { width: 49px; height: 49px; font-size: 25px; }
+    #game-shell.is-fullscreen .walkthrough { top: 8px; left: 8px; transform: none; max-width: calc(100% - 120px); }
+    #game-shell.is-fullscreen :is(#floating-routes, #floating-summary, #game-card > .replay-status) {
+      top: var(--toolbar-height);
+    }
+  }
+
+  @media (any-pointer: coarse) and (max-width: 590px) {
+    #game-shell.is-fullscreen { --toolbar-height: 99px; }
+    #game-shell.is-fullscreen .game-toolbar { gap: 4px; flex-direction: column; }
+    #game-shell.is-fullscreen #levels button { min-width: 33px; min-height: 34px; }
+  }
+
+  @media (any-pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+    #game-shell:not(.is-fullscreen) .scene:not(.awaiting-start) canvas {
+      max-height: 58dvh;
+      object-fit: contain;
+    }
+    #game-shell.is-fullscreen { --touch-dock: 60px; }
+    #game-shell.is-fullscreen .joystick { height: 48px; }
+    #game-shell.is-fullscreen .touch-actions button { width: 44px; height: 44px; }
+    #game-shell.is-fullscreen .controls-screen { place-items: start center; }
+  }
+</style>
+
 </head>
 
 <body>
   <header>
-    <div class="wrap brand">
-      <span class="mark" aria-hidden="true">↗</span>
-      PCMAT <small>Fibonacci</small>
-    </div>
+    <a class="wrap brand" href="/matematiques/" aria-label="MADUKA, jocs de matemàtiques">MADUKA</a>
   </header>
 
   <main id="game-shell" class="wrap">
@@ -558,16 +913,32 @@ body.game-expanded { overflow: hidden; }
       <section id="controls-screen" class="controls-screen" aria-labelledby="controls-title">
         <div class="controls-panel">
           <h2 id="controls-title">Controls</h2>
-          <dl class="controls-list">
+          <dl class="controls-list keyboard-guide">
             <div><dt>Mou en MAT</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
             <div><dt>Salta</dt><dd><kbd>Espai</kbd></dd></div>
             <div><dt>Doble salt</dt><dd><kbd>Espai</kbd> × 2</dd></div>
             <div><dt>Tria l’escala</dt><dd><kbd>1</kbd>–<kbd>6</kbd></dd></div>
             <div><dt>Saluda</dt><dd><kbd>Q</kbd></dd></div>
           </dl>
+          <dl class="controls-list touch-guide">
+            <div><dt>Mou en MAT</dt><dd><kbd>←</kbd> Joystick <kbd>→</kbd></dd></div>
+            <div><dt>Salta</dt><dd><kbd>A</kbd></dd></div>
+            <div><dt>Doble salt</dt><dd><kbd>A</kbd> + <kbd>B</kbd></dd></div>
+            <div><dt>Tria l’escala</dt><dd><kbd>1</kbd>–<kbd>6</kbd></dd></div>
+          </dl>
           <button id="play-game" type="button" autofocus>Jugar</button>
         </div>
       </section>
+    </div>
+
+    <div id="touch-controls" class="touch-controls" hidden aria-label="Controls tàctils">
+      <div id="joystick" class="joystick" aria-hidden="true">
+        <span>‹</span><span class="joystick-knob"></span><span>›</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-double" type="button" aria-label="B, segon salt a l’aire">B</button>
+        <button id="touch-jump" type="button" aria-label="A, salta">A</button>
+      </div>
     </div>
 
     <div class="route-bar">
@@ -600,9 +971,9 @@ body.game-expanded { overflow: hidden; }
   <section class="card" inert aria-labelledby="routes-title">
     <h2 id="routes-title">Recorreguts descoberts</h2>
     <p id="count" class="count"></p>
-    <ul id="routes" class="routes" role="list"></ul>
     <button id="hint-button" type="button" aria-controls="hint-text">Dona’m una pista</button>
     <p id="hint-text" class="hint" role="status" aria-atomic="true"></p>
+    <ul id="routes" class="routes" role="list"></ul>
   </section>
 </div>
 
@@ -634,6 +1005,13 @@ body.game-expanded { overflow: hidden; }
       const ctx = canvas.getContext('2d');
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
       const held = new Set();
+      const touchLayout = matchMedia('(any-pointer: coarse)');
+      let joystickDirection = 0;
+      let touchJumpHeld = false;
+
+      function horizontalDirection() {
+        return joystickDirection || Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
+      }
 
       const worldWidth = canvas.width / 2;
       const margin = 46;
@@ -971,7 +1349,7 @@ body.game-expanded { overflow: hidden; }
           mat.airborne = true;
           mat.jumps = 1;
           mat.vy = -Math.sqrt(2 * gravity * (stepRise() + 14));
-          if (!held.size) mat.vx = 0;
+          if (!horizontalDirection()) mat.vx = 0;
           if (tutorialStep === 2) showTutorialStep(3);
         } else if (mat.jumps === 1) {
           mat.jumps = 2;
@@ -1086,7 +1464,7 @@ body.game-expanded { overflow: hidden; }
       }
 
       function moveHorizontally(dt) {
-        const direction = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
+        const direction = horizontalDirection();
         const walkingSpeed = walkSpeed * (outfits[outfitIndex].groundSpeed ?? 1);
         const speed = direction * (mat.airborne ? airSpeed : walkingSpeed);
 
@@ -1130,7 +1508,7 @@ body.game-expanded { overflow: hidden; }
 
         if (!mat.airborne) return;
 
-        if (jumpHeld && mat.jumps > 0 && outfits[outfitIndex].canFly) {
+        if ((jumpHeld || touchJumpHeld) && mat.jumps > 0 && outfits[outfitIndex].canFly) {
           mat.y = Math.max(flightCeiling, mat.y - flightRiseSpeed * dt);
           mat.vy = 0;
           return;
@@ -1172,16 +1550,25 @@ body.game-expanded { overflow: hidden; }
       let tutorialStep = -1;
       let tutorialDistance = 0;
 
+      const touchTutorialSteps = [
+        ['Mou el joystick a l’esquerra', '←'],
+        ['Mou el joystick a la dreta', '→'],
+        ['Toca A per saltar', 'A'],
+        ['Toca A i després B abans d’aterrar', 'A + B'],
+        ['Toca un número per triar l’escala', '1–6']
+      ];
+
       function showTutorialStep(index) {
         tutorialStep = index;
         tutorialDistance = 0;
         const step = tutorialSteps[index];
         const cue = get('walkthrough');
         cue.toggleAttribute('data-space', index === 2 || index === 3);
-        get('tutorial-label').textContent = step.label;
-        get('tutorial-key').textContent = step.key;
+        const [label, key] = touchLayout.matches ? touchTutorialSteps[index] : [step.label, step.key];
+        get('tutorial-label').textContent = label;
+        get('tutorial-key').textContent = key;
         cue.hidden = false;
-        get('tutorial-announcement').textContent = step.instruction;
+        get('tutorial-announcement').textContent = touchLayout.matches ? label : step.instruction;
       }
 
       function closeTutorial() {
@@ -1194,7 +1581,7 @@ body.game-expanded { overflow: hidden; }
         if (tutorialStep < 0 || tutorialStep > 1) return;
 
         const direction = tutorialStep === 0 ? -1 : 1;
-        if (!held.has(direction === -1 ? 'ArrowLeft' : 'ArrowRight')) return;
+        if (horizontalDirection() !== direction) return;
         let delta = mat.x - oldX;
         if (Math.abs(delta) > loopWidth / 2) delta -= Math.sign(delta) * loopWidth;
         tutorialDistance += Math.max(0, direction * delta);
@@ -1252,7 +1639,7 @@ body.game-expanded { overflow: hidden; }
         const birdFlight = birdFlightAt(time);
         const turning = Math.abs(mat.turn - mat.facing) > .01;
 
-        if (buttonJump || mat.airborne || held.size || Math.abs(mat.vx) > 1 || turning ||
+        if (buttonJump || mat.airborne || horizontalDirection() || Math.abs(mat.vx) > 1 || turning ||
             landing || boost || celebration || trail.length || waveStart !== null ||
             birdFlight || (replay && !reduced.matches)) {
           queueFrame();
@@ -2415,12 +2802,86 @@ function drawMotoRider(x, y, pose) {
       }
 
       // Controls i inici del joc
+      function chooseLevel(size) {
+        selectLevel(size);
+        if (tutorialStep === 4) {
+          closeTutorial();
+          get('tutorial-announcement').textContent = 'Tutorial completat.';
+        }
+      }
+
+      const joystick = get('joystick');
+      const touchJump = get('touch-jump');
+      let joystickPointer = null;
+      let jumpPointer = null;
+
+      function moveJoystick(event) {
+        const rect = joystick.getBoundingClientRect();
+        const relativeX = (event.clientX - rect.left - rect.width / 2) / rect.width;
+        joystickDirection = Math.abs(relativeX) < .09 ? 0 : Math.sign(relativeX);
+        joystick.style.setProperty('--stick-x', clamp(relativeX * 60, -27, 27) + 'px');
+        queueFrame();
+      }
+
+      function releaseJoystick() {
+        joystickPointer = null;
+        joystickDirection = 0;
+        joystick.style.removeProperty('--stick-x');
+      }
+
+      joystick.addEventListener('pointerdown', event => {
+        if (joystickPointer !== null || event.button !== 0) return;
+        joystickPointer = event.pointerId;
+        joystick.setPointerCapture(event.pointerId);
+        moveJoystick(event);
+      });
+
+      joystick.addEventListener('pointermove', event => {
+        if (event.pointerId === joystickPointer) moveJoystick(event);
+      });
+
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        joystick.addEventListener(type, event => {
+          if (event.pointerId === joystickPointer) releaseJoystick();
+        });
+        touchJump.addEventListener(type, event => {
+          if (event.pointerId !== jumpPointer) return;
+          jumpPointer = null;
+          touchJumpHeld = false;
+        });
+      }
+
+      touchJump.addEventListener('pointerdown', event => {
+        if (jumpPointer !== null || event.button !== 0) return;
+        jumpPointer = event.pointerId;
+        touchJumpHeld = true;
+        touchJump.setPointerCapture(event.pointerId);
+        jumpByKeyboard();
+      });
+
+      touchJump.addEventListener('click', event => {
+        if (event.detail === 0) jumpByKeyboard();
+      });
+
+      const touchDouble = get('touch-double');
+
+      function secondJump() {
+        if (mat.airborne && mat.jumps === 1) jumpByKeyboard();
+      }
+
+      touchDouble.addEventListener('pointerdown', event => {
+        if (event.button === 0) secondJump();
+      });
+      touchDouble.addEventListener('click', event => {
+        if (event.detail === 0) secondJump();
+      });
+
       solutions.forEach((_, index) => {
         const size = index + 1;
         const button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-keyshortcuts', String(size));
-        button.addEventListener('click', () => selectLevel(size));
+        button.addEventListener('click', () => chooseLevel(size));
         get('levels').append(button);
       });
 
@@ -2463,20 +2924,14 @@ function drawMotoRider(x, y, pose) {
 
         if (/^[1-6]$/.test(event.key)) {
           event.preventDefault();
-          if (!event.repeat) {
-            selectLevel(Number(event.key));
-            if (tutorialStep === 4) {
-              closeTutorial();
-              get('tutorial-announcement').textContent = 'Tutorial completat.';
-            }
-          }
+          if (!event.repeat) chooseLevel(Number(event.key));
           return;
         }
 
         const space = event.code === 'Space' || event.key === ' ';
         const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
         if (!arrow && !space) return;
-        if (space && target.closest?.('#fullscreen-toggle, .customization button, #hint-button, #routes button')) return;
+        if (space && target.closest?.('#fullscreen-toggle, .customization button, #hint-button, #routes button, .touch-controls button')) return;
 
         event.preventDefault();
 
@@ -2497,6 +2952,9 @@ function drawMotoRider(x, y, pose) {
       window.addEventListener('blur', () => {
         held.clear();
         jumpHeld = false;
+        jumpPointer = null;
+        touchJumpHeld = false;
+        releaseJoystick();
         mat.vx = 0;
       });
 
@@ -2570,192 +3028,13 @@ function drawMotoRider(x, y, pose) {
         )) {
           control.inert = false;
         }
-        get('one').focus({ preventScroll: true });
+        get('touch-controls').hidden = false;
+        if (!touchLayout.matches) get('one').focus({ preventScroll: true });
         showTutorialStep(0);
         syncLandscapeClock();
       }, { once: true });
     })();
   </script>
-
-<style>
-  .fullscreen-tabs { display: none; }
-
-  #game-shell.is-fullscreen {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    isolation: isolate;
-    background: #172f29;
-  }
-
-  #game-shell.is-fullscreen.is-expanded { position: fixed; }
-
-  #game-shell.is-fullscreen .layout { display: contents; }
-
-  #game-shell.is-fullscreen #game-card {
-    position: absolute;
-    inset: 0;
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    overflow: visible;
-    background: transparent;
-  }
-
-  #game-shell.is-fullscreen #game-card .scene {
-    position: absolute;
-    inset: 0;
-    min-height: 0;
-    border: 0;
-    border-radius: 0;
-  }
-
-  #game-shell.is-fullscreen #game-card canvas {
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-  }
-
-  #game-shell.is-fullscreen #fullscreen-toggle {
-    top: 10px;
-    right: 10px;
-  }
-
-  #game-shell.is-fullscreen .game-toolbar {
-    position: absolute;
-    z-index: 7;
-    top: 10px;
-    left: 10px;
-    right: 60px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin: 0;
-    pointer-events: none;
-  }
-
-  #game-shell.is-fullscreen #levels,
-  #game-shell.is-fullscreen .fullscreen-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin: 0;
-    padding: 4px;
-    border: 1px solid #b8c9ac;
-    border-radius: 11px;
-    background: rgba(31, 60, 49, .94);
-    pointer-events: auto;
-  }
-
-  #game-shell.is-fullscreen .fullscreen-tabs button {
-    padding: 7px 10px;
-    font-size: 13px;
-  }
-
-  #game-shell.is-fullscreen .fullscreen-tabs button[aria-expanded="true"] {
-    background: #f4d784;
-    border-color: #caa759;
-    color: #25382e;
-  }
-
-  #game-shell.is-fullscreen #game-card > .bar { display: none; }
-
-  #game-shell.is-fullscreen #game-card > :is(.replay-status, .route-bar, .feedback) {
-    position: absolute;
-    z-index: 2;
-    width: max-content;
-    max-width: min(90%, 620px);
-    min-height: 0;
-    max-height: 68px;
-    margin: 0;
-    padding: 6px 10px;
-    overflow: auto;
-    border-radius: 8px;
-    background: rgba(255, 253, 246, .95);
-    color: #163d31;
-  }
-
-  #game-shell.is-fullscreen #game-card > .replay-status {
-    top: 72px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #fff0bc;
-  }
-
-  #game-shell.is-fullscreen #game-card > .route-bar {
-    left: 50%;
-    bottom: 62px;
-    transform: translateX(-50%);
-  }
-
-  #game-shell.is-fullscreen #game-card > .feedback {
-    bottom: 104px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  #game-shell.is-fullscreen #game-card > .feedback:empty,
-  #game-shell.is-fullscreen #game-card > .replay-status:empty {
-    display: none;
-  }
-
-  #game-shell.is-fullscreen .route-bar .route { margin: 0; }
-
-  #game-shell.is-fullscreen #game-card > .moves {
-    position: absolute;
-    z-index: 2;
-    left: 10px;
-    bottom: 10px;
-    max-width: calc(100% - 112px);
-    padding: 5px;
-    border-radius: 11px;
-    background: rgba(31, 60, 49, .94);
-  }
-
-  #game-shell.is-fullscreen :is(#floating-routes, #floating-summary) {
-    position: absolute;
-    z-index: 8;
-    top: 66px;
-    right: 10px;
-    display: none;
-    width: min(360px, calc(100% - 20px));
-    max-height: calc(100% - 84px);
-    margin: 0;
-    padding: 14px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 2px solid #a0b79a;
-    background: #fffdf6;
-    box-shadow: 0 8px 25px rgba(15, 34, 27, .36);
-  }
-
-  #game-shell.is-fullscreen[data-panel="routes"] #floating-routes,
-  #game-shell.is-fullscreen[data-panel="summary"] #floating-summary {
-    display: block;
-  }
-
-  #game-shell.is-fullscreen:has(.awaiting-start)
-    :is(.game-toolbar, #game-card > .route-bar, #game-card > .moves) {
-    visibility: hidden;
-  }
-
-  @media (max-width: 700px) {
-    #game-shell.is-fullscreen :is(#floating-routes, #floating-summary) {
-      top: 112px;
-      max-height: calc(100% - 128px);
-    }
-
-    #game-shell.is-fullscreen #game-card > .replay-status { top: 112px; }
-    #game-shell.is-fullscreen .route-bar .jump-legend { display: none; }
-  }
-</style>
 
 <script>
   (() => {
@@ -2784,7 +3063,7 @@ function drawMotoRider(x, y, pose) {
     }
 
     for (const [name, label] of [
-      ['routes', 'Recorreguts i pista'],
+      ['routes', 'Recorreguts'],
       ['summary', 'Taula']
     ]) {
       const button = document.createElement('button');
@@ -2793,9 +3072,9 @@ function drawMotoRider(x, y, pose) {
       button.setAttribute('aria-controls', 'floating-' + name);
       button.setAttribute('aria-expanded', 'false');
 
-      button.addEventListener('click', () => {
+      button.addEventListener('click', event => {
         showPanel(shell.dataset.panel === name ? null : name);
-        button.blur();
+        if (event.detail > 0) button.blur();
       });
 
       // Amb el focus en una pestanya, Espai l’obre com un botó normal.
@@ -2808,6 +3087,20 @@ function drawMotoRider(x, y, pose) {
     }
 
     toolbar.append(tabs);
+
+    shell.addEventListener('pointerdown', event => {
+      if (shell.dataset.panel && !event.target.closest('.fullscreen-tabs, #floating-routes, #floating-summary')) {
+        showPanel(null);
+      }
+    });
+
+    shell.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !shell.dataset.panel) return;
+      const activeTab = buttons.find(({ panel }) => panel === shell.dataset.panel)?.button;
+      showPanel(null);
+      activeTab?.focus({ preventScroll: true });
+      event.stopPropagation();
+    });
 
     // En sortir de pantalla completa, es tanca el panell obert.
     new MutationObserver(() => {

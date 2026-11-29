@@ -2158,44 +2158,36 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
 .recent-player-result { display: grid; gap: 4px; flex-shrink: 0; text-align: right; }
 .recent-player-result strong { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-/* Últims participants: targeta independent entre el joc i els rànquings. */
-.recent-participants-card {
-  margin: 22px 0 16px; padding: 18px 20px;
-  border: 1px solid var(--line); border-radius: 20px;
-  background: var(--paper);
-}
-.recent-participants-card h3 {
-  margin: 0 0 14px; font-size: 18px; line-height: 1.3;
-}
-.recent-participants-card .recent-players-list {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0; margin: 0; padding: 0;
-}
-.recent-participants-card .recent-players-list li {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start; gap: 10px; min-width: 0;
-  padding: 0 16px; border: 0; border-right: 1px solid var(--line);
-}
-.recent-participants-card .recent-players-list li:first-child { padding-left: 0; }
-.recent-participants-card .recent-players-list li:last-child { border-right: 0; padding-right: 0; }
-.recent-participants-card .recent-player-data strong { font-size: 14px; }
-.recent-participants-card .recent-player-data span { font-size: 12px; }
-.recent-participants-card .recent-player-result { min-width: 0; }
-.recent-participants-card .recent-player-result strong { font-size: 14px; }
-.recent-participants-card time { font-size: 11px; }
-.recent-participants-card #recent-players-status { margin: 0; }
+/* Cinta dels últims resultats, independent del rànquing. */
+.recent-participants-card { min-width: 0; margin: 22px 0 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
+.recent-ticker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.recent-ticker-heading h3 { margin: 0; font-size: 18px; }
+.recent-ticker-pause { padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 13px; }
+.recent-ticker-viewport { overflow: hidden; min-width: 0; border-radius: 12px; }
+#recent-ticker-track { display: flex; width: max-content; transform: translateX(0); }
+.recent-participants-card .recent-players-list { display: flex; flex: none; gap: 12px; list-style: none; margin: 0; padding: 0 12px 0 0; }
+.recent-participants-card .recent-players-list li { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 270px; width: 270px; min-width: 0; gap: 12px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: rgba(112,140,86,.045); }
+.recent-participants-card .recent-player-data { display: grid; gap: 5px; min-width: 0; }
+.recent-participants-card .recent-player-data strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; line-height: 1.25; }
+.recent-participants-card .recent-player-data span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.recent-participants-card .recent-player-result { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; text-align: left; }
+.recent-participants-card .recent-player-result strong { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.recent-participants-card time { font-size: 11px; white-space: nowrap; color: var(--muted); }
+.recent-participants-card #recent-players-status { margin: 8px 0 0; }
 .recent-participants-card #recent-players-status:empty { display: none; }
-@media(max-width:1000px) {
-  .recent-participants-card .recent-players-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .recent-participants-card .recent-players-list li,
-  .recent-participants-card .recent-players-list li:first-child {
-    padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--line);
-  }
-  .recent-participants-card .recent-players-list li:last-child { padding-bottom: 0; border-bottom: 0; }
-}
-@media(max-width:480px) {
-  .recent-participants-card { margin-top: 16px; padding: 15px; }
-  .recent-participants-card h3 { font-size: 17px; }
+.recent-ticker-viewport.is-moving #recent-ticker-track { animation: recent-ticker-slide var(--ticker-duration,60s) linear infinite; }
+.recent-ticker-viewport.is-paused #recent-ticker-track,
+.recent-participants-card:focus-within #recent-ticker-track { animation-play-state: paused; }
+@media(hover:hover) { .recent-participants-card:hover #recent-ticker-track { animation-play-state: paused; } }
+@keyframes recent-ticker-slide { to { transform: translateX(calc(-1 * var(--ticker-distance))); } }
+body.marquez-theme .recent-ticker-pause { background: #211c24; color: #fff3e7; border-color: #5a4145; }
+body.marquez-theme .recent-participants-card .recent-players-list li { background: #282027; border-color: #5a4145; }
+@media(max-width:480px) { .recent-participants-card { padding: 14px; } .recent-participants-card .recent-players-list li { flex-basis: 245px; width: 245px; } }
+@media(prefers-reduced-motion:reduce) {
+ .recent-ticker-viewport.is-moving #recent-ticker-track { animation: none; }
+ #recent-ticker-copy { display: none; }
+ .recent-ticker-viewport { overflow-x: auto; }
+ .recent-ticker-pause { display: none; }
 }
   </style>
 </head>
@@ -3833,9 +3825,31 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
+  function updateRecentTicker() {
+    const viewport = get('recent-ticker-viewport');
+    const track = get('recent-ticker-track');
+    const list = get('recent-players-list');
+    if (!viewport || !track || !list) return;
+    const previous = get('recent-ticker-copy');
+    if (previous) previous.remove();
+    viewport.classList.remove('is-moving');
+    if (list.children.length < 2) return;
+    const copy = list.cloneNode(true);
+    copy.id = 'recent-ticker-copy';
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    track.append(copy);
+    const distance = list.getBoundingClientRect().width;
+    track.style.setProperty('--ticker-distance', distance + 'px');
+    track.style.setProperty('--ticker-duration', Math.max(18, distance / 32) + 's');
+    if (distance > 0) viewport.classList.add('is-moving');
+  }
+
   function renderRecentPlayers(entries) {
     const list = get('recent-players-list');
     const message = get('recent-players-status');
+    const oldCopy = get('recent-ticker-copy');
+    if (oldCopy) oldCopy.remove();
     list.replaceChildren();
     const latestByPlayer = new Map();
     for (const entry of entries) {
@@ -3847,15 +3861,17 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
     }
     const recent = [...latestByPlayer.values()]
       .sort((a, b) => b.timestamp - a.timestamp || String(a.entry.name).localeCompare(String(b.entry.name), 'ca'))
-      .slice(0, 3);
+      .slice(0, 10);
     for (const { entry, timestamp } of recent) {
       const item = document.createElement('li');
       const details = document.createElement('div');
       details.className = 'recent-player-data';
       const name = document.createElement('strong');
       name.textContent = entry.name;
+      name.title = String(entry.name);
       const school = document.createElement('span');
       school.textContent = [entry.grade, entry.school].filter(Boolean).join(' · ');
+      school.title = school.textContent;
       const time = document.createElement('time');
       time.dateTime = new Date(timestamp).toISOString();
       time.textContent = new Intl.DateTimeFormat('ca-ES', {
@@ -3877,6 +3893,7 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
       item.append(details, result);
       list.append(item);
     }
+    updateRecentTicker();
     message.textContent = recent.length ? '' : entries.length
       ? 'Encara no es reben dates dels registres. Actualitza el codi de Google Apps Script.'
       : 'Els últims registres apareixeran aquí.';
@@ -5099,7 +5116,42 @@ rankingForm.addEventListener('submit', async event => {
     if (recentCard) {
       recentCard.classList.add('card', 'recent-participants-card');
       recentCard.setAttribute('aria-labelledby', 'recent-players-title');
-      get('recent-players-title').textContent = 'Últims participants';
+      get('recent-players-title').textContent = 'Últims resultats';
+      const heading = document.createElement('div');
+      heading.className = 'recent-ticker-heading';
+      const title = get('recent-players-title');
+      title.before(heading);
+      heading.append(title);
+      const pause = document.createElement('button');
+      pause.type = 'button';
+      pause.className = 'recent-ticker-pause';
+      pause.textContent = 'Pausa';
+      pause.setAttribute('aria-pressed', 'false');
+      pause.setAttribute('aria-controls', 'recent-ticker-viewport');
+      heading.append(pause);
+      const viewport = document.createElement('div');
+      viewport.id = 'recent-ticker-viewport';
+      viewport.className = 'recent-ticker-viewport';
+      viewport.tabIndex = 0;
+      viewport.setAttribute('role', 'region');
+      viewport.setAttribute('aria-label', 'Últims resultats. Entra amb el teclat per aturar el moviment.');
+      const track = document.createElement('div');
+      track.id = 'recent-ticker-track';
+      const list = get('recent-players-list');
+      list.before(viewport);
+      viewport.append(track);
+      track.append(list);
+      pause.addEventListener('click', () => {
+        const paused = pause.getAttribute('aria-pressed') !== 'true';
+        pause.setAttribute('aria-pressed', String(paused));
+        pause.textContent = paused ? 'Reprèn' : 'Pausa';
+        viewport.classList.toggle('is-paused', paused);
+      });
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(updateRecentTicker).observe(viewport);
+      } else {
+        window.addEventListener('resize', updateRecentTicker);
+      }
       layout.before(recentCard);
     }
 

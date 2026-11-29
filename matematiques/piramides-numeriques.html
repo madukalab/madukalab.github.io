@@ -2154,6 +2154,9 @@ body.marquez-theme .support-modal .game-info { color: #f4e5da; }
 body.marquez-theme .recent-players { background: #211c24; border-color: #5a4145; }
 body.marquez-theme .recent-player-data span, body.marquez-theme .recent-players time,
 body.marquez-theme .ranking-movement-note { color: #d2c7be; }
+
+.recent-player-result { display: grid; gap: 4px; flex-shrink: 0; text-align: right; }
+.recent-player-result strong { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 
@@ -2305,7 +2308,7 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
           <h2 id="ranking-title">Classificació</h2>
 
           <section class="recent-players" aria-labelledby="recent-players-title">
-            <h3 id="recent-players-title">Últims jugadors que han registrat puntuació</h3>
+            <h3 id="recent-players-title">Últims 3 jugadors que han registrat puntuació</h3>
             <ol id="recent-players-list" class="recent-players-list"></ol>
             <p id="recent-players-status" class="help" role="status">Carregant els últims registres…</p>
           </section>
@@ -3804,7 +3807,7 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
     }
     const recent = [...latestByPlayer.values()]
       .sort((a, b) => b.timestamp - a.timestamp || String(a.entry.name).localeCompare(String(b.entry.name), 'ca'))
-      .slice(0, 8);
+      .slice(0, 3);
     for (const { entry, timestamp } of recent) {
       const item = document.createElement('li');
       const details = document.createElement('div');
@@ -3820,7 +3823,18 @@ body.marquez-theme .ranking-movement-note { color: #d2c7be; }
       }).format(new Date(timestamp));
       time.title = new Intl.DateTimeFormat('ca-ES', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(timestamp));
       details.append(name, school);
-      item.append(details, time);
+      const result = document.createElement('div');
+      result.className = 'recent-player-result';
+      const points = document.createElement('strong');
+      const lastScore = Number(entry.lastScore);
+      const hasLastScore = Number.isSafeInteger(lastScore) && lastScore > 0;
+      points.textContent = hasLastScore
+        ? lastScore.toLocaleString('ca-ES') + ' punts'
+        : 'Punts no disponibles';
+      points.title = hasLastScore ? 'Puntuació de l’últim registre, no necessàriament el rècord'
+        : 'Aquest registre antic no guarda els punts de l’última participació';
+      result.append(points, time);
+      item.append(details, result);
       list.append(item);
     }
     message.textContent = recent.length ? '' : entries.length

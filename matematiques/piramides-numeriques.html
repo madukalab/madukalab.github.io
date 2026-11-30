@@ -2455,6 +2455,34 @@ body.school-map-dialog-open { overflow:hidden; }
 .school-map-school { flex-wrap:wrap; }
 @media(prefers-reduced-motion:no-preference) { .school-map-dialog[open] { animation:school-map-appear .16s ease-out; } }
 @keyframes school-map-appear { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* Desplaçament propi de la classificació individual. */
+.ranking-viewport {
+  max-height: 580px;
+  max-height: min(580px, 65vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #8ca17c var(--paper);
+  border-radius: 12px;
+}
+.ranking-viewport .ranking-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 0;
+  box-shadow: 0 2px 0 var(--line);
+}
+.ranking-viewport::-webkit-scrollbar { width: 10px; }
+.ranking-viewport::-webkit-scrollbar-track { background: var(--paper); }
+.ranking-viewport::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: #8ca17c;
+}
+body.marquez-theme .ranking-viewport { scrollbar-color: #b66b70 var(--paper); }
+body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66b70; }
 </style>
 </head>
 
@@ -2638,14 +2666,16 @@ body.school-map-dialog-open { overflow:hidden; }
             <p id="ranking-search-status" class="help" role="status" aria-live="polite"></p>
           </div>
 
-          <div class="ranking-head" aria-hidden="true">
-            <span>Pos.</span>
-            <span>Alumne</span>
-            <span>Classe</span>
-            <span>Escola</span>
-            <span>Punts</span>
+          <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
+            <div class="ranking-head" aria-hidden="true">
+              <span>Pos.</span>
+              <span>Alumne</span>
+              <span>Classe</span>
+              <span>Escola</span>
+              <span>Punts</span>
+            </div>
+            <ol id="ranking-list"></ol>
           </div>
-          <ol id="ranking-list"></ol>
 
           <button
             class="mode"
@@ -4200,10 +4230,15 @@ body.school-map-dialog-open { overflow:hidden; }
   rankingSearch.addEventListener('input', renderRanking);
   rankingSearch.addEventListener('search', renderRanking);
 
+  let lastRankingScrollQuery = '';
   function renderRanking() {
+    const viewport = get('ranking-viewport');
+    const previousScrollTop = viewport.scrollTop;
     rankingList.replaceChildren();
 
     const query = normalizeRankingSearch(rankingSearch.value);
+    const queryChanged = query !== lastRankingScrollQuery;
+    lastRankingScrollQuery = query;
     const matches = rankingEntries
       .map((entry, index) => ({ entry, position: index + 1 }))
       .filter(({ entry }) => !query || normalizeRankingSearch(entry.name).includes(query));
@@ -4290,6 +4325,8 @@ body.school-map-dialog-open { overflow:hidden; }
     'aria-expanded',
     String(rankingExpanded)
     );
+    // Les actualitzacions conserven el desplaçament; una cerca nova comença a dalt.
+    viewport.scrollTop = queryChanged ? 0 : previousScrollTop;
   }
 
   function showRanking(entries, dailyBest = null) {

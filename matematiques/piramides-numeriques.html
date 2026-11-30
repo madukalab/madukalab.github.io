@@ -2199,6 +2199,10 @@ body.marquez-theme .recent-participants-card .recent-players-list li.daily-best-
 }
 body.marquez-theme .daily-best-label,
 body.marquez-theme .recent-participants-card .daily-best-result .recent-player-result strong { color: #ffe29a; }
+
+/* Moviments visibles; es mantenen entre actualitzacions automàtiques. */
+#ranking-list .ranking-movement.is-up, .school-movement.is-up { color: #186336; background: #e0f1e5; }
+#ranking-list .ranking-movement.is-down, .school-movement.is-down { color: #a92c26; background: #fce3e0; }
   </style>
 </head>
 
@@ -3799,6 +3803,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
   let rankingEntries = [];
   let rankingExpanded = false;
   let dailyBestResult = null;
+  let applySchoolDirectory = () => {};
 
   // Comparació amb l’última classificació carregada.
   let previousRankPositions = readPositionSnapshot('players');
@@ -4080,7 +4085,10 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
 
     rankingEntries = sortedEntries;
     rankingMovements = movements;
-    previousRankPositions = currentPositions;
+    if (!previousRankPositions) previousRankPositions = new Map(currentPositions);
+    else currentPositions.forEach((position, key) => {
+      if (!previousRankPositions.has(key)) previousRankPositions.set(key, position);
+    });
     savePositionSnapshot('players', currentPositions);
     renderRecentPlayers(sortedEntries);
 
@@ -4113,6 +4121,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
         throw new Error(data.error || 'Resposta incorrecta.');
       }
 
+      if (Array.isArray(data.schools)) applySchoolDirectory(data.schools);
       return data;
     } finally {
       clearTimeout(timeout);
@@ -4147,51 +4156,6 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
       setRankingBusy(false);
     }
   }
-
-  rankingForm.addEventListener('submit', async event => {
-    event.preventDefault();
-
-    if (rankingBusy) return;
-
-    if (!playerProfile || totalPoints <= 0) {
-      rankingStatus.textContent =
-      'Resol almenys una piràmide abans de registrar la puntuació.';
-      return;
-    }
-
-    const { name, school, grade } = playerProfile;
-    const score = totalPoints;
-
-    setRankingBusy(true);
-    rankingStatus.textContent = 'Registrant la puntuació…';
-
-    try {
-      const data = await requestRanking({
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify({
-          name,
-          school,
-          grade,
-          score
-        })
-      });
-
-      showRanking(data.entries, data.dailyBest);
-
-      rankingStatus.textContent = data.improved
-      ? 'Puntuació registrada! Pots continuar sumant punts.'
-      : 'Ja tens una partida igual o millor registrada.';
-    } catch {
-      rankingStatus.textContent =
-      'No s’ha pogut confirmar el resultat. ' +
-      'Pots tornar-lo a registrar.';
-    } finally {
-      setRankingBusy(false);
-    }
-  });
 
 // DISTRIBUCIÓ DEL REGISTRE I DEL RÀNQUING
 
@@ -4428,7 +4392,7 @@ rankingForm.addEventListener('submit', async event => {
 
   clearTimeout(registrationFeedbackTimer);
 
-  const { name, school, grade } = playerProfile;
+  const { name, school, grade, schoolTown } = playerProfile;
   const score = totalPoints;
 
   registrationSaving = true;
@@ -4447,6 +4411,7 @@ rankingForm.addEventListener('submit', async event => {
         name,
         school,
         grade,
+        schoolTown,
         score
       })
     });
@@ -4484,7 +4449,7 @@ rankingForm.addEventListener('submit', async event => {
 
   // ENTRADA AL JOC
 
-  get('entry-form').addEventListener('submit', event => {
+  get('entry-form').addEventListener('submit', async event => {
     event.preventDefault();
 
     if (playerProfile) return;
@@ -4498,10 +4463,13 @@ rankingForm.addEventListener('submit', async event => {
     .trim()
     .replace(/\s+/g, ' ');
 
-    const school = get('entry-school').value
+    let school = get('entry-school').value
     .normalize('NFKC')
     .trim()
     .replace(/\s+/g, ' ');
+
+    const otherSchool = get('entry-school-choice').value === '__other__';
+    const schoolTown = get('entry-school-town').value.normalize('NFKC').trim().replace(/\s+/g, ' ');
 
     const grade = form
     .querySelector('input[name="grade"]:checked')
@@ -4511,18 +4479,45 @@ rankingForm.addEventListener('submit', async event => {
     !name ||
     name.length > 30 ||
     !school ||
-    school.length > 80 ||
+    school.length > 170 ||
+    (otherSchool && (!schoolTown || schoolTown.length > 80)) ||
     !['5è', '6è'].includes(grade)
     ) {
       get('entry-status').textContent =
-      'Completa l’àlies, la classe i l’escola.';
+      'Completa l’àlies, la classe, l’escola i, si és una altra escola, la localitat.';
       return;
+    }
+
+    if (otherSchool) {
+      const entryButton = form.querySelector('button[type="submit"]');
+      const previousText = entryButton.textContent;
+      entryButton.disabled = true;
+      entryButton.textContent = 'Registrant escola…';
+      get('entry-status').textContent = '';
+      try {
+        const data = await requestRanking({
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'registerSchool', school, schoolTown })
+        });
+        if (!data.registeredSchool?.name) throw new Error('No s’ha confirmat el registre de l’escola.');
+        school = data.registeredSchool.name;
+        get('entry-school').value = school;
+        get('entry-school-choice').value = school;
+      } catch {
+        get('entry-status').textContent = 'No s’ha pogut registrar l’escola. Revisa el nom i la localitat i torna-ho a provar.';
+        return;
+      } finally {
+        entryButton.disabled = false;
+        entryButton.textContent = previousText;
+      }
     }
 
     playerProfile = Object.freeze({
       name,
       school,
-      grade
+      grade,
+      schoolTown
     });
 
     get('player-summary').textContent =
@@ -4535,6 +4530,7 @@ rankingForm.addEventListener('submit', async event => {
 
     document.body.classList.remove('entry-open');
 
+    document.dispatchEvent(new Event('player-profile-ready'));
     startButton.focus({ preventScroll: true });
   });
 
@@ -4731,6 +4727,9 @@ rankingForm.addEventListener('submit', async event => {
     // Els municipis diferents es mantenen separats.
 
     const schoolGroups = [
+    ["Escola Parc de l'Aigua", ["Parc de l'Aigua", "Parc de l’Aigua", "Parc de l Aigua", "Escola Parc de l'Aigua (Lleida)", "Parc de l'Aigua Lleida"]],
+    ["Escola Sant Ramon", ["Sant Ramon", "Sant Ramon Pla de Santa Maria", "Escola Sant Ramon (Pla de Santa Maria)", "Escola Sant Ramon (El Pla de Santa Maria)"]],
+    ["Escola Ginesta", ["Ginesta", "Ginesta Vilanova", "Escola Ginesta (Vilanova i la Geltrú)", "Ginesta Vilanova i la Geltru"]],
   [
     'Escola Enxaneta',
     [
@@ -5152,6 +5151,9 @@ rankingForm.addEventListener('submit', async event => {
 
 
     const schoolTowns = {
+      "Escola Parc de l'Aigua": "Lleida",
+      "Escola Sant Ramon": "Pla de Santa Maria",
+      "Escola Ginesta": "Vilanova i la Geltrú",
       'Escola Enxaneta': 'Valls',
       'Escola Sant Gil': 'Torà',
       'Escola La Rabassa': 'Les Borges Blanques',
@@ -5249,7 +5251,10 @@ rankingForm.addEventListener('submit', async event => {
         body.append(row);
       });
 
-      previousSchoolPositions = currentSchoolPositions;
+      if (!previousSchoolPositions) previousSchoolPositions = new Map(currentSchoolPositions);
+      else currentSchoolPositions.forEach((position, key) => {
+        if (!previousSchoolPositions.has(key)) previousSchoolPositions.set(key, position);
+      });
       savePositionSnapshot('schools', currentSchoolPositions);
 
       get('school-ranking-status').textContent = schools.length
@@ -5294,6 +5299,19 @@ rankingForm.addEventListener('submit', async event => {
     // amb el mateix format que utilitza el joc.
 
     const schoolInput = get('entry-school');
+    const townLabel = document.createElement('label');
+    townLabel.htmlFor = 'entry-school-town';
+    townLabel.textContent = 'Localitat de l’escola';
+    townLabel.hidden = true;
+    const townInput = document.createElement('input');
+    townInput.id = 'entry-school-town';
+    townInput.className = 'text-input';
+    townInput.type = 'text';
+    townInput.maxLength = 80;
+    townInput.placeholder = 'Escriu la localitat';
+    townInput.autocomplete = 'address-level2';
+    townInput.hidden = true;
+    schoolInput.after(townLabel, townInput);
     const select = document.createElement('select');
 
     select.id = 'entry-school-choice';
@@ -5350,11 +5368,43 @@ rankingForm.addEventListener('submit', async event => {
       schoolInput.hidden = !other;
       schoolInput.required = other;
       schoolInput.value = other ? '' : select.value;
+      townLabel.hidden = !other;
+      townInput.hidden = !other;
+      townInput.required = other;
+      townInput.value = other ? '' : (schoolTowns[select.value] || '');
 
       if (other) {
         schoolInput.focus();
       }
     });
+
+    // Les escoles compartides es reben del servidor i s’afegeixen sense perdre la selecció.
+    applySchoolDirectory = directory => {
+      const valid = directory.filter(item => item && typeof item.name === 'string' &&
+        typeof item.town === 'string' && item.name.trim() && item.town.trim());
+      valid.forEach(item => {
+        if (hiddenSchools.has(schoolKey(item.name))) return;
+        const key = schoolKey(item.name);
+        const name = aliases.get(key) || item.name;
+        aliases.set(key, name);
+        schoolTowns[name] = item.town;
+        if (!schoolGroups.some(([known]) => known === name)) schoolGroups.push([name, []]);
+      });
+      const selected = select.value;
+      const names = schoolGroups.map(([name]) => name)
+        .filter(name => !name.includes('municipi no indicat') && !hiddenSchools.has(schoolKey(name)))
+        .sort((a, b) => a.localeCompare(b, 'ca'));
+      select.replaceChildren(placeholder);
+      names.forEach(name => {
+        const town = schoolTowns[name];
+        const label = town && !name.includes(' · ') ? name + ' (' + town + ')' : name;
+        select.append(new Option(label, name));
+      });
+      select.append(new Option('Una altra escola…', '__other__'));
+      select.value = names.includes(selected) || selected === '__other__' ? selected : '';
+      if (rankingEntries.length) renderSchools(rankingEntries);
+    };
+
   })();
 
   // 4. CONTROLS SUPERPOSATS A LA PIRÀMIDE
@@ -5409,6 +5459,8 @@ rankingForm.addEventListener('submit', async event => {
 
       focusFirstInput();
     }
+
+    document.addEventListener('player-profile-ready', showGuide);
 
     entryForm.addEventListener('submit', () => {
       if (playerProfile && !sessionStarted) {

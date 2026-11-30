@@ -2482,23 +2482,9 @@ body.marquez-theme .school-map-dot .map-pin { fill:#df3939; }
 body.marquez-theme .ranking-viewport { scrollbar-color: #b66b70 var(--paper); }
 body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66b70; }
 
-.school-map-expand {
-  display:inline-flex; align-items:center; justify-content:center;
-  padding:8px 12px; border:1px solid var(--line); border-radius:10px;
-  background:var(--paper); color:var(--ink); font-size:14px; font-weight:bold;
-}
-.school-map-expand:hover { background:var(--given); }
-.school-map-expanded {
-  width:min(1100px,calc(100vw - 24px)); max-height:94vh; max-height:94dvh;
-  padding:18px; border:1px solid var(--line); border-radius:20px;
-  background:var(--paper); color:var(--ink); overflow:auto;
-}
-.school-map-expanded::backdrop { background:#14201bc9; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
-.school-map-expanded-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
-.school-map-expanded-head h2 { margin:0; font-size:20px; }
-.school-map-expanded .school-map-surface { width:min(100%,calc((90vh - 110px) * 1.0714)); width:min(100%,calc((90dvh - 110px) * 1.0714)); margin:auto; }
-body.school-map-expanded-open { overflow:hidden; }
-@media(max-width:500px) { .school-map-expanded { padding:10px; } .school-map-expanded-head h2 { font-size:16px; } }
+
+.school-map-surface svg { touch-action:none; cursor:grab; user-select:none; }
+.school-map-surface svg.is-dragging { cursor:grabbing; }
 </style>
 </head>
 
@@ -5522,7 +5508,7 @@ rankingForm.addEventListener('submit', async event => {
     mapPanel.innerHTML = `
       <div class="school-map-heading">
         <div><h2 id="school-map-title">D’on són les escoles que juguen?</h2>
-        <p>Clica un punt per descobrir les escoles que hi juguen.</p></div>
+        <p>Roda per apropar o allunyar · Doble clic per ampliar · Arrossega per moure. Clica un punt per veure les escoles.</p></div>
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
       <div class="school-map-surface" id="school-map-surface"></div>
@@ -5537,50 +5523,6 @@ rankingForm.addEventListener('submit', async event => {
     individual.before(individualColumn);
     individualColumn.append(individual, mapPanel);
     const mapSurface = get('school-map-surface');
-    const expandMapButton = document.createElement('button');
-    expandMapButton.type = 'button';
-    expandMapButton.className = 'school-map-expand';
-    expandMapButton.textContent = '⛶ Amplia el mapa';
-    expandMapButton.setAttribute('aria-haspopup', 'dialog');
-    expandMapButton.setAttribute('aria-controls', 'school-map-expanded');
-    mapPanel.querySelector('.school-map-heading').append(expandMapButton);
-    const expandedMapDialog = document.createElement('dialog');
-    expandedMapDialog.id = 'school-map-expanded';
-    expandedMapDialog.className = 'school-map-expanded';
-    expandedMapDialog.setAttribute('aria-labelledby', 'school-map-expanded-title');
-    expandedMapDialog.innerHTML = `
-      <div class="school-map-expanded-head">
-        <h2 id="school-map-expanded-title">Escoles participants</h2>
-        <button type="button" class="school-map-expand">Tanca el mapa ×</button>
-      </div>
-    `;
-    document.body.append(expandedMapDialog);
-    let mapPlaceholder = null;
-    expandMapButton.addEventListener('click', () => {
-      if (expandedMapDialog.open) return;
-      closeMapPopup();
-      mapPlaceholder = document.createElement('div');
-      mapPlaceholder.style.height = mapSurface.offsetHeight + 'px';
-      mapSurface.before(mapPlaceholder);
-      expandedMapDialog.append(mapSurface);
-      expandedMapDialog.showModal();
-      document.body.classList.add('school-map-expanded-open');
-    });
-    expandedMapDialog.querySelector('button').addEventListener('click', () => expandedMapDialog.close());
-    expandedMapDialog.addEventListener('click', event => {
-      if (event.target !== expandedMapDialog) return;
-      const rect = expandedMapDialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right ||
-          event.clientY < rect.top || event.clientY > rect.bottom) expandedMapDialog.close();
-    });
-    expandedMapDialog.addEventListener('close', () => {
-      closeMapPopup();
-      if (mapPlaceholder) mapPlaceholder.replaceWith(mapSurface);
-      mapPlaceholder = null;
-      document.body.classList.remove('school-map-expanded-open');
-      expandMapButton.focus({preventScroll:true});
-    });
-
     const mapPopup = document.createElement('div');
     mapPopup.className = 'school-map-popup';
     mapPopup.hidden = true;
@@ -5620,6 +5562,97 @@ rankingForm.addEventListener('submit', async event => {
     });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(positionMapPopup).observe(mapSurface);
     window.addEventListener('resize', positionMapPopup);
+    // Vista geogràfica persistent: la roda i el doble clic amplien al cursor.
+    const mapView = {x:0, y:0, zoom:1};
+    let mapClickTimer = null;
+    let mapSuppressClickUntil = 0;
+    function constrainMapView() {
+      mapView.zoom = Math.max(1, Math.min(8, mapView.zoom));
+      mapView.x = Math.max(0, Math.min(mapView.x, 600 - 600 / mapView.zoom));
+      mapView.y = Math.max(0, Math.min(mapView.y, 560 - 560 / mapView.zoom));
+    }
+    function applyMapView(svg) {
+      constrainMapView();
+      svg.setAttribute('viewBox', [mapView.x, mapView.y, 600/mapView.zoom, 560/mapView.zoom].join(' '));
+    }
+    function zoomMapAt(svg, factor, point) {
+      const oldWidth = 600 / mapView.zoom, oldHeight = 560 / mapView.zoom;
+      const u = (point.x - mapView.x) / oldWidth, v = (point.y - mapView.y) / oldHeight;
+      mapView.zoom = Math.max(1, Math.min(8, mapView.zoom * factor));
+      mapView.x = point.x - u * 600 / mapView.zoom;
+      mapView.y = point.y - v * 560 / mapView.zoom;
+      closeMapPopup();
+      applyMapView(svg);
+    }
+    function enableMapNavigation(svg) {
+      svg.setAttribute('tabindex', '0');
+      svg.setAttribute('aria-label', 'Mapa de les escoles. Roda per apropar o allunyar, doble clic per ampliar, arrossega per moure. Tecles més i menys per ampliar i tecla Inici per tornar a la vista general.');
+      const pointAt = event => {
+        const point = svg.createSVGPoint();
+        point.x = event.clientX; point.y = event.clientY;
+        return point.matrixTransform(svg.getScreenCTM().inverse());
+      };
+      applyMapView(svg);
+      svg.addEventListener('wheel', event => {
+        event.preventDefault();
+        clearTimeout(mapClickTimer);
+        const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? svg.clientHeight : 1);
+        zoomMapAt(svg, Math.exp(-Math.max(-180, Math.min(180, delta)) * 0.003), pointAt(event));
+      }, {passive:false});
+      svg.addEventListener('dblclick', event => {
+        event.preventDefault();
+        clearTimeout(mapClickTimer);
+        zoomMapAt(svg, event.shiftKey ? 0.5 : 2, pointAt(event));
+      });
+      let drag = null;
+      svg.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        drag = {id:event.pointerId, x:event.clientX, y:event.clientY,
+          originX:mapView.x, originY:mapView.y, zoom:mapView.zoom, moved:false};
+      });
+      svg.addEventListener('pointermove', event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx,dy) < 4) return;
+        if (!drag.moved) {
+          drag.moved = true;
+          svg.setPointerCapture(event.pointerId);
+          svg.classList.add('is-dragging');
+          clearTimeout(mapClickTimer);
+          closeMapPopup();
+        }
+        event.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        mapView.x = drag.originX - dx * (600 / drag.zoom) / rect.width;
+        mapView.y = drag.originY - dy * (560 / drag.zoom) / rect.height;
+        applyMapView(svg);
+      });
+      const stopDrag = event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        if (drag.moved) mapSuppressClickUntil = Date.now() + 300;
+        if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+        svg.classList.remove('is-dragging');
+        drag = null;
+      };
+      svg.addEventListener('pointerup', stopDrag);
+      svg.addEventListener('pointercancel', stopDrag);
+      svg.addEventListener('lostpointercapture', () => { drag = null; svg.classList.remove('is-dragging'); });
+      svg.addEventListener('pointerleave', () => { if (drag && !drag.moved) drag = null; });
+      svg.addEventListener('keydown', event => {
+        if (event.target !== svg) return;
+        const center = {x:mapView.x + 300/mapView.zoom, y:mapView.y + 280/mapView.zoom};
+        if (event.key === '+' || event.key === '=') { event.preventDefault(); zoomMapAt(svg, 1.4, center); }
+        else if (event.key === '-') { event.preventDefault(); zoomMapAt(svg, 1/1.4, center); }
+        else if (event.key === 'Home') { event.preventDefault(); Object.assign(mapView,{x:0,y:0,zoom:1}); closeMapPopup(); applyMapView(svg); }
+        else if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
+          event.preventDefault(); closeMapPopup();
+          mapView.x += (event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0) * 60/mapView.zoom;
+          mapView.y += (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0) * 56/mapView.zoom;
+          applyMapView(svg);
+        }
+      });
+    }
+
     let mapData = null;
     let mapSchools = [];
     let mapSelected = '';
@@ -5743,12 +5776,18 @@ rankingForm.addEventListener('submit', async event => {
         marker.dataset.town = group.key;
         marker.append(mapElement('circle', {r:7, class:'map-hit'}), mapElement('circle', {r:4, class:'map-pin'}));
         const title = mapElement('title'); title.textContent = group.name + ' · ' + group.county; marker.append(title);
-        marker.addEventListener('click', () => selectMapTown(group.key, true));
+        marker.addEventListener('click', event => {
+          if (Date.now() < mapSuppressClickUntil) return;
+          clearTimeout(mapClickTimer);
+          if (event.detail === 0) selectMapTown(group.key, true);
+          else mapClickTimer = setTimeout(() => selectMapTown(group.key, true), 250);
+        });
         marker.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectMapTown(group.key, true); }
         });
         svg.append(marker);
       });
+      enableMapNavigation(svg);
       mapSurface.replaceChildren(svg, mapPopup);
       get('school-map-status').textContent = pending.length
         ? pending.length + (pending.length === 1 ? ' escola pendent d’ubicar: ' : ' escoles pendents d’ubicar: ') + pending.join(', ') + '.'

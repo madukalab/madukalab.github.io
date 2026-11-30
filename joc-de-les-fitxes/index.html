@@ -28,13 +28,53 @@ button:disabled{opacity:.52;cursor:default}
 .player span{color:var(--muted)}
 .player:first-child strong{color:var(--red)}
 .player:last-child strong{color:var(--blue)}
-.coins{display:flex;justify-content:center;gap:18px;margin:14px 0}
-.coin{display:grid;place-items:center;width:clamp(58px,12vw,105px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#25120f;border:5px solid #ffffff82;box-shadow:0 6px 0 #0006;font-weight:900;font-size:1.3rem}
-.coin.blue{background:var(--blue)}
-.rolling .coin{animation:flip .55s ease-in-out}
-.rolling .coin:nth-child(2){animation-delay:.04s}
-@keyframes flip{50%{transform:translateY(-24px) rotateY(540deg)}100%{transform:rotateY(1080deg)}}
-@media(prefers-reduced-motion:reduce){.rolling .coin{animation:none}}
+/* Les fitxes tenen un cantell i dues cares que giren conjuntament. */
+.table{padding:0;overflow:hidden}
+.playfield{
+  position:relative;display:grid;place-items:center;isolation:isolate;
+  min-height:clamp(220px,36vw,310px);overflow:hidden;
+  background:radial-gradient(ellipse at 50% 76%,#335b43,#182f25 70%);
+}
+.playfield::before{
+  content:"";position:absolute;inset:9% 6% 12%;border:1px solid #baf18135;
+  border-radius:50%;transform:perspective(340px) rotateX(25deg);
+  box-shadow:0 0 0 8px #baf18109,inset 0 0 32px #111d1760;
+  pointer-events:none;
+}
+.coins{
+  position:relative;display:flex;justify-content:center;gap:clamp(19px,6vw,48px);
+  margin-top:62px;perspective:580px;touch-action:none;cursor:grab;user-select:none;
+}
+.coins:active{cursor:grabbing}
+.coins[data-locked="true"]{cursor:default}
+.piece{position:relative;width:clamp(62px,12vw,96px);aspect-ratio:1}
+.piece::after{
+  content:"";position:absolute;inset:66% -8% -10%;border-radius:50%;
+  background:#07120dbf;filter:blur(8px);z-index:-1;
+}
+.coin{
+  position:absolute;inset:0;border-radius:50%;transform-style:preserve-3d;
+  transform:rotateX(19deg);pointer-events:none;
+}
+.coin[data-back="true"]{transform:rotateX(199deg)}
+.face{
+  position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;
+  backface-visibility:hidden;
+  background:radial-gradient(circle at 33% 24%,#ffb1a8,#e44944 45%,#901721);
+  border:4px solid #f98c7e;box-shadow:0 0 0 1px #63201d,inset 0 0 0 3px #711e2c80;
+  color:white;font-weight:900;font-size:1.35rem;text-shadow:0 2px 3px #0009;
+  transform:translateZ(4px);
+}
+.face::after{content:"";position:absolute;inset:12%;border:1px dashed #ffffff80;border-radius:50%}
+.face.back{transform:rotateX(180deg) translateZ(4px)}
+.face.blue{
+  background:radial-gradient(circle at 33% 24%,#b8e9ff,#3b8ee4 45%,#183b87);
+  border-color:#80bdfa;box-shadow:0 0 0 1px #193965,inset 0 0 0 3px #173c7980;
+}
+.rim{position:absolute;inset:0;border-radius:50%;background:#9d372f}
+.piece:nth-child(2) .rim{background:linear-gradient(#a53731,#325d9a)}
+.gesture{position:absolute;bottom:8px;margin:0;color:#d7eadb;font-size:.78rem;text-align:center}
+.table-footer{padding:12px 14px 16px}
 #result{min-height:3em;margin:0;color:var(--text);font-weight:750;display:grid;place-items:center}
 .actions{justify-content:center;margin-top:8px}
 .track{height:16px;display:flex;overflow:hidden;border-radius:999px;background:#354840;margin:10px 0}
@@ -69,11 +109,19 @@ kbd{font:inherit;background:#33483d;border-radius:5px;padding:0 5px}
   <div class="arena">
     <div class="player"><b>Jugador A</b><strong id="scoreA">0</strong><span>Vermella + vermella</span></div>
     <div class="table">
-      <div id="coins" class="coins" aria-hidden="true"><div class="coin">1</div><div class="coin" id="second">2</div></div>
-      <p id="result" role="status">Preparats per llançar?</p>
-      <div class="actions">
-        <button id="throw" class="primary" type="button">Llança les fitxes</button>
-        <button id="batch" type="button">Simula 10 tirades</button>
+      <div class="playfield">
+        <div id="coins" class="coins" aria-hidden="true">
+          <div class="piece"><div class="coin" id="first"><span class="rim"></span><span class="face">1</span><span class="face back">1</span></div></div>
+          <div class="piece"><div class="coin" id="second"><span class="rim"></span><span class="face">2</span><span class="face back blue">2</span></div></div>
+        </div>
+        <p class="gesture">Llisca les fitxes cap amunt o prem Espai</p>
+      </div>
+      <div class="table-footer">
+        <p id="result" role="status">Preparats per llançar?</p>
+        <div class="actions">
+          <button id="throw" class="primary" type="button">Llança les fitxes</button>
+          <button id="batch" type="button">Simula 10 tirades</button>
+        </div>
       </div>
     </div>
     <div class="player"><b>Jugador B</b><strong id="scoreB">0</strong><span>Vermella + blava</span></div>
@@ -94,7 +142,7 @@ kbd{font:inherit;background:#33483d;border-radius:5px;padding:0 5px}
   <h2 id="introTitle">Com s’hi juga?</h2>
   <p>La fitxa 1 té dues cares vermelles. La fitxa 2 té una cara vermella i una de blava.</p>
   <p>Amb dues cares vermelles guanya A. Amb una de vermella i una de blava guanya B.</p>
-  <p>Pots llançar amb el botó o amb la tecla <kbd>Espai</kbd>. En acabar, compara els percentatges i prova una partida amb més tirades.</p>
+  <p>Arrossega les fitxes cap amunt o llança-les amb el botó o amb la tecla <kbd>Espai</kbd>. En acabar, compara els percentatges i prova una partida amb més tirades.</p>
   <form method="dialog"><button id="start" class="primary" autofocus>Comença</button></form>
 </dialog>
 </main>
@@ -110,6 +158,10 @@ const recent = [];
 let total = 0;
 let winsA = 0;
 let timer = null;
+let flights = [];
+let gesture = null;
+const first = get('first');
+const second = get('second');
 
 function remaining() {
   return Number(goal.value) ? Number(goal.value) - total : Infinity;
@@ -139,21 +191,22 @@ function render() {
   const batchSize = Math.min(10, remaining());
   launch.disabled = timer !== null || batchSize === 0;
   batch.disabled = launch.disabled;
+  coins.dataset.locked = String(launch.disabled);
   batch.textContent = batchSize === 1 ? 'Simula 1 tirada' : `Simula ${batchSize || 10} tirades`;
 }
 
-function run(amount) {
+function run(amount, firstOutcome) {
   let red = true;
   let batchWinsA = 0;
   for (let n = 0; n < amount; n++) {
-    red = Math.random() < 0.5;
+    red = n === 0 && firstOutcome !== undefined ? firstOutcome : Math.random() < 0.5;
     total++;
     batchWinsA += Number(red);
     recent.unshift({ number: total, red });
   }
   recent.splice(20);
   winsA += batchWinsA;
-  get('second').classList.toggle('blue', !red);
+  second.dataset.back = String(!red);
   const winsB = total - winsA;
   if (remaining() === 0) {
     const winner = winsA === winsB ? 'Empat!' : `Guanya el jugador ${winsA > winsB ? 'A' : 'B'}!`;
@@ -166,16 +219,36 @@ function run(amount) {
   render();
 }
 
-function animateThrow() {
-  if (launch.disabled) return;
-  result.textContent = 'Les fitxes estan girant…';
-  coins.classList.add('rolling');
+function animateThrow(direction = 0) {
+  if (launch.disabled || intro.open) return;
+  const red = Math.random() < 0.5;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  result.textContent = 'Les fitxes són a l’aire…';
+
+  const animated = !reduced && typeof first.animate === 'function';
+  if (animated) {
+    flights = [first, second].map((coin, index) => {
+      const start = coin.dataset.back === 'true' ? 199 : 19;
+      const end = 360 * (index ? 4 : 3) + (index && !red ? 199 : 19);
+      const drift = (index ? 17 : -17) + direction;
+      const height = index ? 112 : 90;
+      const pose = (x, y, tilt, spin) => `translate(${x}px, ${y}px) rotateZ(${tilt}deg) rotateX(${spin}deg)`;
+      return coin.animate([
+        { transform: pose(0, 0, 0, start) },
+        { offset: 0.46, transform: pose(drift, -height, drift, start + (end - start) * 0.47) },
+        { offset: 0.84, transform: pose(0, 0, 0, end) },
+        { offset: 0.92, transform: pose(0, -7, 0, end + 12) },
+        { transform: pose(0, 0, 0, end) }
+      ], { duration: index ? 890 : 780, delay: index ? 35 : 0, fill: 'forwards' });
+    });
+  }
+
   timer = setTimeout(() => {
     timer = null;
-    coins.classList.remove('rolling');
-    run(1);
-  }, reduced ? 0 : 590);
+    run(1, red);
+    flights.forEach(flight => flight.cancel());
+    flights = [];
+  }, animated ? 925 : 0);
   render();
 }
 
@@ -185,13 +258,28 @@ function reset() {
   total = 0;
   winsA = 0;
   recent.length = 0;
-  coins.classList.remove('rolling');
-  get('second').classList.remove('blue');
+  flights.forEach(flight => flight.cancel());
+  flights = [];
+  second.dataset.back = 'false';
   result.textContent = 'Preparats per llançar?';
   render();
 }
 
-launch.addEventListener('click', animateThrow);
+launch.addEventListener('click', () => animateThrow());
+coins.addEventListener('pointerdown', event => {
+  if (launch.disabled || !event.isPrimary || event.button !== 0) return;
+  gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  coins.setPointerCapture(event.pointerId);
+});
+coins.addEventListener('pointerup', event => {
+  if (gesture?.id !== event.pointerId) return;
+  const { x, y } = gesture;
+  gesture = null;
+  if (y - event.clientY >= 22) {
+    animateThrow(Math.max(-16, Math.min(16, (event.clientX - x) / 3)));
+  }
+});
+coins.addEventListener('lostpointercapture', () => { gesture = null; });
 batch.addEventListener('click', () => {
   if (!batch.disabled) run(Math.min(10, remaining()));
 });
@@ -214,3 +302,4 @@ intro.showModal();
 </script>
 </body>
 </html>
+

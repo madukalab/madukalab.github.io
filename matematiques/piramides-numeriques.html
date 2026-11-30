@@ -2481,6 +2481,24 @@ body.marquez-theme .school-map-dot .map-pin { fill:#df3939; }
 }
 body.marquez-theme .ranking-viewport { scrollbar-color: #b66b70 var(--paper); }
 body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66b70; }
+
+.school-map-expand {
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:8px 12px; border:1px solid var(--line); border-radius:10px;
+  background:var(--paper); color:var(--ink); font-size:14px; font-weight:bold;
+}
+.school-map-expand:hover { background:var(--given); }
+.school-map-expanded {
+  width:min(1100px,calc(100vw - 24px)); max-height:94vh; max-height:94dvh;
+  padding:18px; border:1px solid var(--line); border-radius:20px;
+  background:var(--paper); color:var(--ink); overflow:auto;
+}
+.school-map-expanded::backdrop { background:#14201bc9; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+.school-map-expanded-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.school-map-expanded-head h2 { margin:0; font-size:20px; }
+.school-map-expanded .school-map-surface { width:min(100%,calc((90vh - 110px) * 1.0714)); width:min(100%,calc((90dvh - 110px) * 1.0714)); margin:auto; }
+body.school-map-expanded-open { overflow:hidden; }
+@media(max-width:500px) { .school-map-expanded { padding:10px; } .school-map-expanded-head h2 { font-size:16px; } }
 </style>
 </head>
 
@@ -5519,6 +5537,50 @@ rankingForm.addEventListener('submit', async event => {
     individual.before(individualColumn);
     individualColumn.append(individual, mapPanel);
     const mapSurface = get('school-map-surface');
+    const expandMapButton = document.createElement('button');
+    expandMapButton.type = 'button';
+    expandMapButton.className = 'school-map-expand';
+    expandMapButton.textContent = '⛶ Amplia el mapa';
+    expandMapButton.setAttribute('aria-haspopup', 'dialog');
+    expandMapButton.setAttribute('aria-controls', 'school-map-expanded');
+    mapPanel.querySelector('.school-map-heading').append(expandMapButton);
+    const expandedMapDialog = document.createElement('dialog');
+    expandedMapDialog.id = 'school-map-expanded';
+    expandedMapDialog.className = 'school-map-expanded';
+    expandedMapDialog.setAttribute('aria-labelledby', 'school-map-expanded-title');
+    expandedMapDialog.innerHTML = `
+      <div class="school-map-expanded-head">
+        <h2 id="school-map-expanded-title">Escoles participants</h2>
+        <button type="button" class="school-map-expand">Tanca el mapa ×</button>
+      </div>
+    `;
+    document.body.append(expandedMapDialog);
+    let mapPlaceholder = null;
+    expandMapButton.addEventListener('click', () => {
+      if (expandedMapDialog.open) return;
+      closeMapPopup();
+      mapPlaceholder = document.createElement('div');
+      mapPlaceholder.style.height = mapSurface.offsetHeight + 'px';
+      mapSurface.before(mapPlaceholder);
+      expandedMapDialog.append(mapSurface);
+      expandedMapDialog.showModal();
+      document.body.classList.add('school-map-expanded-open');
+    });
+    expandedMapDialog.querySelector('button').addEventListener('click', () => expandedMapDialog.close());
+    expandedMapDialog.addEventListener('click', event => {
+      if (event.target !== expandedMapDialog) return;
+      const rect = expandedMapDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) expandedMapDialog.close();
+    });
+    expandedMapDialog.addEventListener('close', () => {
+      closeMapPopup();
+      if (mapPlaceholder) mapPlaceholder.replaceWith(mapSurface);
+      mapPlaceholder = null;
+      document.body.classList.remove('school-map-expanded-open');
+      expandMapButton.focus({preventScroll:true});
+    });
+
     const mapPopup = document.createElement('div');
     mapPopup.className = 'school-map-popup';
     mapPopup.hidden = true;
@@ -5532,11 +5594,11 @@ rankingForm.addEventListener('submit', async event => {
     mapSurface.append(mapPopup);
     function closeMapPopup(restoreFocus = false) {
       mapPopup.hidden = true;
-      if (restoreFocus) mapPanel.querySelector('.school-map-dot.is-selected')?.focus({preventScroll:true});
+      if (restoreFocus) mapSurface.querySelector('.school-map-dot.is-selected')?.focus({preventScroll:true});
     }
     function positionMapPopup() {
       if (mapPopup.hidden) return;
-      const marker = [...mapPanel.querySelectorAll('.school-map-dot')].find(node => node.dataset.town === mapSelected);
+      const marker = [...mapSurface.querySelectorAll('.school-map-dot')].find(node => node.dataset.town === mapSelected);
       if (!marker) { closeMapPopup(); return; }
       const surfaceRect = mapSurface.getBoundingClientRect();
       const markerRect = marker.getBoundingClientRect();
@@ -5591,7 +5653,7 @@ rankingForm.addEventListener('submit', async event => {
     }
     function selectMapTown(key, openDialog = false) {
       mapSelected = key;
-      mapPanel.querySelectorAll('.school-map-dot').forEach(node => {
+      mapSurface.querySelectorAll('.school-map-dot').forEach(node => {
         const selected = node.dataset.town === key;
         node.classList.toggle('is-selected', selected);
         node.setAttribute('aria-pressed', String(selected));

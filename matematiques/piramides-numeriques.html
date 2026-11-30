@@ -4919,225 +4919,275 @@ rankingForm.addEventListener('submit', async event => {
     // Els municipis diferents es mantenen separats.
 
     const schoolGroups = [
-    ["Escola Parc de l'Aigua", ["Parc de l'Aigua", "escolaparcdelaigua.cat", "escola de l'aigua", "Parc de l’Aigua", "Parc de l Aigua", "Escola Parc de l'Aigua (Lleida)", "Parc de l'Aigua Lleida"]],
-    ["Escola Sant Ramon", ["Sant Ramon", "Sant Ramon Pla de Santa Maria", "Escola Sant Ramon (Pla de Santa Maria)", "Escola Sant Ramon (El Pla de Santa Maria)"]],
-    ["Escola Ginesta", ["Ginesta", "escola ginesta · escolagiesta", "Ginesta Vilanova", "Escola Ginesta (Vilanova i la Geltrú)", "Ginesta Vilanova i la Geltru"]],
   [
-    'Escola Enxaneta',
+    "Escola Parc de l'Aigua",
     [
-      'Enxaneta',
-      'Enxaneta Valls',
-      'Escola Enxaneta (Valls)'
+      "Parc de l'Aigua",
+      "escolaparcdelaigua.cat",
+      "escola de l'aigua",
+      "Parc de l’Aigua",
+      "Parc de l Aigua",
+      "Escola Parc de l'Aigua (Lleida)",
+      "Parc de l'Aigua Lleida"
     ]
   ],
   [
-    'Escola Sant Gil',
+    "Escola Sant Ramon",
     [
-      'Sant Gil',
-      'Sant Gil Torà',
-      'Sant Gil (Torà)'
+      "Sant Ramon",
+      "Sant Ramon Pla de Santa Maria",
+      "Escola Sant Ramon (Pla de Santa Maria)",
+      "Escola Sant Ramon (El Pla de Santa Maria)"
     ]
   ],
   [
-    'Escola Minerva',
+    "Escola Ginesta",
     [
-      'Minerva',
-      'Minerva Lleida',
-      'Escola Minerva (Lleida)',
-      'escola minerva23',
+      "Ginesta",
+      "escola ginesta · escolagiesta",
+      "Ginesta Vilanova",
+      "Escola Ginesta (Vilanova i la Geltrú)",
+      "Ginesta Vilanova i la Geltru"
     ]
   ],
-      [
-        'Escola Manuel Ortiz i Castelló',
-        [
-          'Manuel Ortiz i Castello',
-          'Manuel Ortiz Castello',
-          'Manuel Ortiz',
-          'Manuel Ortiz i Catello',
-          'Manuel Ortiz i Castelló Juneda',
-          'Mauel Ortiz i Castello',
-          'Manuel Ortiz orca Juneda',
-          'Manuel Ortiz i Casrello',
-          'Manuel Oriz i Castello',
-          'Manuel Orti z i Castello',
-          'Manuel Ortiz i Castelló 676767676767',
-          'manuel ortis',
-          'manuel',
-          'escola manuel ortis i castego',
-          'escola Manuel Ortiz Castellò Juneda',
-          'escola manuel ortic castello',
-          'manuel orytis'
-        ]
-      ],
-      [
-        'Escola L’Assumpció',
-        [
-          "L'Assumpció",
-          'Assumpció',
-          'Assumpcio deltebre',
-          'Assumció',
-          'escola L ́assumpcio'
-        ]
-      ],
-      [
-        'Escola Carles III',
-        ['Carles III', 'Carles III La Ràpita']
-      ],
-      [
-        'Escola Consol Ferré',
-        ['Consol Ferré', 'Consol Ferre', 'Consol Ferré Amposta']
-      ],
-      [
-        'Escola Agustí Barberà',
-        ['Agustí Barberà', 'Agusti Barbera', 'Agustí Barberà Amposta']
-      ],
-      [
-          'Escola Els Planells',
-          [
-            'Escola Els Planells',
-            'Els Planells'
-          ]
-        ],
-      [
-          'Escola Pau Delclòs',
-          [
-            'Pau Delclòs',
-            'Pau Delclos',
-            'Escola Pau Delclòs · Tarragona',
-            'Pau Delcòs'
-          ]
-        ],
-      [
-        'Escola La Bassa',
-        ['La Bassa']
-      ],
-      [
-        'Escola Sant Salvador',
-        ['Sant Salvador']
-      ],
-      [
-        'Escola L'Assumpció',
-        'escola assumpcio · tarragona',
-        'escola assumpcio.com · tarragona',
-        'Assumpció'
-      ],
-      [
-        'Escola Minyons d’Urgell',
-        [
-          "Minyons d'Urgell",
-          "Minyons d' Urgell",
-          'Minyons',
-          'Minyonsdurgell',
-          "minyons d'urgell AURA",
-          "Minions d'Urgell"
-        ]
-      ],
-      [
-        'Escola Jaume Balmes · Cervera',
-        [
-          'Jaume Balmes Cervera',
-          'Escola Jaume Balmes de Cervera',
-          'Jaume Balmes',
-          'Jaumebalmes',
-          'Jaume Balmes s',
-          'Jaume Bames',
-          'Escalated jammer blames Cervera',
-          'balmes',
-          'Jaume',
-          'jaumes balmes',
-          'Escola Joume Balmes',
-          'escola jaume balmes cervera 2026'
-        ]
-      ],
-      [
-        'Escola Jaume Balmes · Santa Bàrbara',
-        [
-          'Jaume Balmes Santa Bàrbara',
-          'Jaume Balmes de Santa Bàrbara',
-          'Jaume Balmes Santa'
-        ]
-      ],
-      [
-        'Escola La Rabassa',
-        ['La Rabassa']
-      ],
-      [
-        'Escola La Canonja',
-        ['La Canonja', 'Escola La Canonja la millor']
-      ],
-      [
-        'Escola Camps Elisis',
-        [
-          'Camps Elisis',
-          'Camps Elisi',
-          'Caps Elisis',
-          'Campselisis'
-        ]
-      ],
-      [
-        'Escola Eugeni d’Ors',
-        [
-          "Eugeni d'Ors",
-          'Eugenidors',
-          'Eugeni dors',
-          'Eugeni d,Ors',
-          'Eugeni d Ors de Valls',
-          'Eugeni d Ors Valls',
-          'ecola eugeni dors'
-        ]
-      ],
-      [
-        'Escola de Ponts',
-        ['Ponts']
-      ],
-      [
-        'Escola Mossèn Josep Arques',
-        [
-          'Mossèn Josep Arques',
-          'Mossen Josep Arques',
-          'Mosen Josep Arques',
-          'Mn. Josep Arques',
-          'Arques',
-          'Josep Arques',
-          'escola mosssen josep arques'
-        ]
-      ],
-      [
-        'Escola Les Muralles',
-        ['Les Muralles']
-      ],
-      [
-        'Escola Riu Segre',
-        [
-          'Riu Segre',
-          'ESCOLA RIU SEGR'
-        ]
-      ],
-      [
-        'Escola Dolors Martí i Badia',
-        [
-          'Dolors Martí i Badia',
-          'Dolors Marti i Badia',
-          'Dolors Martí',
-          'Dolors Marti'
-        ]
-      ],
-      [
-        'Escola Sant Josep de Calassanç',
-        [
-          'Sant Josep de Calassanç',
-          'Sant Josep de Calassanc'
-        ]
-      ],
-      [
-        'IE Castell d’Òdena',
-        [
-          "I.E Castell d'Odena",
-          "IE Castell d'Odena",
-          'IE Castell d Odena'
-        ]
-      ]
-    ];
+  [
+    "Escola Enxaneta",
+    [
+      "Enxaneta",
+      "Enxaneta Valls",
+      "Escola Enxaneta (Valls)"
+    ]
+  ],
+  [
+    "Escola Sant Gil",
+    [
+      "Sant Gil",
+      "Sant Gil Torà",
+      "Sant Gil (Torà)"
+    ]
+  ],
+  [
+    "Escola Minerva",
+    [
+      "Minerva",
+      "Minerva Lleida",
+      "Escola Minerva (Lleida)",
+      "escola minerva23"
+    ]
+  ],
+  [
+    "Escola Manuel Ortiz i Castelló",
+    [
+      "Manuel Ortiz i Castello",
+      "Manuel Ortiz Castello",
+      "Manuel Ortiz",
+      "Manuel Ortiz i Catello",
+      "Manuel Ortiz i Castelló Juneda",
+      "Mauel Ortiz i Castello",
+      "Manuel Ortiz orca Juneda",
+      "Manuel Ortiz i Casrello",
+      "Manuel Oriz i Castello",
+      "Manuel Orti z i Castello",
+      "Manuel Ortiz i Castelló 676767676767",
+      "manuel ortis",
+      "manuel",
+      "escola manuel ortis i castego",
+      "escola Manuel Ortiz Castellò Juneda",
+      "escola manuel ortic castello",
+      "manuel orytis"
+    ]
+  ],
+  [
+    "Escola L’Assumpció",
+    [
+      "L'Assumpció",
+      "Assumpció",
+      "Assumpcio deltebre",
+      "Assumció",
+      "escola L ́assumpcio",
+      "escola assumpcio · tarragona",
+      "escola assumpcio.com · tarragona"
+    ]
+  ],
+  [
+    "Escola Carles III",
+    [
+      "Carles III",
+      "Carles III La Ràpita"
+    ]
+  ],
+  [
+    "Escola Consol Ferré",
+    [
+      "Consol Ferré",
+      "Consol Ferre",
+      "Consol Ferré Amposta"
+    ]
+  ],
+  [
+    "Escola Agustí Barberà",
+    [
+      "Agustí Barberà",
+      "Agusti Barbera",
+      "Agustí Barberà Amposta"
+    ]
+  ],
+  [
+    "Escola Els Planells",
+    [
+      "Escola Els Planells",
+      "Els Planells"
+    ]
+  ],
+  [
+    "Escola Pau Delclòs",
+    [
+      "Pau Delclòs",
+      "Pau Delclos",
+      "Escola Pau Delclòs · Tarragona",
+      "Pau Delcòs"
+    ]
+  ],
+  [
+    "Escola La Bassa",
+    [
+      "La Bassa"
+    ]
+  ],
+  [
+    "Escola Sant Salvador",
+    [
+      "Sant Salvador"
+    ]
+  ],
+  [
+    "Escola Minyons d’Urgell",
+    [
+      "Minyons d'Urgell",
+      "Minyons d' Urgell",
+      "Minyons",
+      "Minyonsdurgell",
+      "minyons d'urgell AURA",
+      "Minions d'Urgell"
+    ]
+  ],
+  [
+    "Escola Jaume Balmes · Cervera",
+    [
+      "Jaume Balmes Cervera",
+      "Escola Jaume Balmes de Cervera",
+      "Jaume Balmes",
+      "Jaumebalmes",
+      "Jaume Balmes s",
+      "Jaume Bames",
+      "Escalated jammer blames Cervera",
+      "balmes",
+      "Jaume",
+      "jaumes balmes",
+      "Escola Joume Balmes",
+      "escola jaume balmes cervera 2026"
+    ]
+  ],
+  [
+    "Escola Jaume Balmes · Santa Bàrbara",
+    [
+      "Jaume Balmes Santa Bàrbara",
+      "Jaume Balmes de Santa Bàrbara",
+      "Jaume Balmes Santa"
+    ]
+  ],
+  [
+    "Escola La Rabassa",
+    [
+      "La Rabassa"
+    ]
+  ],
+  [
+    "Escola La Canonja",
+    [
+      "La Canonja",
+      "Escola La Canonja la millor"
+    ]
+  ],
+  [
+    "Escola Camps Elisis",
+    [
+      "Camps Elisis",
+      "Camps Elisi",
+      "Caps Elisis",
+      "Campselisis"
+    ]
+  ],
+  [
+    "Escola Eugeni d’Ors",
+    [
+      "Eugeni d'Ors",
+      "Eugenidors",
+      "Eugeni dors",
+      "Eugeni d,Ors",
+      "Eugeni d Ors de Valls",
+      "Eugeni d Ors Valls",
+      "ecola eugeni dors"
+    ]
+  ],
+  [
+    "Escola de Ponts",
+    [
+      "Ponts"
+    ]
+  ],
+  [
+    "Escola Mossèn Josep Arques",
+    [
+      "Mossèn Josep Arques",
+      "Mossen Josep Arques",
+      "Mosen Josep Arques",
+      "Mn. Josep Arques",
+      "Arques",
+      "Josep Arques",
+      "escola mosssen josep arques"
+    ]
+  ],
+  [
+    "Escola Les Muralles",
+    [
+      "Les Muralles"
+    ]
+  ],
+  [
+    "Escola Riu Segre",
+    [
+      "Riu Segre",
+      "ESCOLA RIU SEGR"
+    ]
+  ],
+  [
+    "Escola Dolors Martí i Badia",
+    [
+      "Dolors Martí i Badia",
+      "Dolors Marti i Badia",
+      "Dolors Martí",
+      "Dolors Marti"
+    ]
+  ],
+  [
+    "Escola Sant Josep de Calassanç",
+    [
+      "Sant Josep de Calassanç",
+      "Sant Josep de Calassanc"
+    ]
+  ],
+  [
+    "IE Castell d’Òdena",
+    [
+      "I.E Castell d'Odena",
+      "IE Castell d'Odena",
+      "IE Castell d Odena"
+    ]
+  ]
+];
+
+    const curatedSchoolNames = new Set(schoolGroups.map(([name]) => name));
 
     function schoolKey(value) {
       return String(value || '')
@@ -5200,6 +5250,15 @@ rankingForm.addEventListener('submit', async event => {
     function calculateSchools(entries) {
 
       const schools = new Map();
+
+      // Totes les escoles anotades, encara que encara no tinguin puntuacions.
+      schoolGroups.forEach(([label]) => {
+        const name = canonicalSchool(label);
+        const key = schoolKey(name);
+        if (!hiddenSchools.has(key) && !schools.has(key)) {
+          schools.set(key, { name, players: new Map() });
+        }
+      });
 
       for (const entry of entries) {
         const score = Number(entry.score);
@@ -5529,7 +5588,7 @@ rankingForm.addEventListener('submit', async event => {
 
     schoolGroups
     .map(([name]) => name)
-    .filter(name => !name.includes('municipi no indicat'))
+    .filter(name => !hiddenSchools.has(schoolKey(name)))
     .sort((a, b) => a.localeCompare(b, 'ca'))
     .forEach(name => {
         const town = schoolTowns[name];
@@ -5580,18 +5639,21 @@ rankingForm.addEventListener('submit', async event => {
     // Les escoles compartides es reben del servidor i s’afegeixen sense perdre la selecció.
     applySchoolDirectory = directory => {
       const valid = directory.filter(item => item && typeof item.name === 'string' &&
-        typeof item.town === 'string' && item.name.trim() && item.town.trim());
+        item.name.trim());
       valid.forEach(item => {
         if (hiddenSchools.has(schoolKey(item.name))) return;
         const key = schoolKey(item.name);
         const name = aliases.get(key) || item.name;
         aliases.set(key, name);
-        schoolTowns[name] = item.town;
+        // Una localitat escrita pels alumnes no substitueix la que ja has anotat.
+        if ((!curatedSchoolNames.has(name) || !schoolTowns[name]) && typeof item.town === 'string' && item.town.trim()) {
+          schoolTowns[name] = item.town.trim();
+        }
         if (!schoolGroups.some(([known]) => known === name)) schoolGroups.push([name, []]);
       });
       const selected = select.value;
       const names = schoolGroups.map(([name]) => name)
-        .filter(name => !name.includes('municipi no indicat') && !hiddenSchools.has(schoolKey(name)))
+        .filter(name => !hiddenSchools.has(schoolKey(name)))
         .sort((a, b) => a.localeCompare(b, 'ca'));
       select.replaceChildren(placeholder);
       names.forEach(name => {
@@ -5848,3 +5910,4 @@ rankingForm.addEventListener('submit', async event => {
   
 </body>
 </html>
+

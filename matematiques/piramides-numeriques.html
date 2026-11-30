@@ -2414,9 +2414,9 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 /* MAPA DE LES ESCOLES PARTICIPANTS */
 .individual-ranking-column { display:grid; gap:16px; min-width:0; }
 .school-map-card { margin:0; }
-.school-map-heading { display:flex; align-items:start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-.school-map-heading p { color:var(--muted); margin:8px 0 16px; line-height:1.5; }
-.school-map-count { padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
+.school-map-heading { display:grid; justify-items:start; gap:12px; margin-bottom:18px; }
+.school-map-heading p { color:var(--muted); margin:8px 0 0; line-height:1.5; }
+.school-map-count { display:inline-block; max-width:100%; line-height:1.5; padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
 .school-map-surface { position:relative; border:1px solid var(--line); border-radius:18px; background:radial-gradient(ellipse at center,#f0f5e6,#e6efee); overflow:hidden; }
 .school-map-surface svg { width:100%; height:auto; display:block; }
 .school-map-county { fill:#dbe5d1; stroke:#fffdf6; stroke-width:1.1; stroke-linejoin:round; }
@@ -5568,8 +5568,11 @@ rankingForm.addEventListener('submit', async event => {
     let mapSuppressClickUntil = 0;
     function constrainMapView() {
       mapView.zoom = Math.max(1, Math.min(8, mapView.zoom));
-      mapView.x = Math.max(0, Math.min(mapView.x, 600 - 600 / mapView.zoom));
-      mapView.y = Math.max(0, Math.min(mapView.y, 560 - 560 / mapView.zoom));
+      // Permet arrossegar també a zoom 1, amb marge al voltant del territori.
+      const width = 600 / mapView.zoom, height = 560 / mapView.zoom;
+      const marginX = width * 0.45, marginY = height * 0.45;
+      mapView.x = Math.max(-marginX, Math.min(mapView.x, 600 - width + marginX));
+      mapView.y = Math.max(-marginY, Math.min(mapView.y, 560 - height + marginY));
     }
     function applyMapView(svg) {
       constrainMapView();
@@ -5605,6 +5608,11 @@ rankingForm.addEventListener('submit', async event => {
         zoomMapAt(svg, event.shiftKey ? 0.5 : 2, pointAt(event));
       });
       let drag = null;
+      let panFrame = 0;
+      const schedulePanFrame = () => {
+        if (panFrame) return;
+        panFrame = requestAnimationFrame(() => { panFrame = 0; applyMapView(svg); });
+      };
       svg.addEventListener('pointerdown', event => {
         if (event.button !== 0 || !event.isPrimary) return;
         drag = {id:event.pointerId, x:event.clientX, y:event.clientY,
@@ -5625,11 +5633,15 @@ rankingForm.addEventListener('submit', async event => {
         const rect = svg.getBoundingClientRect();
         mapView.x = drag.originX - dx * (600 / drag.zoom) / rect.width;
         mapView.y = drag.originY - dy * (560 / drag.zoom) / rect.height;
-        applyMapView(svg);
+        schedulePanFrame();
       });
       const stopDrag = event => {
         if (!drag || drag.id !== event.pointerId) return;
-        if (drag.moved) mapSuppressClickUntil = Date.now() + 300;
+        if (drag.moved) {
+          mapSuppressClickUntil = Date.now() + 300;
+          if (panFrame) { cancelAnimationFrame(panFrame); panFrame = 0; }
+          applyMapView(svg);
+        }
         if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
         svg.classList.remove('is-dragging');
         drag = null;

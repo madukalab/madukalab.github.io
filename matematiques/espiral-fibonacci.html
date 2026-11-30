@@ -10,6 +10,18 @@
 .wrap{width:min(1140px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid var(--line)}.brand{padding:16px 0;display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.05em}.mark{display:grid;place-items:center;width:37px;height:37px;background:var(--ink);color:white;border-radius:10px;font-size:25px}.brand small{color:var(--muted);font-weight:600}
 h1{font-size:clamp(38px,7vw,75px);letter-spacing:-.07em;line-height:1;margin:30px 0 10px}p{line-height:1.5}.intro{margin:0 0 22px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:15px;align-items:start}.card{background:var(--paper);border:1px solid var(--line);border-radius:19px;padding:16px}.card h2{margin:0;font-size:20px}.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.pill{border-radius:30px;background:#e6eed9;padding:5px 9px;font-size:14px;white-space:nowrap}.stage{background:#f3f5e8;border:1px solid #e0e5d5;border-radius:12px;overflow:hidden}canvas{display:block;width:100%;touch-action:none;cursor:crosshair}.legend{font-size:13px;color:var(--muted);margin:10px 0 0}.legend b{color:var(--orange)}
 .sequence{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 18px}.sequence li{display:grid;place-items:center;min-width:33px;height:34px;border-radius:8px;background:#edf0e4;font-weight:800}.sequence .current{background:#f4ddc8;color:#763316}.sequence .done{background:#dce9c7}.step{font-weight:750;margin:0 0 8px}.help{color:var(--muted);margin:0 0 12px}.controls{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}input{width:72px;padding:8px;border:1px solid #829786;border-radius:8px;background:white;color:var(--ink)}.primary,.secondary{border-radius:8px;padding:8px 11px;font-weight:800}.primary{background:var(--ink);color:white;border:1px solid var(--ink)}.secondary{background:#fffdf6;color:var(--ink);border:1px solid #9db09b}.status{min-height:2.8em;margin:8px 0 0;color:var(--muted)}.status[data-tone=error]{color:#993c23}.status[data-tone=success]{color:#286136;font-weight:800}[hidden]{display:none!important}footer{padding:20px 0;color:var(--muted);font-size:13px}@media(max-width:740px){.layout{grid-template-columns:1fr}.card{padding:13px}}
+#precision {
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  min-height:2rem;
+  margin:12px 0 0;
+  color:var(--muted);
+  font-size:14px;
+}
+#score {color:var(--ink);font-size:clamp(28px,5vw,44px);line-height:1;font-variant-numeric:tabular-nums}
+#score[data-quality="high"] {color:#286136}
+#score[data-quality="low"] {color:#993c23}
 </style>
 </head>
 <body>
@@ -20,6 +32,7 @@ h1{font-size:clamp(38px,7vw,75px);letter-spacing:-.07em;line-height:1;margin:30p
 <div class="layout">
 <section class="card" aria-labelledby="board-title">
 <div class="bar"><h2 id="board-title">Quadrícula</h2><span class="pill" id="progress">0 de 7 arcs</span></div>
+<div id="precision" hidden><strong id="score">—</strong><span id="score-label">Precisió del traç</span></div>
 <div class="stage"><canvas id="board" width="1380" height="900" aria-label="Quadrícula de l’espiral. També pots fer servir els controls de traçat del joc."></canvas></div>
 <p class="legend" id="legend" hidden><b>●</b> Inici de l’arc &nbsp; <b>○</b> Final de l’arc &nbsp; · &nbsp; Cada quadradet fa 1 unitat.</p>
 </section>
@@ -35,7 +48,8 @@ h1{font-size:clamp(38px,7vw,75px);letter-spacing:-.07em;line-height:1;margin:30p
 <div class="controls" id="drawing" hidden>
 <button class="secondary" type="button" id="guide" aria-pressed="true">Amaga la guia</button>
 <button class="secondary" type="button" id="keyboard">Traça un tram</button>
-<button class="secondary" type="button" id="clear">Esborra el traç</button>
+<button class="secondary" type="button" id="clear">Repeteix el traç</button>
+<button class="primary" type="button" id="accept" hidden>Continua</button>
 </div>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 <button class="primary" type="button" id="restart" hidden>Torna a començar</button>
@@ -77,6 +91,9 @@ let progress = 0;
 let pointer = null;
 let ink = [];
 let view;
+let score = null;
+const strokes = [];
+const scores = [];
 
 function boardView() {
   const visible = squares.slice(0, Math.max(1,index + Number(added)));
@@ -131,26 +148,15 @@ function draw() {
     ctx.lineWidth=i===index ? .075 : .04;
     ctx.strokeRect(x,y,n,n);
   }
-  for (let i=0;i<index;i++) paintArc(squares[i],1,'#a54424',.13);
+  for (let i=0;i<index;i++) {
+    if (strokes[i]) paintStroke(strokes[i], '#a54424');
+    else paintArc(squares[i],1,'#a54424',.13);
+  }
   if (!added) return;
   const square=squares[index];
   if (guide) paintArc(square,1,'#7d6857',.06,true);
   if (progress) paintArc(square,progress/chunks,'#a54424',.13);
-  if (ink.length > 1) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(square.x-.4,square.y-.4,square.n+.8,square.n+.8);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.moveTo(...ink[0]);
-    for (const position of ink.slice(1)) ctx.lineTo(...position);
-    ctx.strokeStyle='#a5442499';
-    ctx.lineWidth=Math.max(.035,5/scale);
-    ctx.lineCap='round';
-    ctx.lineJoin='round';
-    ctx.stroke();
-    ctx.restore();
-  }
+  if (ink.length > 1) paintStroke(ink, scoreColor(score));
   for (const fraction of [0,1]) {
     ctx.beginPath();
     ctx.arc(...point(square,fraction),.13,0,2*Math.PI);
@@ -160,6 +166,30 @@ function draw() {
     ctx.lineWidth=.05;
     ctx.stroke();
   }
+}
+
+function scoreColor(value) {
+  if (value === null) return '#a54424';
+  if (value >= 85) return '#286136';
+  if (value >= 60) return '#9b571d';
+  return '#993c23';
+}
+
+function paintStroke(points, color) {
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const position of points.slice(1)) ctx.lineTo(...position);
+  ctx.strokeStyle=color;
+  ctx.lineWidth=Math.max(.035,5/view.scale);
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
+  ctx.stroke();
+}
+
+function showScore(value, label) {
+  get('score').textContent=value === null ? '—' : value+'%';
+  get('score').dataset.quality=value === null ? '' : value >= 85 ? 'high' : value < 60 ? 'low' : '';
+  get('score-label').textContent=label;
 }
 
 function announce(message, tone='') {
@@ -185,6 +215,11 @@ function render() {
     ? 'Dibuixa del punt ple al cercle buit i deixa anar el ratolí o aixeca el dit. També pots avançar amb «Traça un tram».'
     : index<2 ? 'La successió comença amb dos uns. Escriu 1 per col·locar aquest quadrat.'
     : 'Suma els dos últims termes: '+terms[index-2]+' + '+terms[index-1]+'.';
+  get('precision').hidden=!added && !(complete && scores.length);
+  const average=scores.length ? Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length) : null;
+  showScore(complete ? average : score, complete ? 'Precisió mitjana · '+scores.length+' de 7 arcs a mà alçada' : 'Precisió del traç');
+  get('accept').hidden=score===null;
+  get('keyboard').hidden=score!==null;
   get('value-form').hidden=complete || added;
   get('drawing').hidden=!added;
   get('legend').hidden=!added;
@@ -216,6 +251,9 @@ get('value').addEventListener('input',()=>get('value').removeAttribute('aria-inv
 function advance(amount) {
   progress=Math.min(chunks,progress+amount);
   if (progress<chunks) { draw(); return; }
+  strokes[index]=score===null ? null : ink;
+  if (score!==null) scores.push(score);
+  score=null;
   index++;
   added=false;
   progress=0;
@@ -236,26 +274,43 @@ function gridPoint(event) {
 
 const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 
-function distanceToStroke(target) {
-  let closest = distance(target,ink[0]);
-  for (let i=1;i<ink.length;i++) {
-    const [x,y] = ink[i-1];
-    const dx = ink[i][0]-x;
-    const dy = ink[i][1]-y;
-    const lengthSquared = dx*dx+dy*dy;
-    if (!lengthSquared) continue;
-    const projection = ((target[0]-x)*dx+(target[1]-y)*dy)/lengthSquared;
-    const fraction = Math.max(0,Math.min(1,projection));
-    closest = Math.min(closest,distance(target,[x+fraction*dx,y+fraction*dy]));
+function measureStroke(square, points, extent = 1) {
+  const length = points.slice(1).reduce((total, point, i) => total + distance(points[i], point), 0);
+  const arcLength = square.n * quarter * extent;
+  if (!length) return 0;
+
+  // Sample at equal distances so pointer speed cannot change the score.
+  const samples = 32;
+  let segment = 1;
+  let travelled = 0;
+  let segmentLength = distance(points[0], points[1]);
+  let error = 0;
+  for (let i=0; i<=samples; i++) {
+    const fraction = i/samples;
+    const targetDistance = length*fraction;
+    while (segment<points.length-1 && travelled+segmentLength<targetDistance) {
+      travelled+=segmentLength;
+      segment++;
+      segmentLength=distance(points[segment-1],points[segment]);
+    }
+    const ratio = segmentLength ? Math.min(1,(targetDistance-travelled)/segmentLength) : 0;
+    const a=points[segment-1];
+    const b=points[segment];
+    const sample=[a[0]+(b[0]-a[0])*ratio,a[1]+(b[1]-a[1])*ratio];
+    error+=distance(sample,point(square,fraction*extent));
   }
-  return closest;
+  const positionError=error/((samples+1)*square.n);
+  const extraLength=Math.max(0,length/arcLength-1);
+  return Math.round(100*Math.max(0,1-2*positionError-extraLength/2));
 }
 
 canvas.addEventListener('pointerdown',event=>{
   if (!added || pointer!==null || event.button!==0) return;
   pointer=event.pointerId;
   progress=0;
+  score=null;
   ink=[gridPoint(event)];
+  render();
   canvas.setPointerCapture(pointer);
   announce('');
   draw();
@@ -263,6 +318,13 @@ canvas.addEventListener('pointerdown',event=>{
 canvas.addEventListener('pointermove',event=>{
   if (pointer!==event.pointerId) return;
   ink.push(gridPoint(event));
+  const square=squares[index];
+  const [x,y]=ink.at(-1);
+  const delta=Math.atan2(y-square.cy,x-square.cx)-square.angle;
+  const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+  const extent=Math.max(0,Math.min(1,angle/quarter));
+  if (extent>=.08) showScore(measureStroke(square,ink,extent),'Precisió provisional');
+  else showScore(null,'Precisió del traç');
   draw();
 });
 canvas.addEventListener('pointerup',event=>{
@@ -276,31 +338,31 @@ canvas.addEventListener('pointerup',event=>{
   } else if (distance(ink.at(-1),point(square,1))>endpointTolerance) {
     announce('Acaba el traç al cercle buit.','error');
   } else {
-    const curveTolerance=Math.max(.17,square.n*.14);
-    const passed=[.2,.35,.5,.65,.8].filter(fraction=>
-      distanceToStroke(point(square,fraction))<=curveTolerance);
-    if (passed.length>=4) {
-      advance(chunks);
-      return;
-    }
-    announce('Segueix la corba entre els dos punts. Pots tornar a dibuixar-la.','error');
+    score=measureStroke(square,ink);
+    announce('Precisió del traç: '+score+'%. Pots repetir-lo o continuar.','success');
+    render();
+    get('accept').focus({preventScroll:true});
+    return;
   }
+  showScore(null,'Precisió del traç');
   draw();
 });
 for (const type of ['pointercancel','lostpointercapture']) {
   canvas.addEventListener(type,event=>{
     if (event.pointerId!==pointer) return;
     pointer=null;
-    draw();
+    ink=[];
+    render();
   });
 }
 get('clear').addEventListener('click',()=>{
   if (!added) return;
   pointer=null;
   ink=[];
+  score=null;
   progress=0;
   announce('');
-  draw();
+  render();
 });
 get('keyboard').addEventListener('click',()=>{
   if (!added) return;
@@ -309,9 +371,14 @@ get('keyboard').addEventListener('click',()=>{
   announce('');
   advance(4);
 });
+get('accept').addEventListener('click',()=>{
+  if (added && score!==null) advance(chunks);
+});
 get('guide').addEventListener('click',()=>{ guide=!guide; render(); });
 get('restart').addEventListener('click',()=>{
   index=0;
+  strokes.length=0;
+  scores.length=0;
   guide=true;
   announce('');
   render();

@@ -2183,6 +2183,22 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
  #recent-ticker-copy { display: none; }
  .recent-ticker-viewport { overflow-x: auto; }
 }
+
+/* Marca del dia: targeta daurada dins de la cinta. */
+.recent-participants-card .recent-players-list li.daily-best-result {
+  background: linear-gradient(135deg, #fff7d6, #ffebad);
+  border: 2px solid #caa341; padding: 13px 15px;
+}
+.daily-best-label {
+  display: block; color: #795317; font-size: 11px; font-weight: 900;
+  letter-spacing: .035em; line-height: 1.3;
+}
+.recent-participants-card .daily-best-result .recent-player-result strong { color: #67400b; }
+body.marquez-theme .recent-participants-card .recent-players-list li.daily-best-result {
+  background: linear-gradient(135deg, #49320f, #30200b); border-color: #d8af48;
+}
+body.marquez-theme .daily-best-label,
+body.marquez-theme .recent-participants-card .daily-best-result .recent-player-result strong { color: #ffe29a; }
   </style>
 </head>
 
@@ -3782,6 +3798,7 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
   let rankingBusy = false;
   let rankingEntries = [];
   let rankingExpanded = false;
+  let dailyBestResult = null;
 
   // Comparació amb l’última classificació carregada.
   let previousRankPositions = readPositionSnapshot('players');
@@ -3837,6 +3854,14 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
     if (distance > 0) viewport.classList.add('is-moving');
   }
 
+  function madridDayKey() {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const value = type => parts.find(part => part.type === type).value;
+    return value('year') + '-' + value('month') + '-' + value('day');
+  }
+
   function renderRecentPlayers(entries) {
     const list = get('recent-players-list');
     const message = get('recent-players-status');
@@ -3854,8 +3879,23 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
     const recent = [...latestByPlayer.values()]
       .sort((a, b) => b.timestamp - a.timestamp || String(a.entry.name).localeCompare(String(b.entry.name), 'ca'))
       .slice(0, 10);
-    for (const { entry, timestamp } of recent) {
+    const cards = recent.map(item => ({ ...item, daily: false }));
+    if (dailyBestResult && dailyBestResult.day === madridDayKey()) {
+      const timestamp = Date.parse(dailyBestResult.registeredAt);
+      if (Number.isFinite(timestamp)) cards.unshift({
+        entry: { ...dailyBestResult, lastScore: Number(dailyBestResult.score) },
+        timestamp, daily: true
+      });
+    }
+    for (const { entry, timestamp, daily } of cards) {
       const item = document.createElement('li');
+      if (daily) {
+        item.className = 'daily-best-result';
+        const badge = document.createElement('span');
+        badge.className = 'daily-best-label';
+        badge.textContent = '🏆 Millor puntuació d’avui';
+        item.append(badge);
+      }
       const details = document.createElement('div');
       details.className = 'recent-player-data';
       const name = document.createElement('strong');
@@ -3879,7 +3919,7 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
       points.textContent = hasLastScore
         ? lastScore.toLocaleString('ca-ES') + ' punts'
         : 'Punts no disponibles';
-      points.title = hasLastScore ? 'Puntuació de l’últim registre, no necessàriament el rècord'
+      points.title = daily ? 'Puntuació més alta registrada avui, segons l’hora de Catalunya' : hasLastScore ? 'Puntuació de l’últim registre, no necessàriament el rècord'
         : 'Aquest registre antic no guarda els punts de l’última participació';
       result.append(points, time);
       item.append(details, result);
@@ -4010,7 +4050,9 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
     );
   }
 
-  function showRanking(entries) {
+  function showRanking(entries, dailyBest = null) {
+    dailyBestResult = dailyBest && Number.isSafeInteger(Number(dailyBest.score)) && Number(dailyBest.score) > 0
+      ? dailyBest : null;
     const sortedEntries = [...entries].sort((a, b) =>
     Number(b.score) - Number(a.score) ||
     String(a.name).localeCompare(String(b.name), 'ca')
@@ -4092,7 +4134,7 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
     try {
       const data = await requestRanking();
 
-      showRanking(data.entries);
+      showRanking(data.entries, data.dailyBest);
 
       rankingStatus.textContent = data.entries.length
       ? ''
@@ -4137,7 +4179,7 @@ body.marquez-theme .recent-participants-card .recent-players-list li { backgroun
         })
       });
 
-      showRanking(data.entries);
+      showRanking(data.entries, data.dailyBest);
 
       rankingStatus.textContent = data.improved
       ? 'Puntuació registrada! Pots continuar sumant punts.'
@@ -4409,7 +4451,7 @@ rankingForm.addEventListener('submit', async event => {
       })
     });
 
-    showRanking(data.entries);
+    showRanking(data.entries, data.dailyBest);
 
     registeredPoints = score;
 
@@ -5220,8 +5262,8 @@ rankingForm.addEventListener('submit', async event => {
 
     const originalShowRanking = showRanking;
 
-    showRanking = function(entries) {
-      originalShowRanking(entries);
+    showRanking = function(entries, dailyBest) {
+      originalShowRanking(entries, dailyBest);
       renderSchools(entries);
     };
 
@@ -5392,6 +5434,10 @@ rankingForm.addEventListener('submit', async event => {
   displayBoard(get('example'), pyramid([4, 6, 5, 3]));
   newPuzzle();
   refreshRanking();
+  setInterval(() => {
+    const viewport = get('recent-ticker-viewport');
+    if (!document.hidden && !rankingBusy && !viewport?.classList.contains('is-dragging')) refreshRanking();
+  }, 60000);
   get('entry-name').focus({ preventScroll: true });
 
 })();

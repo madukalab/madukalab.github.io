@@ -1689,7 +1689,7 @@ CLASSIFICACIONS: INDIVIDUAL I ESCOLES
   align-items: start;
   margin-top: 20px;
 }
-.rankings-layout > .card {
+.rankings-layout > .card, .school-ranking-column > .card {
   --ranking-soft: #f3f6ef;
   --ranking-accent: #527343;
   --ranking-gold: #fff7dd;
@@ -1900,7 +1900,7 @@ CLASSIFICACIONS: INDIVIDUAL I ESCOLES
 #school-ranking tbody tr:nth-child(2) .school-points-badge { border-color: #c8d0da; color: #4d6074; }
 #school-ranking tbody tr:nth-child(3) .school-points-badge { border-color: #dfbda3; color: #855432; }
 #entry-school-choice { width: 100%; }
-body.marquez-theme .rankings-layout > .card {
+body.marquez-theme .rankings-layout > .card, body.marquez-theme .school-ranking-column > .card {
   --ranking-soft: #2b2229;
   --ranking-accent: #ff8588;
   --ranking-gold: #40331f;
@@ -1922,7 +1922,7 @@ body.marquez-theme #school-ranking tbody tr:nth-child(3) .school-points-badge { 
   #school-ranking { width: min(100%, 440px); justify-self: center; }
 }
 @media (max-width: 480px) {
-  .rankings-layout > .card { padding: 12px; }
+  .rankings-layout > .card, .school-ranking-column > .card { padding: 12px; }
   .rankings-layout .ranking-panel { --ranking-columns: 22px minmax(0, 1fr) 28px minmax(0, 1fr) 78px; }
   .rankings-layout .ranking-head, #ranking-list li { gap: 5px; padding-left: 5px; padding-right: 5px; }
   #ranking-list li strong, #ranking-list li > div { font-size: 11px; }
@@ -2412,13 +2412,13 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 }
   
 /* MAPA DE LES ESCOLES PARTICIPANTS */
-.school-map-card { margin-top: 20px; }
+.school-ranking-column { display:grid; gap:16px; min-width:0; }
+.school-map-card { margin:0; }
 .school-map-heading { display:flex; align-items:start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .school-map-heading p { color:var(--muted); margin:8px 0 16px; line-height:1.5; }
 .school-map-count { padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
-.school-map-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(230px,1fr); gap:20px; align-items:start; }
 .school-map-surface { border:1px solid var(--line); border-radius:18px; background:radial-gradient(ellipse at center,#f0f5e6,#e6efee); overflow:hidden; }
-.school-map-surface svg { width:100%; height:auto; display:block; }
+.school-map-surface svg { width:100%; height:auto; max-height:430px; display:block; }
 .school-map-county { fill:#dbe5d1; stroke:#fffdf6; stroke-width:1.1; stroke-linejoin:round; }
 .school-map-county.is-active { fill:#a9c798; }
 .school-map-county:hover { fill:#c6d6ad; }
@@ -2432,7 +2432,6 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 .school-map-school { padding:12px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; align-items:center; }
 .school-map-school strong { font-size:15px; }
 .school-map-school span { font-size:14px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.school-map-picker { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); margin-bottom:16px; max-width:100%; }
 .school-map-note { font-size:12px; color:var(--muted); line-height:1.6; margin:12px 0 0; }
 .school-map-note a { color:inherit; }
 body.marquez-theme .school-map-surface { background:radial-gradient(ellipse,#26303b,#13151c); }
@@ -2440,10 +2439,22 @@ body.marquez-theme .school-map-county { fill:#37424e; stroke:#171b22; }
 body.marquez-theme .school-map-county.is-active { fill:#873d3d; }
 body.marquez-theme .school-map-dot .map-pin { fill:#df3939; }
 @media(max-width:650px) {
-  .school-map-layout { grid-template-columns:1fr; gap:16px; }
-  .school-map-surface svg { max-height:430px; }
+    .school-map-surface svg { max-height:430px; }
 }
 
+
+.school-map-dialog {
+  width:min(440px,calc(100vw - 32px)); max-height:80vh; overflow:auto;
+  padding:28px; border:1px solid var(--line); border-radius:22px;
+  background:var(--paper); color:var(--ink); box-shadow:0 20px 70px #0004;
+}
+.school-map-dialog::backdrop { background:#18231d66; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+.school-map-dialog .school-map-detail h3 { padding-right:30px; }
+.school-map-close { position:absolute; top:12px; right:12px; width:34px; height:34px; border:1px solid var(--line); border-radius:50%; background:var(--paper); color:var(--ink); font-size:24px; line-height:1; }
+body.school-map-dialog-open { overflow:hidden; }
+.school-map-school { flex-wrap:wrap; }
+@media(prefers-reduced-motion:no-preference) { .school-map-dialog[open] { animation:school-map-appear .16s ease-out; } }
+@keyframes school-map-appear { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 </style>
 </head>
 
@@ -5485,23 +5496,41 @@ rankingForm.addEventListener('submit', async event => {
     mapPanel.innerHTML = `
       <div class="school-map-heading">
         <div><h2 id="school-map-title">D’on són les escoles que juguen?</h2>
-        <p>Les piràmides numèriques, arreu de Catalunya. Tria un punt i descobreix les escoles que hi participen.</p></div>
+        <p>Clica un punt per descobrir les escoles que hi juguen.</p></div>
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
-      <div class="school-map-layout">
-        <div class="school-map-surface" id="school-map-surface"></div>
-        <div>
-          <label for="school-map-picker">Explora els municipis</label>
-          <select id="school-map-picker" class="school-map-picker" disabled><option>Carregant…</option></select>
-          <div class="school-map-detail" id="school-map-detail" aria-live="polite"></div>
-        </div>
-      </div>
+      <div class="school-map-surface" id="school-map-surface"></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
       <p class="school-map-note">Ubicació aproximada per municipi. Hi apareixen les escoles amb punts registrats.
       Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
       Coordenades municipals: <a href="https://www.idescat.cat/pub/?by=mun&amp;id=inddt&amp;n=4699" target="_blank" rel="noopener">Idescat</a>.</p>
     `;
-    layout.after(mapPanel);
+    // Columna d’escoles independent de l’altura del rànquing individual.
+    const schoolColumn = document.createElement('div');
+    schoolColumn.className = 'school-ranking-column';
+    panel.before(schoolColumn);
+    schoolColumn.append(panel, mapPanel);
+    const mapDialog = document.createElement('dialog');
+    mapDialog.className = 'school-map-dialog';
+    mapDialog.setAttribute('aria-labelledby', 'school-map-dialog-title');
+    mapDialog.innerHTML = `
+      <button type="button" class="school-map-close" aria-label="Tanca la informació de les escoles">×</button>
+      <div class="school-map-detail" id="school-map-detail"></div>
+    `;
+    document.body.append(mapDialog);
+    let mapOpener = null;
+    mapDialog.querySelector('button').addEventListener('click', () => mapDialog.close());
+    mapDialog.addEventListener('click', event => {
+      if (event.target !== mapDialog) return;
+      const rect = mapDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) mapDialog.close();
+    });
+    mapDialog.addEventListener('close', () => {
+      document.body.classList.remove('school-map-dialog-open');
+      if (mapOpener?.isConnected) mapOpener.focus({preventScroll:true});
+      else mapPanel.querySelector('.school-map-dot.is-selected')?.focus({preventScroll:true});
+    });
     let mapData = null;
     let mapSchools = [];
     let mapSelected = '';
@@ -5533,9 +5562,8 @@ rankingForm.addEventListener('submit', async event => {
       Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
       return node;
     }
-    function selectMapTown(key) {
+    function selectMapTown(key, openDialog = false) {
       mapSelected = key;
-      get('school-map-picker').value = key;
       mapPanel.querySelectorAll('.school-map-dot').forEach(node => {
         const selected = node.dataset.town === key;
         node.classList.toggle('is-selected', selected);
@@ -5551,6 +5579,7 @@ rankingForm.addEventListener('submit', async event => {
         return;
       }
       const heading = document.createElement('h3');
+      heading.id = 'school-map-dialog-title';
       heading.textContent = group.name;
       const subtitle = document.createElement('p');
       subtitle.textContent = (group.county || 'Catalunya') + ' · ' +
@@ -5566,6 +5595,11 @@ rankingForm.addEventListener('submit', async event => {
         row.append(name, points);
         detail.append(row);
       });
+      if (openDialog && !mapDialog.open) {
+        mapOpener = document.activeElement;
+        mapDialog.showModal();
+        document.body.classList.add('school-map-dialog-open');
+      }
     }
     function updateSchoolMap(schools) {
       mapSchools = schools;
@@ -5625,28 +5659,19 @@ rankingForm.addEventListener('submit', async event => {
           const number = mapElement('text'); number.textContent = group.schools.length; marker.append(number);
         }
         const title = mapElement('title'); title.textContent = group.name + ' · ' + group.county; marker.append(title);
-        marker.addEventListener('click', () => selectMapTown(group.key));
+        marker.addEventListener('click', () => selectMapTown(group.key, true));
         marker.addEventListener('keydown', event => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectMapTown(group.key); }
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectMapTown(group.key, true); }
         });
         svg.append(marker);
       });
       get('school-map-surface').replaceChildren(svg);
-      const picker = get('school-map-picker');
-      picker.replaceChildren();
-      mapGroups.forEach(group => {
-        const option = document.createElement('option');
-        option.value = group.key;
-        option.textContent = group.name + ' · ' + group.schools.length + (group.schools.length === 1 ? ' escola' : ' escoles');
-        picker.append(option);
-      });
-      picker.disabled = !mapGroups.length;
       get('school-map-status').textContent = pending.length
         ? pending.length + (pending.length === 1 ? ' escola pendent d’ubicar: ' : ' escoles pendents d’ubicar: ') + pending.join(', ') + '.'
-        : 'Clica un punt del mapa o tria un municipi per veure les seves escoles i puntuacions.';
-      selectMapTown(groups.has(mapSelected) ? mapSelected : (mapGroups[0]?.key || ''));
+        : 'Ubicació aproximada per municipi.';
+      if (groups.has(mapSelected)) selectMapTown(mapSelected);
+      else if (mapDialog.open) mapDialog.close();
     }
-    get('school-map-picker').addEventListener('change', event => selectMapTown(event.target.value));
     async function loadSchoolMap() {
       try {
         const response = await fetch('./data/piramides-mapa-catalunya.json?v=1');

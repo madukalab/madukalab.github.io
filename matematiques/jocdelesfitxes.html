@@ -1,125 +1,216 @@
 <!doctype html>
 <html lang="ca">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>PCMAT · Joc de les fitxes</title>
-  <style>
-    *{box-sizing:border-box} :root{--green:#247b35;--dark:#263244;--cream:#f6f2e8;--red:#e5685e;--blue:#4d8fce}
-    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f5f1;color:var(--dark)}
-    .app{width:min(1180px,94vw);margin:28px auto}
-    header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid var(--green);padding:0 4px 20px}
-    .eyebrow{font-weight:900;color:var(--green);letter-spacing:.08em;font-size:.82rem}
-    h1{font-size:clamp(2rem,4vw,4rem);margin:.1em 0 0;line-height:1} header p{margin:.6rem 0 0;font-size:1.08rem}
-    button{font:inherit;border:0;cursor:pointer}.secondary{padding:11px 16px;border:2px solid #ccd2ca;border-radius:14px;background:white;font-weight:800}
-    .rules{display:flex;gap:20px;flex-wrap:wrap;align-items:center;background:white;border-radius:18px;padding:16px 20px;margin:22px 0;box-shadow:0 8px 30px #26324410}
-    .rules>div{display:flex;align-items:center;gap:8px}.win-rule{margin-left:auto}.dot{width:24px;height:24px;border-radius:50%;display:inline-block;border:2px solid #344050}
-    .red{background:var(--red)}.half{background:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%)}
-    .arena{display:grid;grid-template-columns:1fr 2.1fr 1fr;gap:20px;align-items:stretch}
-    .player,.table{background:white;border-radius:26px;min-height:390px;box-shadow:0 12px 35px #26324412}
-    .player{display:flex;flex-direction:column;justify-content:center;align-items:center;border:3px solid transparent}
-    .player-a{border-color:#f0aaa4}.player-b{border-color:#a8c9e7}.player span{font-weight:900;letter-spacing:.08em}.player strong{font-size:6rem;line-height:1;margin:.15em}.player small{font-size:1.4rem}
-    .table{padding:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#fff 0,#fff 45%,#f8faf6 100%)}
-    .coins{display:flex;gap:42px;perspective:900px;margin-bottom:25px}.coin{width:130px;height:130px;border-radius:50%;border:8px solid #fff;box-shadow:0 10px 20px #0002,inset 0 0 0 4px #0001;position:relative}
-    .coin:after{content:"";position:absolute;inset:13px;border-radius:50%;border:3px dashed #ffffff80}
-    .red-face{background:var(--red)}.blue-face{background:var(--blue)}
-    .coin.toss{animation:toss .72s cubic-bezier(.2,.8,.2,1)}
-    @keyframes toss{0%{transform:translateY(0) rotateX(0) rotateY(0)}45%{transform:translateY(-90px) rotateX(540deg) rotateY(180deg)}100%{transform:translateY(0) rotateX(1080deg) rotateY(360deg)}}
-    .message{font-size:1.4rem;font-weight:900;min-height:38px}.message.a{color:#b9433a}.message.b{color:#2f6fa9}
-    .throw{margin-top:14px;background:var(--green);color:white;padding:17px 30px;border-radius:16px;font-weight:950;letter-spacing:.04em;box-shadow:0 7px 0 #185626;transition:.08s}
-    .throw:active{transform:translateY(4px);box-shadow:0 3px 0 #185626}.throw:disabled{opacity:.65;cursor:default}.shortcuts{font-size:.78rem;color:#7c8590;margin-top:13px}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.stat{background:#263244;color:white;border-radius:18px;padding:17px 20px;display:flex;justify-content:space-between;align-items:center}.stat span{font-weight:700}.stat strong{font-size:1.6rem}
-    .history-wrap{background:white;border-radius:20px;padding:18px 20px}.history-title{display:flex;align-items:baseline;gap:10px}.history-title h2{margin:0}.history-title span{color:#7c8590;font-size:.85rem}.history{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.pill{padding:8px 11px;border-radius:999px;font-weight:800;font-size:.9rem}.pill.a{background:#fde6e3}.pill.b{background:#e3f0fb}.empty{color:#8b929b}
-    @media(max-width:800px){.arena{grid-template-columns:1fr 1fr}.table{grid-column:1/-1;grid-row:1}.player{min-height:150px}.player strong{font-size:3.5rem}.rules{align-items:flex-start;flex-direction:column}.win-rule{margin-left:0}.coin{width:105px;height:105px}.stats{grid-template-columns:1fr}.app{margin:14px auto}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El joc de les fitxes · MADUKA</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101916;--panel:#1a2722;--line:#3a5046;--text:#f7f6ed;--muted:#b3c5bb;--mint:#baf181;--red:#fb8175;--blue:#88c9ff}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px clamp(14px,4vw,40px) 48px}
+a{color:var(--mint);font-weight:800;text-decoration:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:clamp(2.1rem,7vw,4rem);line-height:1.04;margin:24px 0 8px}
+h2{font-size:1.12rem;margin:0 0 12px}
+p{margin:0 0 12px;color:var(--muted)}
+button,select{font:inherit;color:inherit;background:#24372e;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+button{cursor:pointer;font-weight:750}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.primary{background:var(--mint);color:#142411;border-color:transparent}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,24px);margin-top:16px}
+.controls,.actions,.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.player,.table{border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;background:#13201a}
+.player{display:grid;place-content:center}
+.player strong{font-size:clamp(2rem,6vw,3.5rem);line-height:1.2}
+.player span{color:var(--muted)}
+.player:first-child strong{color:var(--red)}
+.player:last-child strong{color:var(--blue)}
+.coins{display:flex;justify-content:center;gap:18px;margin:14px 0}
+.coin{display:grid;place-items:center;width:clamp(58px,12vw,105px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#25120f;border:5px solid #ffffff82;box-shadow:0 6px 0 #0006;font-weight:900;font-size:1.3rem}
+.coin.blue{background:var(--blue)}
+.rolling .coin{animation:flip .55s ease-in-out}
+.rolling .coin:nth-child(2){animation-delay:.04s}
+@keyframes flip{50%{transform:translateY(-24px) rotateY(540deg)}100%{transform:rotateY(1080deg)}}
+@media(prefers-reduced-motion:reduce){.rolling .coin{animation:none}}
+#result{min-height:3em;margin:0;color:var(--text);font-weight:750;display:grid;place-items:center}
+.actions{justify-content:center;margin-top:8px}
+.track{height:16px;display:flex;overflow:hidden;border-radius:999px;background:#354840;margin:10px 0}
+.track span:first-child{background:var(--red)}
+.track span:last-child{background:var(--blue)}
+.legend{justify-content:space-between}
+.history{display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:0;list-style:none}
+.history li{border:1px solid var(--line);padding:4px 9px;border-radius:8px}
+.history .a{color:var(--red)}.history .b{color:var(--blue)}
+dialog{max-width:450px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--panel);color:var(--text)}
+dialog::backdrop{background:#07110bd9;backdrop-filter:blur(6px)}
+kbd{font:inherit;background:#33483d;border-radius:5px;padding:0 5px}
+@media(max-width:620px){.arena{grid-template-columns:1fr 1fr}.table{grid-column:1/-1;grid-row:2}}
+</style>
 </head>
 <body>
-  <main class="app">
-    <header>
-      <div>
-        <div class="eyebrow">PCMAT · SIMULADORS D'ATZAR</div>
-        <h1>El joc de les fitxes</h1>
-        <p>Llança les dues fitxes i observa què passa.</p>
+<main>
+<header><a href="/matematiques/">← MADUKA</a><button id="help" type="button">Com s’hi juga?</button></header>
+<h1>El joc de les fitxes</h1>
+<p>Una fitxa sempre surt vermella. L’altra pot sortir vermella o blava. Quin jugador guanyarà més cops?</p>
+<section class="panel" aria-label="Tauler de joc">
+  <div class="controls">
+    <label for="goal">Tirades per partida</label>
+    <select id="goal">
+      <option value="20">20 tirades</option>
+      <option value="30">30 tirades</option>
+      <option value="400">400 tirades</option>
+      <option value="0">Joc lliure</option>
+    </select>
+    <button id="reset" type="button">Reinicia</button>
+  </div>
+  <div class="arena">
+    <div class="player"><b>Jugador A</b><strong id="scoreA">0</strong><span>Vermella + vermella</span></div>
+    <div class="table">
+      <div id="coins" class="coins" aria-hidden="true"><div class="coin">1</div><div class="coin" id="second">2</div></div>
+      <p id="result" role="status">Preparats per llançar?</p>
+      <div class="actions">
+        <button id="throw" class="primary" type="button">Llança les fitxes</button>
+        <button id="batch" type="button">Simula 10 tirades</button>
       </div>
-      <button id="reset" class="secondary">Reinicia</button>
-    </header>
+    </div>
+    <div class="player"><b>Jugador B</b><strong id="scoreB">0</strong><span>Vermella + blava</span></div>
+  </div>
+</section>
+<section class="panel" aria-labelledby="stats">
+  <h2 id="stats">Resultats de la partida</h2>
+  <div id="count">0 de 20 tirades</div>
+  <div class="track" aria-hidden="true"><span id="barA"></span><span id="barB"></span></div>
+  <div class="legend"><span id="pctA">A · —</span><span id="pctB">B · —</span></div>
+</section>
+<section class="panel" aria-labelledby="recent">
+  <h2 id="recent">Últimes 20 tirades</h2>
+  <p id="empty">Encara no hi ha tirades.</p>
+  <ol id="history" class="history" reversed></ol>
+</section>
+<dialog id="intro" aria-labelledby="introTitle">
+  <h2 id="introTitle">Com s’hi juga?</h2>
+  <p>La fitxa 1 té dues cares vermelles. La fitxa 2 té una cara vermella i una de blava.</p>
+  <p>Amb dues cares vermelles guanya A. Amb una de vermella i una de blava guanya B.</p>
+  <p>Pots llançar amb el botó o amb la tecla <kbd>Espai</kbd>. En acabar, compara els percentatges i prova una partida amb més tirades.</p>
+  <form method="dialog"><button id="start" class="primary" autofocus>Comença</button></form>
+</dialog>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const goal = get('goal');
+const launch = get('throw');
+const batch = get('batch');
+const coins = get('coins');
+const result = get('result');
+const intro = get('intro');
+const recent = [];
+let total = 0;
+let winsA = 0;
+let timer = null;
 
-    <section class="rules">
-      <div><span class="dot red"></span><b>Fitxa 1:</b> vermella / vermella</div>
-      <div><span class="dot half"></span><b>Fitxa 2:</b> vermella / blava</div>
-      <div class="win-rule"><b>Jugador A</b> guanya amb <span>🔴 🔴</span> · <b>Jugador B</b> guanya amb <span>🔴 🔵</span></div>
-    </section>
+function remaining() {
+  return Number(goal.value) ? Number(goal.value) - total : Infinity;
+}
 
-    <section class="arena">
-      <div class="player player-a">
-        <span>JUGADOR A</span>
-        <strong id="scoreA">0</strong>
-        <small>🔴 🔴</small>
-      </div>
+function render() {
+  const winsB = total - winsA;
+  const shareA = total ? 100 * winsA / total : 0;
+  const shareB = total ? 100 - shareA : 0;
+  const percent = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });
+  get('scoreA').textContent = winsA;
+  get('scoreB').textContent = winsB;
+  get('count').textContent = Number(goal.value)
+    ? `${total} de ${goal.value} tirades`
+    : `${total} tirades`;
+  get('pctA').textContent = total ? `A · ${percent.format(shareA)} %` : 'A · —';
+  get('pctB').textContent = total ? `B · ${percent.format(shareB)} %` : 'B · —';
+  get('barA').style.width = `${shareA}%`;
+  get('barB').style.width = `${shareB}%`;
+  get('empty').hidden = total > 0;
+  get('history').replaceChildren(...recent.map(({ number, red }) => {
+    const item = document.createElement('li');
+    item.className = red ? 'a' : 'b';
+    item.textContent = `#${number} · ${red ? 'A' : 'B'}`;
+    return item;
+  }));
+  const batchSize = Math.min(10, remaining());
+  launch.disabled = timer !== null || batchSize === 0;
+  batch.disabled = launch.disabled;
+  batch.textContent = batchSize === 1 ? 'Simula 1 tirada' : `Simula ${batchSize || 10} tirades`;
+}
 
-      <div class="table">
-        <div class="coins">
-          <div id="coin1" class="coin red-face"><span></span></div>
-          <div id="coin2" class="coin red-face"><span></span></div>
-        </div>
-        <div id="message" class="message">Preparats?</div>
-        <button id="throw" class="throw">LLANÇA LES FITXES</button>
-        <div class="shortcuts">També pots prémer la barra espaiadora</div>
-      </div>
+function run(amount) {
+  let red = true;
+  let batchWinsA = 0;
+  for (let n = 0; n < amount; n++) {
+    red = Math.random() < 0.5;
+    total++;
+    batchWinsA += Number(red);
+    recent.unshift({ number: total, red });
+  }
+  recent.splice(20);
+  winsA += batchWinsA;
+  get('second').classList.toggle('blue', !red);
+  const winsB = total - winsA;
+  if (remaining() === 0) {
+    const winner = winsA === winsB ? 'Empat!' : `Guanya el jugador ${winsA > winsB ? 'A' : 'B'}!`;
+    result.textContent = `Partida acabada. ${winner} ${winsA} a ${winsB}.`;
+  } else if (amount === 1) {
+    result.textContent = red ? 'Vermella i vermella · punt per a A' : 'Vermella i blava · punt per a B';
+  } else {
+    result.textContent = `${amount} tirades · A: ${batchWinsA} · B: ${amount - batchWinsA}`;
+  }
+  render();
+}
 
-      <div class="player player-b">
-        <span>JUGADOR B</span>
-        <strong id="scoreB">0</strong>
-        <small>🔴 🔵</small>
-      </div>
-    </section>
+function animateThrow() {
+  if (launch.disabled) return;
+  result.textContent = 'Les fitxes estan girant…';
+  coins.classList.add('rolling');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  timer = setTimeout(() => {
+    timer = null;
+    coins.classList.remove('rolling');
+    run(1);
+  }, reduced ? 0 : 590);
+  render();
+}
 
-    <section class="stats">
-      <div class="stat"><span>Tirades</span><strong id="throws">0</strong></div>
-      <div class="stat"><span>Victòries A</span><strong id="pctA">—</strong></div>
-      <div class="stat"><span>Victòries B</span><strong id="pctB">—</strong></div>
-    </section>
+function reset() {
+  clearTimeout(timer);
+  timer = null;
+  total = 0;
+  winsA = 0;
+  recent.length = 0;
+  coins.classList.remove('rolling');
+  get('second').classList.remove('blue');
+  result.textContent = 'Preparats per llançar?';
+  render();
+}
 
-    <section class="history-wrap">
-      <div class="history-title">
-        <h2>Historial</h2>
-        <span>últimes 20 tirades</span>
-      </div>
-      <div id="history" class="history"><span class="empty">Encara no hi ha tirades.</span></div>
-    </section>
-  </main>
-
-  <script>
-    const coin1=document.querySelector("#coin1"),coin2=document.querySelector("#coin2");
-    const scoreA=document.querySelector("#scoreA"),scoreB=document.querySelector("#scoreB");
-    const throwsEl=document.querySelector("#throws"),pctA=document.querySelector("#pctA"),pctB=document.querySelector("#pctB");
-    const message=document.querySelector("#message"),historyEl=document.querySelector("#history"),throwBtn=document.querySelector("#throw");
-    let a=0,b=0,total=0,busy=false,history=[];
-
-    function render(){
-      scoreA.textContent=a; scoreB.textContent=b; throwsEl.textContent=total;
-      pctA.textContent=total?`${Math.round(a/total*100)} %`:"—";
-      pctB.textContent=total?`${Math.round(b/total*100)} %`:"—";
-      historyEl.innerHTML=history.length?history.map(x=>`<span class="pill ${x.w.toLowerCase()}">${x.w==="A"?"🔴 🔴":"🔴 🔵"} · ${x.w}</span>`).join(""):`<span class="empty">Encara no hi ha tirades.</span>`;
-    }
-    function toss(){
-      if(busy)return; busy=true; throwBtn.disabled=true;
-      message.className="message"; message.textContent="Les fitxes estan girant…";
-      coin1.className="coin red-face toss"; coin2.className="coin red-face toss";
-      const secondRed=Math.random()<0.5;
-      setTimeout(()=>{
-        coin1.className="coin red-face";
-        coin2.className=`coin ${secondRed?"red-face":"blue-face"}`;
-        total++;
-        if(secondRed){a++;message.textContent="🔴 🔴  Guanya el Jugador A!";message.className="message a";history.unshift({w:"A"})}
-        else{b++;message.textContent="🔴 🔵  Guanya el Jugador B!";message.className="message b";history.unshift({w:"B"})}
-        history=history.slice(0,20); render(); busy=false; throwBtn.disabled=false;
-      },720);
-    }
-    throwBtn.addEventListener("click",toss);
-    document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName)){e.preventDefault();toss()}});
-    document.querySelector("#reset").addEventListener("click",()=>{a=b=total=0;history=[];coin1.className=coin2.className="coin red-face";message.className="message";message.textContent="Preparats?";render()});
-    render();
-  </script>
+launch.addEventListener('click', animateThrow);
+batch.addEventListener('click', () => {
+  if (!batch.disabled) run(Math.min(10, remaining()));
+});
+get('reset').addEventListener('click', reset);
+goal.addEventListener('change', reset);
+get('help').addEventListener('click', () => {
+  get('start').textContent = 'Torna al joc';
+  intro.showModal();
+});
+intro.addEventListener('close', () => {
+  (launch.disabled ? get('reset') : launch).focus();
+});
+document.addEventListener('keydown', event => {
+  if (event.code !== 'Space' || intro.open || event.target.closest('button, select, input, textarea, a')) return;
+  event.preventDefault();
+  if (!event.repeat) animateThrow();
+});
+render();
+intro.showModal();
+</script>
 </body>
 </html>

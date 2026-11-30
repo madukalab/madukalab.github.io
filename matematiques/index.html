@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ca">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Matemàtiques · MADUKA</title>
-  <link rel="icon" type="image/png" href="./favicon.png?v=2">
 
+  <title>Matemàtiques · MADUKA</title>
+
+  <link rel="icon" type="image/png" href="./favicon.png?v=2">
+  
   <style>
     * {
       box-sizing: border-box;
@@ -20,10 +23,13 @@
       line-height: 1.5;
     }
 
+    /* CAPÇALERA */
+
     header {
       max-width: 1200px;
       margin: auto;
       padding: 35px 30px;
+
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -47,6 +53,9 @@
       color: #000;
     }
 
+
+    /* PRESENTACIÓ */
+
     .hero {
       max-width: 1200px;
       margin: auto;
@@ -66,6 +75,9 @@
       max-width: 650px;
     }
 
+
+    /* RECURSOS */
+
     .recursos {
       max-width: 1200px;
       margin: auto;
@@ -80,29 +92,43 @@
       color: #777;
     }
 
+
+    /* GRAELLA */
+
     .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 20px;
     }
 
+
+    /* TARGETES */
+
     .card {
       background: white;
       border-radius: 18px;
       padding: 35px;
       min-height: 260px;
+
       text-decoration: none;
       color: inherit;
+
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
     }
 
     .card:hover {
       transform: translateY(-5px);
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.08);
     }
+
+
+    /* PART SUPERIOR TARGETA */
 
     .card-top {
       display: flex;
@@ -118,11 +144,15 @@
       background: #f1f1ef;
       padding: 6px 10px;
       border-radius: 20px;
+
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.5px;
       color: #666;
     }
+
+
+    /* TEXT TARGETA */
 
     .card h3 {
       font-size: 25px;
@@ -143,16 +173,25 @@
       color: #1d1d1f;
     }
 
+
+    /* PEU */
+
     footer {
       max-width: 1200px;
       margin: auto;
       padding: 40px 30px;
+
       border-top: 1px solid #ddd;
+
       color: #888;
       font-size: 13px;
     }
 
+
+    /* MÒBIL */
+
     @media (max-width: 800px) {
+
       .grid {
         grid-template-columns: 1fr;
       }
@@ -166,258 +205,433 @@
       }
     }
 
-    .card.card-portada {
-      padding: 0;
-      overflow: hidden;
-      justify-content: flex-start;
-    }
+    /* Targeta amb portada del joc */
+.card.card-portada {
+  padding: 0;
+  overflow: hidden;
+  justify-content: flex-start;
+}
 
-    .card-portada-img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-    }
+.card-portada-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
 
-    .card-portada-contingut {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      padding: 24px;
-    }
+.card-portada-contingut {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 24px;
+}
 
-    .card-portada-contingut .etiqueta {
-      align-self: flex-start;
-      margin-bottom: 14px;
-    }
+.card-portada-contingut .etiqueta {
+  align-self: flex-start;
+  margin-bottom: 14px;
+}
 
-    .card-portada-contingut .obrir {
-      margin-top: auto;
-      padding-top: 20px;
-    }
+.card-portada-contingut .obrir {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
   </style>
+
 </head>
 
+
 <body>
-  <header>
-    <a class="logo" href="https://madukalab.github.io/" aria-label="Torna a l’inici de MADUKA">
-      MADUKA
-    </a>
-  </header>
 
-  <main>
-    <section class="hero">
-      <h1>Matemàtiques.</h1>
-      <p>
-        Jocs, simuladors i activitats interactives
-        per experimentar amb les matemàtiques.
-      </p>
-    </section>
 
-    <section class="recursos">
-      <h2>Recursos</h2>
+<header>
 
-      <div class="grid">
-        <!-- JOC DE LES FITXES -->
-        <a class="card" href="https://jocdelesfitxes.netlify.app/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">🔴🔵</div>
-            <div class="etiqueta">ATZAR I PROBABILITAT</div>
+  <a class="logo" href="https://madukalab.github.io/" aria-label="Torna a l’inici de MADUKA">
+    MADUKA
+  </a>
+
+</header>
+
+
+
+<main>
+
+
+  <!-- PRESENTACIÓ -->
+
+  <section class="hero">
+
+    <h1>
+      Matemàtiques.
+    </h1>
+
+    <p>
+      Jocs, simuladors i activitats interactives
+      per experimentar amb les matemàtiques.
+    </p>
+
+  </section>
+
+
+
+  <!-- RECURSOS -->
+
+  <section class="recursos">
+
+    <h2>Recursos</h2>
+
+
+    <div class="grid">
+
+
+      <!-- JOC DE LES FITXES -->
+
+      <a
+        class="card card-portada"
+        href="https://jocdelesfitxes.netlify.app/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          class="card-portada-img"
+          src="./portada-joc-de-les-fitxes.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        >
+
+        <div class="card-portada-contingut">
+          <div class="etiqueta">
+              ATZAR I PROBABILITAT
+            </div>
+
+          <h3>
+            El joc de les fitxes
+          </h3>
+
+          <p>
+            Experimenta amb l'atzar utilitzant
+            fitxes vermelles i blaves.
+          </p>
+
+          <div class="obrir">
+            Obrir recurs ↗
           </div>
 
-          <div>
-            <h3>El joc de les fitxes</h3>
-            <p>Experimenta amb l'atzar utilitzant fitxes vermelles i blaves.</p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- CALCULADORA -->
-        <a class="card" href="https://calculadorapcmat.netlify.app/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">🧮</div>
-            <div class="etiqueta">CÀLCUL</div>
-          </div>
-
-          <div>
-            <h3>La calculadora</h3>
-            <p>Calculadora digital senzilla per utilitzar directament a l'aula.</p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- LABORATORI DE L'ATZAR -->
-        <a class="card" href="https://jocdeprobabilitat.netlify.app/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">🪙🎲</div>
-            <div class="etiqueta">ATZAR I PROBABILITAT</div>
-          </div>
-
-          <div>
-            <h3>Laboratori de l'atzar</h3>
-            <p>
-              Experimenta amb la probabilitat a través
-              de tres jocs: la moneda, el dau i les fitxes.
-            </p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- ESCALA DE CERTESA -->
-        <a class="card" href="https://osoler8.github.io/pd5certesa/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">📊</div>
-            <div class="etiqueta">ATZAR I PROBABILITAT</div>
-          </div>
-
-          <div>
-            <h3>Escala de la certesa</h3>
-            <p>
-              Activitat interactiva per situar diferents situacions
-              en una escala de certesa del 0% al 100%.
-            </p>
-            <p style="margin-top: 12px; font-size: 12px;">
-              Oriol Soler · Escola Eugeni d'Ors de Valls
-            </p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- MISSIÓ ATZAR -->
-        <a class="card" href="https://osoler8.github.io/pd5missioatzar/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">🎯🎲</div>
-            <div class="etiqueta">ATZAR I PROBABILITAT</div>
-          </div>
-
-          <div>
-            <h3>Missió Atzar</h3>
-            <p>
-              Joc de reptes per treballar la probabilitat
-              i l'escala de la certesa de manera interactiva.
-            </p>
-            <p style="margin-top: 12px; font-size: 12px;">
-              Oriol Soler · Escola Eugeni d'Ors de Valls
-            </p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- MATELÒGIC -->
-        <a class="card" href="https://www.matelogic.cat/"
-           target="_blank" rel="noopener noreferrer">
-          <div class="card-top">
-            <div class="icon">🧠➗</div>
-            <div class="etiqueta">CÀLCUL</div>
-          </div>
-
-          <div>
-            <h3>Matelògic</h3>
-            <p>
-              Repte matemàtic diari per practicar el càlcul,
-              les operacions i el raonament matemàtic.
-            </p>
-            <p style="margin-top: 12px; font-size: 12px;">
-              Oriol Soler · Escola Eugeni d'Ors de Valls
-            </p>
-            <div class="obrir">Obrir recurs ↗</div>
-          </div>
-        </a>
-
-        <!-- PIRÀMIDES NUMÈRIQUES -->
-        <a class="card card-portada" href="./piramides-numeriques.html">
-          <img
-            class="card-portada-img"
-            src="/portada-piramides.png"
-            alt="Piràmides numèriques"
-            width="1672"
-            height="941"
-            loading="lazy"
-          >
-
-          <div class="card-portada-contingut">
-            <div class="etiqueta">CÀLCUL</div>
-            <h3>Piràmides numèriques</h3>
-            <p>
-              Omple les caselles sumant els dos nombres de sota.
-              Cada cop que resolguis una piràmide, n’apareixerà una de nova.
-            </p>
-            <div class="obrir">Juga ara →</div>
-          </div>
-        </a>
-
-        <!-- PUGEM ESGLAONS -->
-        <a class="card card-portada" href="./pugem-esglaons.html">
-          <img
-            class="card-portada-img"
-            src="/portada-pugem-esglaons.png"
-            alt=""
-            width="1672"
-            height="941"
-            loading="lazy"
-          >
-
-          <div class="card-portada-contingut">
-            <div class="etiqueta">FIBONACCI</div>
-            <h3>Pugem esglaons!</h3>
-            <p>
-              Ajuda en MAT a pujar l’escala amb salts d’1 o 2 esglaons.
-              Troba totes les maneres d’arribar a dalt sumant els salts.
-            </p>
-            <div class="obrir">Juga ara →</div>
-          </div>
-        </a>
-
-        <!-- DIBUIXEM FIBONACCI -->
-        <div class="card card-portada">
-          <img
-            class="card-portada-img"
-            src="/portada-fibonacci.png"
-            alt=""
-            width="1672"
-            height="941"
-            loading="lazy"
-          >
-
-          <div class="card-portada-contingut">
-            <div class="etiqueta">FIBONACCI</div>
-            <h3>Dibuixem Fibonacci</h3>
-            <p>
-              Completa la successió, afegeix els quadrats a la quadrícula
-              i dibuixa els arcs que formen l’espiral de Fibonacci.
-            </p>
-            <div class="obrir">Properament</div>
-          </div>
         </div>
 
-        <!-- L’ABELLA DEL RUSC -->
-        <div class="card">
-          <div class="card-top">
-            <div class="icon" aria-hidden="true">🐝</div>
-            <div class="etiqueta">FIBONACCI</div>
-          </div>
+      </a>
 
-          <div>
-            <h3>L’abella del rusc</h3>
-            <p>
-              Guia l’abella pel rusc i descobreix quants camins
-              hi ha per arribar a cada cel·la, de la A a la E.
-            </p>
-            <div class="obrir">Properament</div>
+      <!-- CALCULADORA -->
+
+      <a
+        class="card card-portada"
+        href="https://calculadorapcmat.netlify.app/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          class="card-portada-img"
+          src="./portada-calculadora.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        >
+
+        <div class="card-portada-contingut">
+          <div class="etiqueta">
+              CÀLCUL
+            </div>
+      
+          <h3>
+            La calculadora
+          </h3>
+      
+          <p>
+            Calculadora digital senzilla per utilitzar
+            directament a l'aula.
+          </p>
+      
+          <div class="obrir">
+            Obrir recurs ↗
           </div>
+      
+        </div>
+      
+      </a>
+
+      <!-- LABORATORI DE L'ATZAR -->
+
+      <a
+        class="card card-portada"
+        href="https://jocdeprobabilitat.netlify.app/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          class="card-portada-img"
+          src="./portada-laboratori-atzar.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        >
+
+        <div class="card-portada-contingut">
+          <div class="etiqueta">
+              ATZAR I PROBABILITAT
+            </div>
+      
+          <h3>
+            Laboratori de l'atzar
+          </h3>
+      
+          <p>
+            Experimenta amb la probabilitat a través
+            de tres jocs: la moneda, el dau i les fitxes.
+          </p>
+      
+          <div class="obrir">
+            Obrir recurs ↗
+          </div>
+      
+        </div>
+      
+      </a>
+
+      <!-- ESCALA DE CERTESA -->
+
+      <a
+        class="card"
+        href="https://osoler8.github.io/pd5certesa/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+      
+        <div class="card-top">
+      
+          <div class="icon">
+            📊
+          </div>
+      
+          <div class="etiqueta">
+            ATZAR I PROBABILITAT
+          </div>
+      
+        </div>
+      
+        <div>
+      
+          <h3>
+            Escala de la certesa
+          </h3>
+      
+          <p>
+            Activitat interactiva per situar diferents situacions
+            en una escala de certesa del 0% al 100%.
+          </p>
+      
+          <p style="margin-top: 12px; font-size: 12px;">
+            Oriol Soler · Escola Eugeni d'Ors de Valls
+          </p>
+      
+          <div class="obrir">
+            Obrir recurs ↗
+          </div>
+      
+        </div>
+      
+      </a>
+
+      <!-- MISSIÓ ATZAR -->
+
+      <a
+        class="card"
+        href="https://osoler8.github.io/pd5missioatzar/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+      
+        <div class="card-top">
+      
+          <div class="icon">
+            🎯🎲
+          </div>
+      
+          <div class="etiqueta">
+            ATZAR I PROBABILITAT
+          </div>
+      
+        </div>
+      
+        <div>
+      
+          <h3>
+            Missió Atzar
+          </h3>
+      
+          <p>
+            Joc de reptes per treballar la probabilitat
+            i l'escala de la certesa de manera interactiva.
+          </p>
+      
+          <p style="margin-top: 12px; font-size: 12px;">
+            Oriol Soler · Escola Eugeni d'Ors de Valls
+          </p>
+      
+          <div class="obrir">
+            Obrir recurs ↗
+          </div>
+      
+        </div>
+      
+      </a>
+
+      <!-- MATELÒGIC -->
+
+      <a
+        class="card"
+        href="https://www.matelogic.cat/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+      
+        <div class="card-top">
+      
+          <div class="icon">
+            🧠➗
+          </div>
+      
+          <div class="etiqueta">
+            CÀLCUL
+          </div>
+      
+        </div>
+      
+        <div>
+      
+          <h3>
+            Matelògic
+          </h3>
+      
+          <p>
+            Repte matemàtic diari per practicar el càlcul,
+            les operacions i el raonament matemàtic.
+          </p>
+      
+          <p style="margin-top: 12px; font-size: 12px;">
+            Oriol Soler · Escola Eugeni d'Ors de Valls
+          </p>
+      
+          <div class="obrir">
+            Obrir recurs ↗
+          </div>
+      
+        </div>
+      
+      </a>
+
+<!-- PIRÀMIDES NUMÈRIQUES -->
+
+<a class="card card-portada" href="./piramides-numeriques.html">
+  <img
+    class="card-portada-img"
+    src="/portada-piramides.png"
+    alt="Piràmides numèriques"
+    width="1672"
+    height="941"
+    loading="lazy"
+  >
+
+  <div class="card-portada-contingut">
+    <div class="etiqueta">CÀLCUL</div>
+
+    <h3>Piràmides numèriques</h3>
+
+    <p>
+      Omple les caselles sumant els dos nombres de sota.
+      Cada cop que resolguis una piràmide, n’apareixerà una de nova.
+    </p>
+
+    <div class="obrir">Juga ara →</div>
+  </div>
+</a>
+
+      <!-- PUGEM ESGLAONS -->
+<a class="card card-portada" href="./pugem-esglaons.html">
+  <img
+    class="card-portada-img"
+    src="/portada-pugem-esglaons.png"
+    alt=""
+    width="1672"
+    height="941"
+    loading="lazy"
+  >
+
+  <div class="card-portada-contingut">
+    <div class="etiqueta">FIBONACCI</div>
+    <h3>Pugem esglaons!</h3>
+    <p>
+      Ajuda en MAT a pujar l’escala amb salts d’1 o 2 esglaons.
+      Troba totes les maneres d’arribar a dalt sumant els salts.
+    </p>
+    <div class="obrir">Juga ara →</div>
+  </div>
+</a>
+
+      <!-- DIBUIXEM FIBONACCI -->
+      <div class="card card-portada">
+        <img
+          class="card-portada-img"
+          src="./portada-fibonacci.png"
+          alt=""
+          width="1672"
+          height="941"
+          loading="lazy"
+        >
+
+        <div class="card-portada-contingut">
+          <div class="etiqueta">FIBONACCI</div>
+          <h3>Dibuixem Fibonacci</h3>
+          <p>
+            Completa la successió, afegeix els quadrats a la quadrícula
+            i dibuixa els arcs que formen l’espiral de Fibonacci.
+          </p>
+          <div class="obrir">Properament</div>
         </div>
       </div>
-    </section>
-  </main>
 
-  <footer>
-    MADUKA · Materials educatius oberts
-  </footer>
+      <!-- L’ABELLA DEL RUSC -->
+      <div class="card">
+        <div class="card-top">
+          <div class="icon" aria-hidden="true">🐝</div>
+          <div class="etiqueta">FIBONACCI</div>
+        </div>
+
+        <div>
+          <h3>L’abella del rusc</h3>
+          <p>
+            Guia l’abella pel rusc i descobreix quants camins
+            hi ha per arribar a cada cel·la, de la A a la E.
+          </p>
+          <div class="obrir">Properament</div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+
+</main>
+
+
+
+<footer>
+  MADUKA · Materials educatius oberts
+</footer>
+
+
 </body>
+
 </html>

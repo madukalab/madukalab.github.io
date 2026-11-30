@@ -2410,7 +2410,41 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
   body.marquez-theme #stage .row { animation: none !important; filter: none !important; }
   body.marquez-theme #stage .cell { transition: none; }
 }
-  </style>
+  
+/* MAPA DE LES ESCOLES PARTICIPANTS */
+.school-map-card { margin-top: 20px; }
+.school-map-heading { display:flex; align-items:start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.school-map-heading p { color:var(--muted); margin:8px 0 16px; line-height:1.5; }
+.school-map-count { padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
+.school-map-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(230px,1fr); gap:20px; align-items:start; }
+.school-map-surface { border:1px solid var(--line); border-radius:18px; background:radial-gradient(ellipse at center,#f0f5e6,#e6efee); overflow:hidden; }
+.school-map-surface svg { width:100%; height:auto; display:block; }
+.school-map-county { fill:#dbe5d1; stroke:#fffdf6; stroke-width:1.1; stroke-linejoin:round; }
+.school-map-county.is-active { fill:#a9c798; }
+.school-map-county:hover { fill:#c6d6ad; }
+.school-map-dot { cursor:pointer; outline:none; }
+.school-map-dot .map-hit { fill:transparent; }
+.school-map-dot .map-pin { fill:#20382c; stroke:#fffdf6; stroke-width:2.5; transition:r .15s,fill .15s; }
+.school-map-dot:hover .map-pin,.school-map-dot:focus-visible .map-pin,.school-map-dot.is-selected .map-pin { fill:#c98c19; r:9; }
+.school-map-dot text { fill:white; font-size:9px; font-weight:bold; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
+.school-map-detail h3 { font-size:22px; margin:0 0 6px; }
+.school-map-detail p { color:var(--muted); margin:0 0 12px; }
+.school-map-school { padding:12px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.school-map-school strong { font-size:15px; }
+.school-map-school span { font-size:14px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.school-map-picker { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); margin-bottom:16px; max-width:100%; }
+.school-map-note { font-size:12px; color:var(--muted); line-height:1.6; margin:12px 0 0; }
+.school-map-note a { color:inherit; }
+body.marquez-theme .school-map-surface { background:radial-gradient(ellipse,#26303b,#13151c); }
+body.marquez-theme .school-map-county { fill:#37424e; stroke:#171b22; }
+body.marquez-theme .school-map-county.is-active { fill:#873d3d; }
+body.marquez-theme .school-map-dot .map-pin { fill:#df3939; }
+@media(max-width:650px) {
+  .school-map-layout { grid-template-columns:1fr; gap:16px; }
+  .school-map-surface svg { max-height:430px; }
+}
+
+</style>
 </head>
 
 <body class="entry-open">
@@ -5443,6 +5477,195 @@ rankingForm.addEventListener('submit', async event => {
       'Escola La Canonja': 'Tarragona'
       };
 
+
+    // Mapa independent: reutilitza els totals del rànquing sense modificar-los.
+    const mapPanel = document.createElement('section');
+    mapPanel.className = 'card school-map-card';
+    mapPanel.setAttribute('aria-labelledby', 'school-map-title');
+    mapPanel.innerHTML = `
+      <div class="school-map-heading">
+        <div><h2 id="school-map-title">D’on són les escoles que juguen?</h2>
+        <p>Les piràmides numèriques, arreu de Catalunya. Tria un punt i descobreix les escoles que hi participen.</p></div>
+        <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
+      </div>
+      <div class="school-map-layout">
+        <div class="school-map-surface" id="school-map-surface"></div>
+        <div>
+          <label for="school-map-picker">Explora els municipis</label>
+          <select id="school-map-picker" class="school-map-picker" disabled><option>Carregant…</option></select>
+          <div class="school-map-detail" id="school-map-detail" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
+      <p class="school-map-note">Ubicació aproximada per municipi. Hi apareixen les escoles amb punts registrats.
+      Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
+      Coordenades municipals: <a href="https://www.idescat.cat/pub/?by=mun&amp;id=inddt&amp;n=4699" target="_blank" rel="noopener">Idescat</a>.</p>
+    `;
+    layout.after(mapPanel);
+    let mapData = null;
+    let mapSchools = [];
+    let mapSelected = '';
+    let mapGroups = [];
+    const mapNS = 'http://www.w3.org/2000/svg';
+    const mapFormat = number => number.toLocaleString('ca-ES');
+    function mapTownKey(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/,\s*(el|la|els|les|l')$/i, '')
+        .replace(/^(el |la |els |les |l['’])/, '').replace(/[^a-z0-9]/g, '');
+    }
+    function mapInsideRing(point, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if (((yi > point[1]) !== (yj > point[1])) &&
+            point[0] < (xj - xi) * (point[1] - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+    function mapInsideCounty(point, feature) {
+      const polygons = feature.geometry.type === 'Polygon'
+        ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+      return polygons.some(rings => mapInsideRing(point, rings[0]) &&
+        !rings.slice(1).some(ring => mapInsideRing(point, ring)));
+    }
+    function mapElement(tag, attributes = {}) {
+      const node = document.createElementNS(mapNS, tag);
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    }
+    function selectMapTown(key) {
+      mapSelected = key;
+      get('school-map-picker').value = key;
+      mapPanel.querySelectorAll('.school-map-dot').forEach(node => {
+        const selected = node.dataset.town === key;
+        node.classList.toggle('is-selected', selected);
+        node.setAttribute('aria-pressed', String(selected));
+      });
+      const detail = get('school-map-detail');
+      detail.replaceChildren();
+      const group = mapGroups.find(item => item.key === key);
+      if (!group) {
+        const text = document.createElement('p');
+        text.textContent = 'Quan una escola registri punts, apareixerà aquí si en coneixem el municipi.';
+        detail.append(text);
+        return;
+      }
+      const heading = document.createElement('h3');
+      heading.textContent = group.name;
+      const subtitle = document.createElement('p');
+      subtitle.textContent = (group.county || 'Catalunya') + ' · ' +
+        group.schools.length + (group.schools.length === 1 ? ' escola participant' : ' escoles participants');
+      detail.append(heading, subtitle);
+      group.schools.forEach(school => {
+        const row = document.createElement('div');
+        row.className = 'school-map-school';
+        const name = document.createElement('strong');
+        name.textContent = school.name;
+        const points = document.createElement('span');
+        points.textContent = mapFormat(school.score) + ' punts';
+        row.append(name, points);
+        detail.append(row);
+      });
+    }
+    function updateSchoolMap(schools) {
+      mapSchools = schools;
+      if (!mapData) return;
+      const towns = new Map(mapData.towns.map(town => [mapTownKey(town.name), town]));
+      const groups = new Map();
+      const pending = [];
+      const participants = schools.filter(school => school.score > 0);
+      participants.forEach(school => {
+        const townName = schoolTowns[school.name] || '';
+        const town = towns.get(mapTownKey(townName));
+        if (!town) { pending.push(school.name); return; }
+        const key = mapTownKey(town.name);
+        if (!groups.has(key)) {
+          const county = mapData.counties.features.find(feature => mapInsideCounty([town.lon, town.lat], feature));
+          const parts = town.name.split(', ');
+          const name = parts.length === 2 ? parts[1] + (parts[1].endsWith("'") ? '' : ' ') + parts[0] : town.name;
+          groups.set(key, {key, name: name.charAt(0).toUpperCase() + name.slice(1), town, county: county?.properties.name || '', schools:[]});
+        }
+        groups.get(key).schools.push(school);
+      });
+      mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
+      get('school-map-count').textContent = participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats';
+      const svg = mapElement('svg', {viewBox:'0 0 600 560', 'aria-label':'Mapa de Catalunya per comarques i Aran, amb els municipis de les escoles participants'});
+      const title = mapElement('title');
+      title.textContent = 'Escoles participants a les piràmides numèriques';
+      svg.append(title);
+      const projectRaw = ([lon, lat]) => [lon * Math.PI / 180, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+      const ringsFor = feature => feature.geometry.type === 'Polygon'
+        ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+      const allPoints = mapData.counties.features.flatMap(feature => ringsFor(feature).flat()).map(projectRaw);
+      const xs = allPoints.map(point => point[0]), ys = allPoints.map(point => point[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const scale = Math.min(544 / (maxX - minX), 504 / (maxY - minY));
+      const project = point => {
+        const [x,y] = projectRaw(point);
+        return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
+      };
+      const activeCounties = new Set(mapGroups.map(group => group.county));
+      mapData.counties.features.forEach(feature => {
+        const path = mapElement('path', {
+          d:ringsFor(feature).map(ring => ring.map((point,index) => (index ? 'L' : 'M') + project(point).map(n=>n.toFixed(2)).join(',')).join('') + 'Z').join(''),
+          class:'school-map-county' + (activeCounties.has(feature.properties.name) ? ' is-active' : ''), 'fill-rule':'evenodd'
+        });
+        const title = mapElement('title');
+        title.textContent = feature.properties.name;
+        path.append(title); svg.append(path);
+      });
+      mapGroups.forEach(group => {
+        const [x,y] = project([group.town.lon, group.town.lat]);
+        const marker = mapElement('g', {transform:'translate(' + x.toFixed(2) + ',' + y.toFixed(2) + ')',
+          class:'school-map-dot', tabindex:'0', role:'button',
+          'aria-label':group.name + ', ' + group.schools.length + ' escoles. Mostra les puntuacions.'});
+        marker.dataset.town = group.key;
+        marker.append(mapElement('circle', {r:15, class:'map-hit'}), mapElement('circle', {r:7, class:'map-pin'}));
+        if (group.schools.length > 1) {
+          const number = mapElement('text'); number.textContent = group.schools.length; marker.append(number);
+        }
+        const title = mapElement('title'); title.textContent = group.name + ' · ' + group.county; marker.append(title);
+        marker.addEventListener('click', () => selectMapTown(group.key));
+        marker.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectMapTown(group.key); }
+        });
+        svg.append(marker);
+      });
+      get('school-map-surface').replaceChildren(svg);
+      const picker = get('school-map-picker');
+      picker.replaceChildren();
+      mapGroups.forEach(group => {
+        const option = document.createElement('option');
+        option.value = group.key;
+        option.textContent = group.name + ' · ' + group.schools.length + (group.schools.length === 1 ? ' escola' : ' escoles');
+        picker.append(option);
+      });
+      picker.disabled = !mapGroups.length;
+      get('school-map-status').textContent = pending.length
+        ? pending.length + (pending.length === 1 ? ' escola pendent d’ubicar: ' : ' escoles pendents d’ubicar: ') + pending.join(', ') + '.'
+        : 'Clica un punt del mapa o tria un municipi per veure les seves escoles i puntuacions.';
+      selectMapTown(groups.has(mapSelected) ? mapSelected : (mapGroups[0]?.key || ''));
+    }
+    get('school-map-picker').addEventListener('change', event => selectMapTown(event.target.value));
+    async function loadSchoolMap() {
+      try {
+        const response = await fetch('./data/piramides-mapa-catalunya.json?v=1');
+        if (!response.ok) throw new Error('Cartografia no disponible');
+        const data = await response.json();
+        if (data.counties?.features?.length !== 43 || !Array.isArray(data.towns)) throw new Error('Cartografia incorrecta');
+        mapData = data;
+        updateSchoolMap(mapSchools);
+      } catch {
+        get('school-map-count').textContent = 'Mapa no disponible';
+        get('school-map-status').textContent = 'No s’ha pogut carregar el mapa.';
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.textContent = 'Torna a carregar el mapa';
+        retry.addEventListener('click', () => { retry.remove(); loadSchoolMap(); });
+        get('school-map-status').append(' ', retry);
+      }
+    }
+    loadSchoolMap();
+
     let previousSchoolPositions = readPositionSnapshot('schools');
 
     function renderSchools(entries) {
@@ -5450,6 +5673,7 @@ rankingForm.addEventListener('submit', async event => {
       body.replaceChildren();
 
       const schools = calculateSchools(entries);
+      updateSchoolMap(schools);
       const currentSchoolPositions = new Map(schools.map((school, index) => [schoolKey(school.name), index + 1]));
 
       schools.forEach((school, index) => {

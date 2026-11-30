@@ -2288,6 +2288,128 @@ body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #f
   .race-start-lights { display: none; }
   .race-launch-number { opacity: .25; }
 }
+
+/* PIRÀMIDE DE COMPETICIÓ: aquest acabat només existeix en mode Márquez. */
+body.marquez-theme #stage {
+  position: relative; overflow: visible; isolation: isolate;
+  padding: 38px 14px 36px; gap: 11px;
+  border: 2px solid #77636c; border-top-color: #c7b7bc; border-bottom: 7px solid #09090e;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0,#f52b3f25,transparent 62%),
+    repeating-conic-gradient(#24232a 0 25%,#17171e 0 50%) 0 0/9px 9px;
+  box-shadow: inset 0 2px 0 #ffffff30,inset 0 -12px 22px #0008,0 15px 0 -8px #030409,0 20px 35px #0006;
+}
+body.marquez-theme #stage::before {
+  content: "93"; position: absolute; right: 14px; top: 2px;
+  font: italic 1000 65px/1 system-ui,sans-serif; letter-spacing: -.09em;
+  color: #fa42521c; pointer-events: none; z-index: -1;
+}
+body.marquez-theme #stage::after {
+  content: ""; position: absolute; bottom: 9px; left: 15px; right: 15px; height: 7px;
+  border-radius: 3px; opacity: .6; pointer-events: none;
+  background: conic-gradient(#e6e0d4 25%,#08090b 0 50%,#e6e0d4 0 75%,#08090b 0) 0 0/14px 14px;
+}
+body.marquez-theme #stage .row { position: relative; gap: 8px; }
+body.marquez-theme #stage .cell {
+  width: min(96px,calc((100% - 24px)/4)); height: clamp(52px,10vw,78px);
+  box-sizing: border-box; border: 2px solid #81747c; border-top-color: #d5c9ce;
+  border-bottom: 4px solid #09090d; border-radius: 14px;
+  font-family: "Arial Black",system-ui,sans-serif; font-weight: 900;
+  font-size: clamp(21px,4.5vw,32px); font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+  background: linear-gradient(145deg,#3a3741,#191b25 70%);
+  color: #fff7ee; text-shadow: 0 2px 2px #0009;
+  box-shadow: inset 1px 2px 0 #ffffff21,inset -2px -3px 0 #0004,0 5px 0 #05060b,0 8px 10px #0005;
+  transition: border-color .15s,box-shadow .15s,background-color .15s;
+  animation: none !important; transform: none !important;
+}
+body.marquez-theme #stage .cell.given {
+  border-color: #d54d56; border-top-color: #ffa39b; border-bottom-color: #6c0c1b;
+  color: #fff9ef;
+  background: linear-gradient(145deg,#fa6a61 0,#db2337 45%,#a10e29 100%);
+  box-shadow: inset 2px 2px 0 #ffc6b947,inset -2px -3px 0 #65051f55,0 5px 0 #650d22,0 8px 12px #0006;
+}
+body.marquez-theme #stage input.cell {
+  padding: 0 3px; caret-color: #ffe398;
+  background:
+    linear-gradient(135deg,#ffffff08,transparent 45%),
+    repeating-linear-gradient(135deg,#1c1f2a 0 3px,#151823 3px 6px);
+  color: #fff6e7;
+}
+body.marquez-theme #stage input.cell:focus {
+  outline: 3px solid #ffda83; outline-offset: 3px;
+  border-color: #ffe5a7; border-bottom-color: #9b681b;
+  background: linear-gradient(145deg,#3b3329,#171923);
+  box-shadow: inset 0 1px 0 #fff6cf33,0 5px 0 #563b19,0 0 0 6px #ffb83418,0 0 26px #ffc34e6b;
+}
+body.marquez-theme #stage input.cell.correct {
+  border-color: #8cdfae; border-bottom-color: #184d36;
+  background: linear-gradient(145deg,#285640,#12382a); color: #edfff1;
+  box-shadow: inset 0 2px 0 #bcffd12a,0 5px 0 #102c21,0 0 16px #61e29820;
+}
+body.marquez-theme #stage input.cell[aria-invalid="true"] {
+  border-color: #ff9b7a; border-bottom-color: #a42c26;
+  background: linear-gradient(145deg,#75312f,#3c2027); color: #fff1e6;
+}
+body.marquez-theme #stage input.cell.erased {
+  border-color: #ffbb62; background: linear-gradient(145deg,#4e3624,#242029); color: #ffefcc;
+}
+/* Especial 93: acabat daurat amb la mateixa mida i els mateixos controls. */
+body.marquez-theme #stage.special-93 {
+  border-color: #d2a94b; border-top-color: #ffe19d;
+  background:
+    radial-gradient(ellipse at 50% 0,#edb33433,transparent 70%),
+    repeating-conic-gradient(#282329 0 25%,#19171e 0 50%) 0 0/9px 9px;
+  box-shadow: inset 0 1px 0 #fff0b933,0 12px 0 -6px #4f2e0e,0 0 40px #dc9f352b;
+}
+body.marquez-theme #stage.special-93::before { color: #ffd97920; }
+body.marquez-theme #stage.special-93 .cell,
+body.marquez-theme #stage.special-93 .cell.given,
+body.marquez-theme #stage.special-93 input.cell {
+  border-color: #d8ab4f; border-top-color: #fff3bc; border-bottom-color: #90600e;
+  color: #34200d; caret-color: #6d3410; text-shadow: 0 1px 0 #fff3c19c;
+  background: linear-gradient(145deg,#fff8d5 0,#ffe29b 40%,#efb94c 100%);
+  box-shadow: inset 2px 2px 0 #ffffdf88,inset -2px -3px 0 #c389242e,0 5px 0 #805015,0 8px 12px #0006;
+}
+body.marquez-theme #stage.special-93 .row:first-child .cell {
+  font-size: clamp(27px,5.5vw,40px);
+  background: linear-gradient(145deg,#fff58f,#ffc928 60%,#eaa019);
+  border-top-color: #fffde1; box-shadow: inset 0 2px 0 #ffffb9,0 5px 0 #805015,0 0 25px #ffd23977;
+}
+body.marquez-theme #stage.special-93 input.cell:focus {
+  outline: 3px solid #fff1b2; outline-offset: 3px;
+  border-color: #fff9d5; background: linear-gradient(145deg,#fffbcf,#ffd66c);
+  box-shadow: 0 5px 0 #805015,0 0 0 6px #ffdd6522,0 0 30px #ffdd6577;
+}
+body.marquez-theme #stage.special-93 input.cell.correct {
+  color: #21412e; border-color: #bfe2a6;
+  background: linear-gradient(145deg,#ffffd8,#c7e6a0);
+}
+body.marquez-theme #stage.special-93 input.cell[aria-invalid="true"] {
+  border-color: #ff8265; border-bottom-color: #a55220;
+  background: linear-gradient(145deg,#ffe2b0,#ffad7e); color: #671c16;
+}
+/* Llum per pisos, de baix a dalt, només després de completar el repte. */
+body.marquez-theme #stage.race-tower-wave .row {
+  animation: race-floor-charge .48s ease-out both;
+}
+body.marquez-theme #stage.race-tower-wave .row:nth-child(4) { animation-delay: 0s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(3) { animation-delay: .14s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(2) { animation-delay: .28s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .42s; }
+@keyframes race-floor-charge {
+  0%,100% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+  40% { filter: brightness(1.35) drop-shadow(0 0 9px #ffd47799); }
+}
+@media(max-width:480px) {
+  body.marquez-theme #stage { padding: 30px 10px 31px; gap: 10px; border-radius: 18px; }
+  body.marquez-theme #stage .row { gap: 6px; }
+  body.marquez-theme #stage .cell { width: min(96px,calc((100% - 18px)/4)); border-radius: 11px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.marquez-theme #stage .row { animation: none !important; filter: none !important; }
+  body.marquez-theme #stage .cell { transition: none; }
+}
   </style>
 </head>
 
@@ -3377,7 +3499,7 @@ body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #f
     raceLaunch.classList.remove('is-go', 'is-intro');
     raceLaunchLights.forEach(light => light.classList.remove('is-lit'));
     raceFlash.hidden = true;
-    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse');
+    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse', 'race-tower-wave');
   }
   function raceShowLaunch() {
     raceClearVisuals();
@@ -3401,10 +3523,10 @@ body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #f
   }
   function raceSolvedPulse(special) {
     if (!marquezEnabled || document.hidden || raceReducedMotion()) return;
-    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse');
+    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse', 'race-tower-wave');
     void stage.offsetWidth;
-    stage.classList.add(special ? 'race-bonus-pulse' : 'race-solved-pulse');
-    raceLater(() => stage.classList.remove('race-solved-pulse', 'race-bonus-pulse'), 700);
+    stage.classList.add('race-tower-wave', special ? 'race-bonus-pulse' : 'race-solved-pulse');
+    raceLater(() => stage.classList.remove('race-solved-pulse', 'race-bonus-pulse', 'race-tower-wave'), 1050);
     if (special) {
       raceFlash.hidden = false;
       void raceFlash.offsetWidth;
@@ -3429,7 +3551,7 @@ body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #f
     const special = marquezEnabled && puzzle.special93;
 
     stage.classList.toggle('special-93', special);
-    stage.classList.remove('special-93-finished');
+    stage.classList.remove('special-93-finished', 'race-tower-wave');
     specialNotice.hidden = !special;
 
     get('puzzle-title').textContent = special

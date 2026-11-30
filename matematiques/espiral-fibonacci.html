@@ -16,10 +16,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-.wrap { width: min(1050px, calc(100% - 32px)); margin: auto; }
+.wrap { width: min(1440px, calc(100% - 32px)); margin: auto; }
 header { border-bottom: 1px solid #deded3; }
 .brand { display: inline-block; padding: 14px 0; color: inherit; font-weight: 850; text-decoration: none; }
-main { padding: clamp(16px, 3vw, 36px) 0 24px; }
+main { padding: clamp(12px, 2vw, 24px) 0 24px; }
 h1 { margin: 0; font-size: clamp(28px, 5vw, 52px); line-height: 1.05; letter-spacing: -.05em; }
 .intro { margin: 8px 0 16px; color: var(--muted); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
@@ -30,7 +30,7 @@ output { color: var(--ink); font-size: clamp(21px, 4vw, 32px); font-weight: 800;
 button { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: #fffdf6; border: 1px solid #aab9ae; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 button:disabled { opacity: .5; cursor: default; }
-.board { display: block; width: 100%; max-height: 69svh; margin: auto; aspect-ratio: 61 / 40; touch-action: none; user-select: none; cursor: crosshair; }
+.board { display: block; width: 100%; max-height: 82svh; margin: auto; aspect-ratio: 58 / 37; touch-action: none; user-select: none; cursor: crosshair; }
 .square { fill: none; stroke: #344840; stroke-width: .115; }
 .label { fill: #344840; text-anchor: middle; dominant-baseline: central; font-weight: 700; pointer-events: none; }
 #guide-path { fill: none; stroke: #66776e; stroke-width: .15; stroke-dasharray: .4 .35; }
@@ -43,7 +43,7 @@ button:disabled { opacity: .5; cursor: default; }
 <header><div class="wrap"><a class="brand" href="./">MADUKA · Matemàtiques</a></div></header>
 <main class="wrap">
   <h1>Dibuixem Fibonacci</h1>
-  <p class="intro">Comença al punt rosa de baix a la dreta i dibuixa l’espiral cap al centre d’un sol traç.</p>
+  <p class="intro">Comença al punt rosa del centre i dibuixa l’espiral d’un sol traç fins al cercle de baix a la dreta.</p>
   <div class="toolbar">
     <div class="metrics">
       <div class="metric"><label for="precision">Precisió</label><output id="precision" aria-live="off">—</output></div>
@@ -54,19 +54,19 @@ button:disabled { opacity: .5; cursor: default; }
       <button id="reset" type="button" disabled>Torna-ho a provar</button>
     </div>
   </div>
-  <svg class="board" id="board" viewBox="-3 -3 61 40" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
+  <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
     <defs>
       <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
         <path d="M1 0H0V1" fill="none" stroke="#bccbc1" stroke-width=".08"/>
       </pattern>
     </defs>
-    <rect x="-3" y="-3" width="61" height="40" rx="1" fill="#fffdf5"/>
-    <rect x="-3" y="-3" width="61" height="40" rx="1" fill="url(#grid)"/>
+    <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="#fffdf5"/>
+    <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="url(#grid)"/>
     <g id="squares"></g>
     <path id="guide-path" visibility="hidden"/>
     <path id="ink"/>
-    <circle cx="55" cy="34" r=".43" fill="#bb215d"/>
-    <circle cx="15" cy="24" r=".29" fill="#fffdf5" stroke="#bb215d" stroke-width=".13"/>
+    <circle cx="15" cy="24" r=".34" fill="#bb215d" stroke="#fffdf5" stroke-width=".12"/>
+    <circle cx="55" cy="34" r=".43" fill="#fffdf5" stroke="#bb215d" stroke-width=".13"/>
   </svg>
   <p id="status" role="status"></p>
 </main>
@@ -95,21 +95,22 @@ function svgElement(tag, attributes) {
 
 const arcs = [];
 let total = 0;
-let guidePath = 'M55 34';
-for (const [x, y, size, cx, cy, turn] of squares) {
+const startPoint = { x: 15, y: 24 };
+let guidePath = 'M' + startPoint.x + ' ' + startPoint.y;
+for (const [x, y, size, cx, cy, turn] of squares.slice().reverse()) {
   const square = svgElement('rect', { x, y, width: size, height: size, class: 'square' });
   const label = svgElement('text', { x: x + size / 2, y: y + size / 2, class: 'label',
     'font-size': Math.min(1.65, size * .57) });
   label.textContent = size;
   get('squares').append(square, label);
 
-  const angle = turn * quarter;
+  const angle = (turn - 1) * quarter;
   arcs.push({ cx, cy, size, angle, start: total });
   total += size * quarter;
-  const end = angle - quarter;
+  const end = angle + quarter;
   const endX = Math.round(cx + size * Math.cos(end));
   const endY = Math.round(cy + size * Math.sin(end));
-  guidePath += ' A' + size + ' ' + size + ' 0 0 0 ' + endX + ' ' + endY;
+  guidePath += ' A' + size + ' ' + size + ' 0 0 1 ' + endX + ' ' + endY;
 }
 get('guide-path').setAttribute('d', guidePath);
 
@@ -137,10 +138,10 @@ function project(point, allowance) {
     const to = Math.min(limit, arc.start + arc.size * quarter);
     if (from > to) continue;
     const angle = Math.atan2(point.y - arc.cy, point.x - arc.cx);
-    const delta = arc.angle - angle;
+    const delta = angle - arc.angle;
     const wrapped = Math.atan2(Math.sin(delta), Math.cos(delta));
     const along = Math.max(from, Math.min(to, arc.start + wrapped * arc.size));
-    const ideal = arc.angle - (along - arc.start) / arc.size;
+    const ideal = arc.angle + (along - arc.start) / arc.size;
     const error = Math.hypot(point.x - arc.cx - arc.size * Math.cos(ideal),
       point.y - arc.cy - arc.size * Math.sin(ideal));
     if (error < nearest.error) nearest = { error, along, size: arc.size };
@@ -194,8 +195,8 @@ function reset() {
 board.addEventListener('pointerdown', event => {
   if (pointer !== null || event.button !== 0) return;
   const point = position(event);
-  if (distance(point, { x: 55, y: 34 }) > 1.6) {
-    get('status').textContent = 'Comença al punt rosa de baix a la dreta.';
+  if (distance(point, startPoint) > .85) {
+    get('status').textContent = 'Comença al punt rosa del centre.';
     return;
   }
   reset();
@@ -223,7 +224,7 @@ board.addEventListener('pointerup', event => {
   const score = get('precision').textContent;
   get('status').textContent = complete
     ? 'Espiral completada! Precisió final: ' + score + '.'
-    : 'Traç incomplet. Precisió final: ' + score + '. Torna a començar i arriba fins al centre.';
+    : 'Traç incomplet. Precisió final: ' + score + '. Torna a començar i arriba fins al cercle de baix a la dreta.';
 });
 
 function cancel(event) {

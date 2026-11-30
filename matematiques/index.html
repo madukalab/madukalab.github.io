@@ -84,6 +84,14 @@
       padding: 40px 30px 100px;
     }
 
+    .recursos:has(+ .recursos) {
+      padding-bottom: 44px;
+    }
+
+    .recursos + .recursos {
+      padding-top: 0;
+    }
+
     .recursos h2 {
       font-size: 14px;
       text-transform: uppercase;
@@ -399,6 +407,101 @@
       
       </a>
 
+<!-- PIRÀMIDES NUMÈRIQUES -->
+
+<a class="card card-portada" href="./piramides-numeriques.html">
+  <img
+    class="card-portada-img"
+    src="/portada-piramides.png"
+    alt="Piràmides numèriques"
+    width="1672"
+    height="941"
+    loading="lazy"
+  >
+
+  <div class="card-portada-contingut">
+    <div class="etiqueta">CÀLCUL</div>
+
+    <h3>Piràmides numèriques</h3>
+
+    <p>
+      Omple les caselles sumant els dos nombres de sota.
+      Cada cop que resolguis una piràmide, n’apareixerà una de nova.
+    </p>
+
+    <div class="obrir">Juga ara →</div>
+  </div>
+</a>
+
+      <!-- PUGEM ESGLAONS -->
+<a class="card card-portada" href="./pugem-esglaons.html">
+  <img
+    class="card-portada-img"
+    src="/portada-pugem-esglaons.png"
+    alt=""
+    width="1672"
+    height="941"
+    loading="lazy"
+  >
+
+  <div class="card-portada-contingut">
+    <div class="etiqueta">FIBONACCI</div>
+    <h3>Pugem esglaons!</h3>
+    <p>
+      Ajuda en MAT a pujar l’escala amb salts d’1 o 2 esglaons.
+      Troba totes les maneres d’arribar a dalt sumant els salts.
+    </p>
+    <div class="obrir">Juga ara →</div>
+  </div>
+</a>
+
+      <!-- DIBUIXEM FIBONACCI -->
+      <div class="card card-portada">
+        <img
+          class="card-portada-img"
+          src="/portada-fibonacci.png"
+          alt=""
+          width="1672"
+          height="941"
+          loading="lazy"
+        >
+
+        <div class="card-portada-contingut">
+          <div class="etiqueta">FIBONACCI</div>
+          <h3>Dibuixem Fibonacci</h3>
+          <p>
+            Completa la successió, afegeix els quadrats a la quadrícula
+            i dibuixa els arcs que formen l’espiral de Fibonacci.
+          </p>
+          <div class="obrir">Properament</div>
+        </div>
+      </div>
+
+      <!-- L’ABELLA DEL RUSC -->
+      <div class="card">
+        <div class="card-top">
+          <div class="icon" aria-hidden="true">🐝</div>
+          <div class="etiqueta">FIBONACCI</div>
+        </div>
+
+        <div>
+          <h3>L’abella del rusc</h3>
+          <p>
+            Guia l’abella pel rusc i descobreix quants camins
+            hi ha per arribar a cada cel·la, de la A a la E.
+          </p>
+          <div class="obrir">Properament</div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <section class="recursos" aria-labelledby="recursos-altres-docents">
+    <h2 id="recursos-altres-docents">Recursos d’altres docents</h2>
+    <div class="grid">
       <!-- ESCALA DE CERTESA -->
 
       <a
@@ -530,98 +633,8 @@
         </div>
       
       </a>
-
-<!-- PIRÀMIDES NUMÈRIQUES -->
-
-<a class="card card-portada" href="./piramides-numeriques.html">
-  <img
-    class="card-portada-img"
-    src="/portada-piramides.png"
-    alt="Piràmides numèriques"
-    width="1672"
-    height="941"
-    loading="lazy"
-  >
-
-  <div class="card-portada-contingut">
-    <div class="etiqueta">CÀLCUL</div>
-
-    <h3>Piràmides numèriques</h3>
-
-    <p>
-      Omple les caselles sumant els dos nombres de sota.
-      Cada cop que resolguis una piràmide, n’apareixerà una de nova.
-    </p>
-
-    <div class="obrir">Juga ara →</div>
-  </div>
-</a>
-
-      <!-- PUGEM ESGLAONS -->
-<a class="card card-portada" href="./pugem-esglaons.html">
-  <img
-    class="card-portada-img"
-    src="/portada-pugem-esglaons.png"
-    alt=""
-    width="1672"
-    height="941"
-    loading="lazy"
-  >
-
-  <div class="card-portada-contingut">
-    <div class="etiqueta">FIBONACCI</div>
-    <h3>Pugem esglaons!</h3>
-    <p>
-      Ajuda en MAT a pujar l’escala amb salts d’1 o 2 esglaons.
-      Troba totes les maneres d’arribar a dalt sumant els salts.
-    </p>
-    <div class="obrir">Juga ara →</div>
-  </div>
-</a>
-
-      <!-- DIBUIXEM FIBONACCI -->
-      <div class="card card-portada">
-        <img
-          class="card-portada-img"
-          src="/portada-fibonacci.png"
-          alt=""
-          width="1672"
-          height="941"
-          loading="lazy"
-        >
-
-        <div class="card-portada-contingut">
-          <div class="etiqueta">FIBONACCI</div>
-          <h3>Dibuixem Fibonacci</h3>
-          <p>
-            Completa la successió, afegeix els quadrats a la quadrícula
-            i dibuixa els arcs que formen l’espiral de Fibonacci.
-          </p>
-          <div class="obrir">Properament</div>
-        </div>
-      </div>
-
-      <!-- L’ABELLA DEL RUSC -->
-      <div class="card">
-        <div class="card-top">
-          <div class="icon" aria-hidden="true">🐝</div>
-          <div class="etiqueta">FIBONACCI</div>
-        </div>
-
-        <div>
-          <h3>L’abella del rusc</h3>
-          <p>
-            Guia l’abella pel rusc i descobreix quants camins
-            hi ha per arribar a cada cel·la, de la A a la E.
-          </p>
-          <div class="obrir">Properament</div>
-        </div>
-      </div>
-
     </div>
-
   </section>
-
 
 </main>
 

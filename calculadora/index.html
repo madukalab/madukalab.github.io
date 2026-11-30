@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef6ff">
+  <title>Calculadora de classe</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="calculator" aria-label="Calculadora de classe">
+    <a class="maduka-link" href="/matematiques/">← MADUKA</a>
+    <header class="top">
+      <div>
+        <span class="eyebrow">MATEMÀTIQUES</span>
+        <h1>Calculadora</h1>
+      </div>
+      <div class="mini-shapes" aria-hidden="true">
+        <span>＋</span><span>×</span><span>÷</span>
+      </div>
+    </header>
+
+    <section id="screen" class="screen" aria-live="polite">
+      <div id="expression" class="expression"></div>
+      <div id="display" class="display">0</div>
+      <div id="resultLabel" class="result-label">Preparats?</div>
+    </section>
+
+    <div class="keys">
+      <button class="key utility span-2" data-action="clear"><span>AC</span><small>esborra</small></button>
+      <button class="key utility" data-action="back" aria-label="Esborra l'últim dígit"><span>⌫</span></button>
+      <button class="key operator division" data-value="÷"><span>÷</span></button>
+
+      <button class="key number n7" data-value="7"><span>7</span></button>
+      <button class="key number n8" data-value="8"><span>8</span></button>
+      <button class="key number n9" data-value="9"><span>9</span></button>
+      <button class="key operator multiplication" data-value="×"><span>×</span></button>
+
+      <button class="key number n4" data-value="4"><span>4</span></button>
+      <button class="key number n5" data-value="5"><span>5</span></button>
+      <button class="key number n6" data-value="6"><span>6</span></button>
+      <button class="key operator subtraction" data-value="−"><span>−</span></button>
+
+      <button class="key number n1" data-value="1"><span>1</span></button>
+      <button class="key number n2" data-value="2"><span>2</span></button>
+      <button class="key number n3" data-value="3"><span>3</span></button>
+      <button class="key operator addition" data-value="+"><span>+</span></button>
+
+      <button class="key number zero span-2" data-value="0"><span>0</span></button>
+      <button class="key number decimal" data-value=","><span>,</span></button>
+      <button class="key equals" data-action="equals"><span>=</span></button>
+    </div>
+
+    <p id="message" class="message">Pots clicar els botons o utilitzar el teclat.</p>
+  </main>
+
+  <div id="burst" class="burst" aria-hidden="true"></div>
+  <script src="script.js"></script>
+</body>
+</html>

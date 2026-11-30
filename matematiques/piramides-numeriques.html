@@ -2203,6 +2203,91 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
 /* Moviments visibles; es mantenen entre actualitzacions automàtiques. */
 #ranking-list .ranking-movement.is-up, .school-movement.is-up { color: #186336; background: #e0f1e5; }
 #ranking-list .ranking-movement.is-down, .school-movement.is-down { color: #a92c26; background: #fce3e0; }
+
+/* MODE 93: presentació de cursa silenciosa i efectes entre piràmides. */
+body.marquez-theme .board-head {
+  padding: 18px; border-radius: 18px; border: 1px solid #4c383d;
+  border-top: 5px solid #ef3543; color: #fff1e8;
+  background: repeating-linear-gradient(135deg,#ffffff03 0 2px,transparent 2px 7px),linear-gradient(125deg,#242229,#111116);
+  box-shadow: 0 12px 30px #0005,inset 0 1px 0 #fff1;
+}
+body.marquez-theme .board-head::before {
+  content: "MODE 93 · RACE CONTROL"; flex-basis: 100%; color: #fa7a75;
+  font-size: 11px; font-weight: 900; letter-spacing: .18em;
+}
+body.marquez-theme .board-head h2 { font-style: italic; color: #fff3e6; }
+body.marquez-theme .board-head .score { border: 1px solid #54414a; border-radius: 10px; background: #080a0e; color: #fff2e7; }
+body.marquez-theme .board-head #points { padding: 10px 14px; color: #ffce78; font-size: clamp(16px,3vw,23px); font-weight: 900; font-variant-numeric: tabular-nums; }
+body.marquez-theme .elapsed-clock { border: 1px solid #4c383d; background: #131419; padding: 12px 15px; gap: 15px; justify-content: space-between; }
+body.marquez-theme .elapsed-clock::before { content: "TEMPS DE CURSA"; color: #c4b2b7; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+body.marquez-theme #elapsed { font-size: 27px; color: #f7f3e9; }
+body.marquez-theme #stage { position: relative; z-index: 1; border: 1px solid #4c343c; box-shadow: inset 0 0 45px #cf183314,0 12px 30px #0004; }
+body.marquez-theme #stage .cell { animation: none !important; transform: none !important; }
+body.marquez-theme #stage input.cell:focus {
+  outline: 3px solid #ffd57c; outline-offset: 3px;
+  border-color: #ff514d; box-shadow: 0 0 0 5px #f72d3a1f,0 0 22px #f72d3a55;
+}
+body.marquez-theme #stage.special-93.is-arriving { animation: none; }
+body.marquez-theme #stage.race-solved-pulse { animation: race-solved-nudge .45s ease-out; }
+body.marquez-theme #stage.race-bonus-pulse { animation: race-solved-nudge .6s ease-out; box-shadow: 0 0 50px #ffc44c77; }
+#race-launch-93 { position: fixed; inset: 0; z-index: 905; overflow: hidden; pointer-events: none; }
+.race-launch-number {
+  position: absolute; right: -2vw; top: 4vh; color: #ed263933; font: italic 1000 clamp(170px,36vw,520px)/1 system-ui,sans-serif;
+  letter-spacing: -.12em; -webkit-text-stroke: 2px #ff465d88; filter: drop-shadow(0 0 35px #ea213b55);
+}
+.race-launch-panel {
+  position: absolute; right: 22px; bottom: 24px; display: grid; gap: 10px; width: min(320px,calc(100vw - 44px));
+  padding: 22px 26px; border: 1px solid #b34b54; border-left: 6px solid #ff3348; border-radius: 18px;
+  background: #101014f2; color: #fff2e6; box-shadow: 0 18px 65px #0008; text-align: center;
+}
+.race-launch-panel small { color: #ffaba4; font-size: 11px; font-weight: 900; letter-spacing: .15em; }
+.race-launch-panel > strong { font: italic 900 32px/1.1 system-ui,sans-serif; }
+.race-launch-panel > span { color: #cfbcc4; font-size: 12px; }
+.race-start-lights { display: flex; justify-content: center; gap: 16px; padding: 8px; }
+.race-start-lights i { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #58353c; background: #351b23; box-shadow: inset 0 3px 8px #0009; }
+.race-start-lights i.is-lit { background: #ff3246; border-color: #ff9a99; box-shadow: 0 0 22px #ff253b99; }
+#race-launch-93.is-go .race-start-lights i { background: #62ec9c; border-color: #bbffda; box-shadow: 0 0 20px #43f89588; }
+#race-launch-93.is-go .race-launch-label { color: #78ffaf; }
+#race-launch-93.is-intro .race-launch-panel { animation: race-launch-enter .28s ease-out both; }
+#race-victory-flash { position: fixed; inset: 0; z-index: 903; pointer-events: none; background: radial-gradient(ellipse,#ffdc8a55,transparent 75%); animation: race-gold-flash 1s ease-out both; }
+body.marquez-theme .mm93-rider { width: clamp(280px,44vw,590px); height: auto; aspect-ratio: 1.8; top: 30%; }
+body.marquez-theme .mm93-screen-effect.is-running .mm93-rider { animation: race-bike-pass 2.1s cubic-bezier(.22,.65,.5,1) both; }
+body.marquez-theme .mm93-bike-art { filter: drop-shadow(0 12px 8px #0009) drop-shadow(0 0 24px #ff263d66); }
+body.marquez-theme .mm93-road-smoke { width: 330px; height: 95px; left: -230px; bottom: -3px; filter: blur(15px); background: radial-gradient(ellipse,#e1dfe2c9,#a6a5b04d 45%,transparent 72%); }
+body.marquez-theme .mm93-screen-title { top: 68%; border: 1px solid #ffa755; box-shadow: 0 0 55px #e9293d66; background: #101014f5; }
+body.marquez-theme .mm93-screen-title span { color: #ffda91; font-weight: 900; letter-spacing: .08em; }
+body.marquez-theme .special-93-shell.is-smoking .mm93-smoke { filter: blur(15px); pointer-events: none; }
+body.marquez-theme .bonus-celebration::before,
+body.marquez-theme .bonus-celebration::after {
+  content: ""; position: absolute; top: -10%; bottom: -10%; width: min(18vw,170px); opacity: .65;
+  background: conic-gradient(#f9f4e7 25%,#111216 0 50%,#f9f4e7 0 75%,#111216 0) 0 0/48px 48px;
+  box-shadow: 0 0 50px #fccc6055; animation: race-checkered-enter .5s ease-out both;
+}
+body.marquez-theme .bonus-celebration::before { left: 0; transform: rotate(-9deg); }
+body.marquez-theme .bonus-celebration::after { right: 0; transform: rotate(9deg); }
+body.marquez-theme .bonus-finish { z-index: 1; border: 2px solid #ffd47b; border-radius: 22px; background: linear-gradient(130deg,#2c1b16fa,#121218fa); box-shadow: 0 0 100px #e9293d55,0 18px 80px #0009; }
+body.marquez-theme .bonus-finish > span { font-size: 70px; }
+body.marquez-theme .bonus-finish small { font-size: 30px; color: #ffe299; }
+body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #ffe094; text-shadow: 0 0 25px #ff9700,0 3px 4px #000; }
+@keyframes race-launch-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes race-bike-pass { from { transform: translateX(-125%) rotate(-7deg); } 45% { transform: translateX(35vw) rotate(-2deg); } to { transform: translateX(calc(100vw + 110%)) rotate(4deg); } }
+@keyframes race-solved-nudge { 0%,100% { transform: translateX(0); } 22% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+@keyframes race-gold-flash { from { opacity: .9; } to { opacity: 0; } }
+@keyframes race-checkered-enter { from { opacity: 0; } to { opacity: .65; } }
+@media(max-width:480px) {
+  .race-launch-panel { right: 12px; bottom: 14px; padding: 16px; width: 250px; }
+  .race-launch-number { top: 10vh; font-size: 65vw; }
+  body.marquez-theme .board-head { padding: 13px; }
+  body.marquez-theme .bonus-finish { width: min(84vw,380px); }
+  body.marquez-theme .bonus-finish > span { font-size: 50px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #race-launch-93 *, #race-victory-flash,
+  body.marquez-theme #stage, body.marquez-theme .bonus-celebration::before,
+  body.marquez-theme .bonus-celebration::after, body.marquez-theme .mm93-rider { animation: none !important; }
+  .race-start-lights { display: none; }
+  .race-launch-number { opacity: .25; }
+}
   </style>
 </head>
 
@@ -2640,7 +2725,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
 
     <div class="mm93-screen-title">
       <strong>GAS!</strong>
-      <span>ESPECIAL MÁRQUEZ 93</span>
+      <span>REPTE 93 · +1093 PUNTS</span>
     </div>
   </div>
 
@@ -2801,11 +2886,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
               a més dels punts habituals.
             </p>
 
-            <p>
-              Pots activar el so amb el botó
-              <strong>So de motor</strong>.
-              Inicialment està desactivat.
-            </p>
+            <p>El mode Marc Márquez funciona sense so.</p>
 
             <p>
               Si desactives el mode durant un especial,
@@ -3131,100 +3212,11 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
     timer = setInterval(updateClock, 100);
   }
 
-  // SO REAL AUTOMÀTIC QUAN PASSA LA MOTO
-
-  // Es conserva aquesta referència perquè el control del mode
-  // ja la utilitza. El botó queda sempre ocult amb el CSS.
+  // Mode 93 silenciós: es conserva la interfície interna sense reproduir àudio.
   const soundButton = get('engine-sound');
-
   let engineSoundEnabled = false;
-  let enginePlaybackId = 0;
-
-  const engineAudio = new Audio(
-  'https://upload.wikimedia.org/wikipedia/commons/d/d9/Motorbike_4.ogg'
-  );
-
-  engineAudio.preload = 'none';
-  engineAudio.volume = 0.55;
-  engineAudio.loop = false;
-
-  function stopEngine() {
-    enginePlaybackId++;
-    engineAudio.pause();
-
-    try {
-      engineAudio.currentTime = 0;
-    } catch {}
-  }
-
-  async function playEngine() {
-    if (!marquezEnabled || document.hidden) {
-      return;
-    }
-
-    stopEngine();
-    engineAudio.muted = false;
-
-    const playbackId = enginePlaybackId;
-
-    try {
-      await engineAudio.play();
-
-      if (
-      playbackId === enginePlaybackId &&
-      (!marquezEnabled || document.hidden)
-      ) {
-        stopEngine();
-      }
-    } catch {
-      // Si el navegador bloqueja el so o falla la càrrega,
-      // el joc i l’animació continuen funcionant.
-    }
-  }
-
-  /*
-  * Prepara l’àudio amb el clic d’activació del mode.
-  * La reproducció és silenciosa i es pausa abans de
-  * deixar-lo preparat per a la passada de la moto.
-  */
-  marquezToggle.addEventListener('change', () => {
-    if (!marquezToggle.checked) {
-      stopEngine();
-      return;
-    }
-
-    stopEngine();
-    const preparationId = enginePlaybackId;
-    engineAudio.muted = true;
-
-    try {
-      const preparation = engineAudio.play();
-
-      Promise.resolve(preparation)
-      .then(() => {
-        if (preparationId !== enginePlaybackId) return;
-        engineAudio.pause();
-
-        try {
-          engineAudio.currentTime = 0;
-        } catch {}
-      })
-      .catch(() => {
-        // Es tornarà a intentar quan passi la moto.
-      })
-      .finally(() => {
-        if (preparationId === enginePlaybackId) engineAudio.muted = false;
-      });
-    } catch {
-      engineAudio.muted = false;
-    }
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stopEngine();
-    }
-  });
+  function stopEngine() {}
+  function playEngine() {}
 
   // CELEBRACIÓ I PUNTS QUE VIATGEN FINS AL MARCADOR
 
@@ -3349,6 +3341,80 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
       specialShell.classList.remove('is-smoking');
     }, 7000);
   }
+
+
+  // PRESENTACIÓ I EFECTES DEL MODE 93. Només decoració: no modifica punts ni rellotges.
+  const raceLaunch = document.createElement('div');
+  raceLaunch.id = 'race-launch-93';
+  raceLaunch.hidden = true;
+  raceLaunch.setAttribute('aria-hidden', 'true');
+  raceLaunch.innerHTML = '<div class="race-launch-number">93</div><div class="race-launch-panel"><small>MODE MARC MÁRQUEZ</small><div class="race-start-lights"><i></i><i></i><i></i></div><strong class="race-launch-label">PREPARA’T</strong><span>Piràmides a tota velocitat</span></div>';
+  document.body.append(raceLaunch);
+  const raceFlash = document.createElement('div');
+  raceFlash.id = 'race-victory-flash';
+  raceFlash.hidden = true;
+  raceFlash.setAttribute('aria-hidden', 'true');
+  document.body.append(raceFlash);
+  const raceLaunchLights = [...raceLaunch.querySelectorAll('.race-start-lights i')];
+  const raceLaunchLabel = raceLaunch.querySelector('.race-launch-label');
+  const raceTimers = new Set();
+
+  function raceReducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function raceLater(callback, delay) {
+    const timer = setTimeout(() => {
+      raceTimers.delete(timer);
+      callback();
+    }, delay);
+    raceTimers.add(timer);
+    return timer;
+  }
+  function raceClearVisuals() {
+    raceTimers.forEach(clearTimeout);
+    raceTimers.clear();
+    raceLaunch.hidden = true;
+    raceLaunch.classList.remove('is-go', 'is-intro');
+    raceLaunchLights.forEach(light => light.classList.remove('is-lit'));
+    raceFlash.hidden = true;
+    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse');
+  }
+  function raceShowLaunch() {
+    raceClearVisuals();
+    if (!marquezEnabled || document.hidden) return;
+    raceLaunchLabel.textContent = raceReducedMotion() ? 'MODE 93 ACTIVAT' : 'PREPARA’T';
+    raceLaunch.hidden = false;
+    raceLaunch.classList.add('is-intro');
+    if (raceReducedMotion()) {
+      raceLater(() => { raceLaunch.hidden = true; }, 1000);
+      return;
+    }
+    raceLaunchLights.forEach((light, index) => {
+      raceLater(() => light.classList.add('is-lit'), 180 + index * 360);
+    });
+    raceLater(() => {
+      if (!marquezEnabled) return;
+      raceLaunch.classList.add('is-go');
+      raceLaunchLabel.textContent = 'GAS!';
+    }, 1400);
+    raceLater(() => { raceLaunch.hidden = true; }, 2300);
+  }
+  function raceSolvedPulse(special) {
+    if (!marquezEnabled || document.hidden || raceReducedMotion()) return;
+    stage.classList.remove('race-solved-pulse', 'race-bonus-pulse');
+    void stage.offsetWidth;
+    stage.classList.add(special ? 'race-bonus-pulse' : 'race-solved-pulse');
+    raceLater(() => stage.classList.remove('race-solved-pulse', 'race-bonus-pulse'), 700);
+    if (special) {
+      raceFlash.hidden = false;
+      void raceFlash.offsetWidth;
+      raceLater(() => { raceFlash.hidden = true; }, 1000);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) raceClearVisuals();
+  });
+
 
   // PREPARACIÓ DELS REPTES
 
@@ -3617,6 +3683,8 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
       'success'
       );
 
+      raceSolvedPulse(special);
+
       if (special) {
         celebrateSpecial93();
       }
@@ -3744,7 +3812,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
 
   marquezToggle.addEventListener('change', () => {
     marquezEnabled = marquezToggle.checked;
-    soundButton.hidden = !marquezEnabled;
+    soundButton.hidden = true;
 
     if (!marquezEnabled) {
       engineSoundEnabled = false;
@@ -3761,6 +3829,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
     marquezEnabled ? '#101012' : '#20382c';
 
     if (marquezEnabled) {
+      raceShowLaunch();
       nextSpecial93At = totalPoints + randomSpecial93Gap();
 
       announce(
@@ -3770,6 +3839,7 @@ body.marquez-theme .recent-participants-card .daily-best-result .recent-player-r
       return;
     }
 
+    raceClearVisuals();
     nextSpecial93At = Infinity;
     special93Active = false;
     special93IntroPlayed = false;

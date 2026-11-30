@@ -1689,7 +1689,7 @@ CLASSIFICACIONS: INDIVIDUAL I ESCOLES
   align-items: start;
   margin-top: 20px;
 }
-.rankings-layout > .card, .school-ranking-column > .card {
+.rankings-layout > .card, .individual-ranking-column > .card {
   --ranking-soft: #f3f6ef;
   --ranking-accent: #527343;
   --ranking-gold: #fff7dd;
@@ -1900,7 +1900,7 @@ CLASSIFICACIONS: INDIVIDUAL I ESCOLES
 #school-ranking tbody tr:nth-child(2) .school-points-badge { border-color: #c8d0da; color: #4d6074; }
 #school-ranking tbody tr:nth-child(3) .school-points-badge { border-color: #dfbda3; color: #855432; }
 #entry-school-choice { width: 100%; }
-body.marquez-theme .rankings-layout > .card, body.marquez-theme .school-ranking-column > .card {
+body.marquez-theme .rankings-layout > .card, body.marquez-theme .individual-ranking-column > .card {
   --ranking-soft: #2b2229;
   --ranking-accent: #ff8588;
   --ranking-gold: #40331f;
@@ -1922,7 +1922,7 @@ body.marquez-theme #school-ranking tbody tr:nth-child(3) .school-points-badge { 
   #school-ranking { width: min(100%, 440px); justify-self: center; }
 }
 @media (max-width: 480px) {
-  .rankings-layout > .card, .school-ranking-column > .card { padding: 12px; }
+  .rankings-layout > .card, .individual-ranking-column > .card { padding: 12px; }
   .rankings-layout .ranking-panel { --ranking-columns: 22px minmax(0, 1fr) 28px minmax(0, 1fr) 78px; }
   .rankings-layout .ranking-head, #ranking-list li { gap: 5px; padding-left: 5px; padding-right: 5px; }
   #ranking-list li strong, #ranking-list li > div { font-size: 11px; }
@@ -2412,13 +2412,13 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 }
   
 /* MAPA DE LES ESCOLES PARTICIPANTS */
-.school-ranking-column { display:grid; gap:16px; min-width:0; }
+.individual-ranking-column { display:grid; gap:16px; min-width:0; }
 .school-map-card { margin:0; }
 .school-map-heading { display:flex; align-items:start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .school-map-heading p { color:var(--muted); margin:8px 0 16px; line-height:1.5; }
 .school-map-count { padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
 .school-map-surface { border:1px solid var(--line); border-radius:18px; background:radial-gradient(ellipse at center,#f0f5e6,#e6efee); overflow:hidden; }
-.school-map-surface svg { width:100%; height:auto; max-height:430px; display:block; }
+.school-map-surface svg { width:100%; height:auto; max-height:560px; display:block; }
 .school-map-county { fill:#dbe5d1; stroke:#fffdf6; stroke-width:1.1; stroke-linejoin:round; }
 .school-map-county.is-active { fill:#a9c798; }
 .school-map-county:hover { fill:#c6d6ad; }
@@ -5505,11 +5505,11 @@ rankingForm.addEventListener('submit', async event => {
       Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
       Coordenades municipals: <a href="https://www.idescat.cat/pub/?by=mun&amp;id=inddt&amp;n=4699" target="_blank" rel="noopener">Idescat</a>.</p>
     `;
-    // Columna d’escoles independent de l’altura del rànquing individual.
-    const schoolColumn = document.createElement('div');
-    schoolColumn.className = 'school-ranking-column';
-    panel.before(schoolColumn);
-    schoolColumn.append(panel, mapPanel);
+    // El mapa aprofita l’amplada de la columna del rànquing individual.
+    const individualColumn = document.createElement('div');
+    individualColumn.className = 'individual-ranking-column';
+    individual.before(individualColumn);
+    individualColumn.append(individual, mapPanel);
     const mapDialog = document.createElement('dialog');
     mapDialog.className = 'school-map-dialog';
     mapDialog.setAttribute('aria-labelledby', 'school-map-dialog-title');

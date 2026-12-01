@@ -142,54 +142,192 @@ dialog[open] { animation: reveal-paper 220ms ease-out both; }
 </dialog>
 <script>
 const challenges = [
-  ["Quantes puntes tenen en total tres estrelles de cinc puntes?", "15"],
-  ["Què creix com més terra en treus?", "forat|un forat"],
-  ["Quin nombre segueix? 2, 4, 8, 16…", "32"],
-  ["Tinc tecles blanques i negres i faig música. Què soc?", "piano|un piano"],
-  ["Quants minuts són un quart d’hora?", "15"],
-  ["Posa en ordre les lletres N, U, E i forma una paraula d’hivern.", "neu"],
-  ["Si tens sis parells de mitjons, quants mitjons tens?", "12"],
-  ["Quin planeta és conegut com el planeta vermell?", "mart"],
-  ["Quants costats té un hexàgon?", "6"],
-  ["Si avui és dimarts, quin dia serà demà passat?", "dijous"],
-  ["Porto la casa a sobre i deixo un rastre brillant. Quin animal soc?", "cargol|un cargol|caragol|un caragol"],
-  ["Quina és la meitat de 50 més 5? Calcula primer la meitat de 50.", "30"],
-  ["Quantes lletres té la paraula «desembre»?", "8"],
-  ["Un trineu porta 4 sacs amb 7 regals a cada sac. Quants regals hi ha?", "28"],
-  ["Quina és la primera vocal d’«hivern»?", "i"],
-  ["Quin nombre falta? 1, 1, 2, 3, 5, __, 13.", "8"],
-  ["Quin satèl·lit natural gira al voltant de la Terra?", "lluna|la lluna"],
-  ["Quants quarts necessites per fer una unitat sencera?", "4"],
-  ["Com s’anomena l’aigua en estat sòlid?", "gel|el gel|glaç|el glaç"],
-  ["Quantes cares té un dau cúbic?", "6"],
-  ["Si reparteixes 24 neules entre 8 persones, quantes en rep cadascuna?", "3"],
-  ["Completa el nom de la cançó «El noi de la …».", "mare"],
-  ["Quin color surt quan barreges pintura blava i groga?", "verd"],
-  ["Quants reptes hi ha en aquest calendari si n’hi ha un cada dia de l’1 al 24?", "24"]
+  [
+    "Quantes puntes tenen en total tres estrelles de cinc puntes?",
+    "15",
+    "Suma cinc puntes per cada estrella."
+  ],
+  [
+    "Què creix com més terra en treus?",
+    "forat|un forat",
+    "Pensa què queda quan excaves."
+  ],
+  [
+    "Torna a mirar la il·lustració. Quin animal hi ha a la neu, al peu del calendari?",
+    "esquirol",
+    "Mira entre els infants, al costat del fil de llums.",
+    [
+      "Guineu",
+      "Esquirol",
+      "Conill",
+      "Eriçó"
+    ]
+  ],
+  [
+    "Tinc tecles blanques i negres i faig música. Què soc?",
+    "piano",
+    "Té tecles i sovint també pedals.",
+    [
+      "Acordió",
+      "Piano",
+      "Guitarra",
+      "Tambor"
+    ]
+  ],
+  [
+    "Inventa un ritme de quatre cops amb les mans i repeteix-lo dues vegades.",
+    null,
+    "Prova de combinar palmades i cops suaus a la taula."
+  ],
+  [
+    "Ordena N, U i E per formar una paraula d’hivern.",
+    "neu",
+    "Comença per N i acaba amb U.",
+    [
+      "Une",
+      "Eun",
+      "Neu",
+      "Nue"
+    ]
+  ],
+  [
+    "Quina parella s’ha colat? ❄️★ · ❄️★ · ★❄️ · ❄️★",
+    "tercera",
+    "Fixa’t en quin símbol va al davant.",
+    [
+      "Primera",
+      "Segona",
+      "Tercera",
+      "Quarta"
+    ]
+  ],
+  [
+    "Quin planeta és conegut com el planeta vermell?",
+    "mart",
+    "És el quart planeta a partir del Sol.",
+    [
+      "Venus",
+      "Júpiter",
+      "Mercuri",
+      "Mart"
+    ]
+  ],
+  [
+    "Tinc dents, però no mossego. Em fan servir per pentinar-se. Què soc?",
+    "pinta|una pinta",
+    "Em pots trobar al costat d’un mirall."
+  ],
+  [
+    "En un prestatge, el llibre blau és entre el verd i el vermell. Quin dels tres segur que és al mig?",
+    "blau",
+    "La paraula «entre» et dona la posició.",
+    [
+      "Verd",
+      "Vermell",
+      "Blau"
+    ]
+  ],
+  [
+    "Porto la casa a sobre i deixo un rastre brillant. Quin animal soc?",
+    "cargol|un cargol|caragol|un caragol",
+    "Em moc a poc a poc i tinc closca."
+  ],
+  [
+    "Dibuixa un ninot de neu amb la mà que fas servir menys.",
+    null,
+    "Comença amb dos cercles. Quina cara li faràs?"
+  ],
+  [
+    "Què tenen en comú un globus, una bombolla i una pilota quan són rodons? Poden…",
+    "rodolar",
+    "Imagina que es mouen fent voltes sobre una superfície.",
+    [
+      "Rodolar",
+      "Florir",
+      "Fondre’s",
+      "Bategar"
+    ]
+  ],
+  [
+    "Un trineu porta 4 sacs amb 7 regals a cada sac. Quants regals hi ha?",
+    "28",
+    "Suma 7 quatre vegades."
+  ],
+  [
+    "Quin mot rima amb «neu»?",
+    "peu",
+    "Llegeix les opcions en veu alta.",
+    [
+      "Sol",
+      "Gat",
+      "Peu",
+      "Vent"
+    ]
+  ],
+  [
+    "Quin símbol ve després? ★ ☾ ☾ ★ ☾ ☾ ★ …",
+    "☾",
+    "Es repeteix una estrella seguida de dues llunes.",
+    [
+      "★",
+      "❄",
+      "☾",
+      "♥"
+    ]
+  ],
+  [
+    "Quin satèl·lit natural gira al voltant de la Terra?",
+    "lluna|la lluna",
+    "La pots veure plena o en forma de mitja lluna.",
+    [
+      "Mart",
+      "La Lluna",
+      "El Sol",
+      "Venus"
+    ]
+  ],
+  [
+    "Fes el so del vent i després inventa’t el so que faria un floc de neu si pogués parlar.",
+    null,
+    "Pots fer servir la veu, les mans o un objecte que tinguis a prop."
+  ],
+  [
+    "Com s’anomena l’aigua en estat sòlid?",
+    "gel|el gel|glaç|el glaç",
+    "És el que es forma quan l’aigua es congela."
+  ],
+  [
+    "Quin animal surt al missatge amagat? Llegeix la primera lletra de cada paraula: Gent Amiga Troba.",
+    "gat|un gat",
+    "Apunta les inicials en el mateix ordre."
+  ],
+  [
+    "Imagina que pots enviar un missatge de bones festes a qualsevol lloc. Digues-lo en veu alta o escriu-lo en un paper.",
+    null,
+    "Pots fer-lo en qualsevol llengua que coneguis."
+  ],
+  [
+    "Completa el nom de la cançó «El noi de la …».",
+    "mare",
+    "És la persona que canta al seu fill."
+  ],
+  [
+    "Quin color surt quan barreges pintura blava i groga?",
+    "verd",
+    "És el color de moltes fulles.",
+    [
+      "Blanc",
+      "Lila",
+      "Taronja",
+      "Verd"
+    ]
+  ],
+  [
+    "Última finestreta! Inventa una celebració de cinc segons per quan s’encengui l’última estrella i fes-la.",
+    null,
+    "Prova un gest, un ritme o un crit de celebració."
+  ]
 ];
-const hints = [
-  "Suma cinc puntes per cada estrella.", "Quan excaves, cada cop es fa més gran.",
-  "Multiplica l’últim nombre per dos.", "És un instrument que sovint té pedals.",
-  "Divideix els 60 minuts d’una hora en quatre parts.", "Comença per N i acaba amb U.",
-  "Cada parell són dos mitjons.", "És el quart planeta a partir del Sol.",
-  "Imagina una cel·la d’un rusc d’abelles.", "Compta dos dies endavant des de dimarts.",
-  "Es mou a poc a poc i té closca.", "Divideix 50 entre dos i després suma-hi 5.",
-  "Compta les lletres una a una: d-e-s-e-m-b-r-e.", "Suma 7 quatre vegades.",
-  "La hac és una consonant. Mira la lletra següent.", "Suma els dos nombres anteriors al buit.",
-  "La pots veure plena o en forma de mitja lluna.", "Imagina una pizza sencera tallada en quarts.",
-  "El pots trobar en forma de glaçons.", "Compta les dues bases i les quatre cares laterals.",
-  "Busca quin nombre multiplicat per vuit dona 24.", "És la persona que canta al seu fill.",
-  "És el color de moltes fulles.", "Compta tots els dies de l’1 al 24, inclosos."
-];
-const options = {
-  4: ["Acordió","Piano","Guitarra","Tambor"],
-  6: ["Une","Eun","Neu","Nue"],
-  8: ["Venus","Júpiter","Mercuri","Mart"],
-  10: ["Dijous","Dimecres","Divendres","Diumenge"],
-  15: ["A","E","I","O"],
-  17: ["Mart","La Lluna","El Sol","Venus"],
-  23: ["Blanc","Lila","Taronja","Verd"]
-};
 const storageKey = "maduka-advent-2026";
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
@@ -262,18 +400,20 @@ function openDoor(day) {
   form.reset();
   delete feedback.dataset.success;
   hint.hidden = true;
-  hint.textContent = hints[day - 1];
+  const [, solution, clue, answers] = challenges[day - 1];
+  hint.textContent = clue;
   hintToggle.setAttribute("aria-expanded", "false");
-  const answers = options[day];
-  choices.hidden = !answers;
-  written.hidden = Boolean(answers);
-  answer.disabled = Boolean(answers);
+  const activity = solution === null;
+  const buttons = activity ? ["Ja ho he fet!"] : answers;
+  choices.hidden = !buttons;
+  written.hidden = Boolean(buttons);
+  answer.disabled = Boolean(buttons);
   choices.replaceChildren();
-  for (const value of answers || []) {
+  for (const value of buttons || []) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = value;
-    button.addEventListener("click", () => checkAnswer(value));
+    button.addEventListener("click", () => activity ? completeChallenge() : checkAnswer(value));
     choices.append(button);
   }
   form.hidden = !available || solved.has(day);
@@ -295,6 +435,9 @@ function checkAnswer(response) {
     if (!answer.disabled) answer.select();
     return;
   }
+  completeChallenge();
+}
+function completeChallenge() {
   solved.add(activeDay);
   try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
   refresh();

@@ -2559,6 +2559,62 @@ body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thu
 .example-steps { padding-left: 23px; line-height: 1.7; }
 .example-steps li { padding-left: 3px; margin-bottom: 10px; }
 body.marquez-theme .info-highlight { background: #352833; color: #fff3e7; }
+
+/* Identitat del joc: títol compacte amb piràmide numèrica il·lustrada. */
+.pyramid-heading {
+  --title-tile: #e8efd9;
+  --title-edge: #a4b78d;
+  --title-top: #f3cf66;
+  --title-ink: #20382c;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 26px);
+  margin: 18px 0 16px;
+}
+.pyramid-heading-art {
+  width: clamp(74px, 9vw, 118px);
+  flex-shrink: 0;
+  overflow: visible;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 5px 0 rgba(32,56,44,.12));
+}
+.title-tile rect { fill: var(--title-tile); stroke: var(--title-edge); stroke-width: 1.4; }
+.title-tile-top rect { fill: var(--title-top); stroke: #c6a346; }
+.title-tile path { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .65; }
+.title-tile text { fill: var(--title-ink); font-family: "Trebuchet MS", system-ui, sans-serif; font-size: 19px; font-weight: 900; text-anchor: middle; }
+.pyramid-heading-copy { min-width: 0; }
+.pyramid-heading-kicker { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+#game-screen .pyramid-title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .23em;
+  row-gap: .05em;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 4.7vw, 62px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  font-weight: 900;
+}
+.pyramid-title > span { display: inline-block; }
+.pyramid-title-accent {
+  color: #527343;
+  background: linear-gradient(transparent 77%, #dce9c6 77%, #dce9c6 94%, transparent 94%);
+}
+body.marquez-theme .pyramid-heading { --title-tile: #33252d; --title-edge: #9c4a50; --title-top: #f3c458; --title-ink: #fff3e7; }
+body.marquez-theme .title-tile-top text { fill: #30201c; }
+body.marquez-theme #game-screen .pyramid-title { color: #fff3e7; text-shadow: 2px 3px 0 #721d28; }
+body.marquez-theme .pyramid-title-accent { color: #ffce77; background: linear-gradient(transparent 77%, #84232f 77%, #84232f 94%, transparent 94%); }
+@media(max-width:500px) {
+  .pyramid-heading { gap: 12px; margin-top: 16px; }
+  .pyramid-heading-art { width: 64px; }
+  .pyramid-heading-kicker { font-size: 9px; letter-spacing: .11em; margin-bottom: 5px; }
+  #game-screen .pyramid-title { font-size: clamp(27px, 7.7vw, 38px); letter-spacing: -.035em; }
+}
+@media(max-width:350px) {
+  .pyramid-heading-art { width: 52px; }
+  #game-screen .pyramid-title { font-size: 26px; }
+}
 </style>
 </head>
 
@@ -2631,7 +2687,20 @@ body.marquez-theme .info-highlight { background: #352833; color: #fff3e7; }
   <main id="game-screen" class="wrap" inert>
     <p id="player-summary"></p>
 
-    <h1>Piràmides numèriques</h1>
+    <div class="pyramid-heading">
+      <svg class="pyramid-heading-art" viewBox="0 0 132 116" aria-hidden="true" focusable="false">
+        <g class="title-tile title-tile-top"><rect x="47" y="4" width="38" height="33" rx="10"/><path d="M56 10h20" /><text x="66" y="27">19</text></g>
+        <g class="title-tile"><rect x="27" y="40" width="38" height="33" rx="10"/><path d="M36 46h20"/><text x="46" y="63">10</text></g>
+        <g class="title-tile"><rect x="68" y="40" width="38" height="33" rx="10"/><path d="M77 46h20"/><text x="87" y="63">9</text></g>
+        <g class="title-tile"><rect x="7" y="76" width="38" height="33" rx="10"/><path d="M16 82h20"/><text x="26" y="99">4</text></g>
+        <g class="title-tile"><rect x="48" y="76" width="38" height="33" rx="10"/><path d="M57 82h20"/><text x="67" y="99">6</text></g>
+        <g class="title-tile"><rect x="89" y="76" width="38" height="33" rx="10"/><path d="M98 82h20"/><text x="108" y="99">3</text></g>
+      </svg>
+      <div class="pyramid-heading-copy">
+        <p class="pyramid-heading-kicker">El repte de les sumes</p>
+        <h1 class="pyramid-title"><span>Piràmides</span> <span class="pyramid-title-accent">numèriques</span></h1>
+      </div>
+    </div>
 
     <p class="intro">
       Cada casella és la suma de les dues que té just a sota.

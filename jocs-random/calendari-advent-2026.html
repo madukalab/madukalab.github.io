@@ -423,6 +423,21 @@ body {
   .door[data-opening] .envelope-lid { animation:none; transform:rotateX(151deg); z-index:0; }
   .door[data-opening] .envelope-note { animation:none; opacity:1; transform:translateY(-49%); }
 }
+
+/* Reserva espai per a la solapa i el paper de cada fila oberta. */
+#calendar { row-gap:clamp(28px,4.5vw,68px); padding-top:clamp(28px,4.5vw,68px); }
+.door[data-opened] .envelope-lid { transform:rotateX(151deg); z-index:0; }
+.door[data-opened] .envelope-note {
+  opacity:1; transform:translate(1%,-49%) rotate(1deg);
+  cursor:pointer;
+}
+.envelope-note { color:#3e281b; padding-top:.35em; }
+.envelope-note span {
+  display:inline-block; padding:.12em .42em; border-radius:.35em;
+  color:#fff9e9; background:#533323;
+  font:700 clamp(11px,1.15vw,17px)/1.35 system-ui,sans-serif;
+}
+.envelope-note:focus-visible { outline:3px solid #ffc96e; }
 </style>
 </head>
 <body>
@@ -667,7 +682,7 @@ const dateKey = date => Number(dateFormat.formatToParts(date).filter(part => par
 const unlockDate = day => 20261200 + day;
 const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normalize("NFD").replace(/\p{M}/gu, "");
 let activeDay = 0;
-let openingDoor;
+const openedKey = storageKey + ":opened:";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const doors = challenges.map((_, index) => {
   const day = index + 1;
@@ -680,7 +695,9 @@ const doors = challenges.map((_, index) => {
   letter.type = "button";
   letter.disabled = true;
   letter.className = "envelope-note";
-  letter.textContent = "Llegeix";
+  const label = document.createElement("span");
+  label.textContent = "Llegeix";
+  letter.append(label);
   letter.setAttribute("aria-label", "Llegeix la carta del dia " + day);
   letter.addEventListener("click", () => openDoor(day));
   door.append(trigger, letter);
@@ -697,25 +714,28 @@ const doors = challenges.map((_, index) => {
     }
     door.append(layer);
   }
+  function revealLetter() {
+    const moveFocus = document.activeElement === trigger;
+    door.dataset.opened = "";
+    delete door.dataset.opening;
+    trigger.hidden = true;
+    letter.disabled = false;
+    if (moveFocus) letter.focus({preventScroll:true});
+  }
   trigger.addEventListener("click", () => {
-    if (dialog.open || openingDoor === door) return;
-    closeEnvelope();
+    if (dialog.open || door.hasAttribute("data-opening")) return;
     if (dateKey(new Date()) < unlockDate(day)) {
       openDoor(day);
       return;
     }
-    openingDoor = door;
+    try { localStorage.setItem(openedKey + day, "1"); } catch {}
     door.dataset.opening = "";
-    trigger.setAttribute("aria-expanded", "true");
-    const revealLetter = () => {
-      if (openingDoor !== door) return;
-      letter.disabled = false;
-      if (document.activeElement === trigger) letter.focus({preventScroll:true});
-    };
     if (reducedMotion.matches) revealLetter();
     else setTimeout(revealLetter, 1050);
   });
-  trigger.setAttribute("aria-expanded", "false");
+  let previouslyOpened = solved.has(day);
+  try { previouslyOpened ||= localStorage.getItem(openedKey + day) === "1"; } catch {}
+  if (previouslyOpened && dateKey(new Date()) >= unlockDate(day)) revealLetter();
   calendar.append(door);
   return door;
 });
@@ -963,17 +983,7 @@ replay.addEventListener("click", () => {
   }, { once:true });
 });
 document.querySelector("#close").addEventListener("click", () => dialog.close());
-function closeEnvelope(restoreFocus = false) {
-  if (!openingDoor) return;
-  const trigger = openingDoor.querySelector(".envelope-trigger");
-  openingDoor.querySelector(".envelope-note").disabled = true;
-  trigger.setAttribute("aria-expanded", "false");
-  delete openingDoor.dataset.opening;
-  openingDoor = undefined;
-  if (restoreFocus) trigger.focus({preventScroll:true});
-}
 dialog.addEventListener("close", () => {
-  closeEnvelope(true);
   if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
   rewardDay = 0;
 });

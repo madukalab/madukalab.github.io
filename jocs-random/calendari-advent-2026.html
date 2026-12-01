@@ -151,6 +151,61 @@ h1 { font-size:clamp(2rem,5vw,4.8rem); text-wrap:balance; }
   .calendar-frame { padding:2rem .65rem 3rem; }
   #calendar { width:min(100%,360px); grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:56px; }
 }
+
+.calendar-frame {
+  display:block;
+  min-height:0;
+  padding:0;
+  border:0;
+  background:none;
+  box-shadow:none;
+  overflow:visible;
+}
+.calendar-frame h1,.calendar-frame .intro {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+#progress { margin:.6rem 0 0; }
+.calendar-board { position:relative; isolation:isolate; }
+.calendar-board > img {
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:12px;
+}
+#calendar { position:absolute; inset:0; display:block; width:auto; }
+#calendar .door {
+  position:absolute;
+  left:var(--left);
+  top:var(--top);
+  width:var(--width);
+  height:var(--height);
+  border-radius:clamp(3px,.6vw,11px);
+  font-size:clamp(12px,3.8vw,52px);
+  background:radial-gradient(ellipse,#8b4c18,#28130d 74%);
+}
+#calendar .door:hover { transform:none; filter:brightness(1.16); }
+#calendar .door-flap {
+  border:0;
+  background: url('./advent-3d.webp') var(--image-position)/var(--image-size) no-repeat;
+  color:transparent;
+  box-shadow:none;
+  filter:none;
+}
+#calendar .door:first-child .door-flap,
+#calendar .door[data-solved="true"] .door-flap {
+  background:linear-gradient(145deg,#ffe4b2,#c78f50);
+  border:1px dashed #854a29;
+  color:#731e16;
+  box-shadow:inset 0 0 0 2px #f7dca955;
+}
+#calendar .door[data-solved="true"] .door-flap {
+  background:linear-gradient(145deg,#fff1ad,#d68d36);
+  box-shadow:inset 0 0 0 2px #fff3,0 0 12px #ffd26b99;
+}
 </style>
 </head>
 <body>
@@ -159,8 +214,11 @@ h1 { font-size:clamp(2rem,5vw,4.8rem); text-wrap:balance; }
 <div class="calendar-frame" role="group" aria-label="Calendari d’Advent 2026">
 <h1>Calendari d’Advent 2026</h1>
 <p class="intro">Obre una finestra i resol el repte</p>
-<p id="progress" aria-live="polite"></p>
+<div class="calendar-board">
+<img src="./advent-3d.webp" width="1440" height="810" alt="" fetchpriority="high">
 <div id="calendar" aria-label="Finestretes del calendari"></div>
+</div>
+<p id="progress" aria-live="polite"></p>
 </div>
 </main>
 <dialog aria-labelledby="day-title">
@@ -193,7 +251,7 @@ const challenges = [
     "Pensa què queda quan excaves."
   ],
   [
-    "Què estan fent els dos infants de la dreta de la il·lustració?",
+    "Mira la il·lustració d’aquesta prova. Què estan fent els dos infants de la dreta?",
     "Un ninot de neu", "Fixa’t en la bufanda vermella.", ["Un fanalet", "Un ninot de neu", "Una cabana", "Un castell"]
   ],
   [
@@ -388,11 +446,27 @@ const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normal
 let activeDay = 0;
 let openingDoor;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Bounds of the illustrated doors on the original 1672 × 941 artwork.
+const doorRows = [
+  { top:244, bottom:406, edges:[[158,350],[359,516],[526,683],[693,851],[860,1017],[1028,1183],[1193,1350],[1359,1511]] },
+  { top:417, bottom:573, edges:[[180,348],[357,516],[526,683],[693,851],[861,1019],[1029,1185],[1195,1352],[1360,1515]] },
+  { top:584, bottom:741, edges:[[178,346],[356,515],[525,684],[693,852],[862,1020],[1030,1188],[1196,1355],[1364,1520]] }
+];
 const doors = challenges.map((_, index) => {
   const day = index + 1;
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
+  const { top, bottom, edges } = doorRows[Math.floor(index / 8)];
+  const [left, right] = edges[index % 8];
+  const width = right - left;
+  const height = bottom - top;
+  door.style.setProperty("--left", left / 1672 * 100 + "%");
+  door.style.setProperty("--top", top / 941 * 100 + "%");
+  door.style.setProperty("--width", width / 1672 * 100 + "%");
+  door.style.setProperty("--height", height / 941 * 100 + "%");
+  door.style.setProperty("--image-size", (1672 / width * 100) + "% " + (941 / height * 100) + "%");
+  door.style.setProperty("--image-position", (left / (1672 - width) * 100) + "% " + (top / (941 - height) * 100) + "%");
   const flap = document.createElement("span");
   flap.className = "door-flap";
   flap.setAttribute("aria-hidden", "true");

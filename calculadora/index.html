@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d171e">
   <title>Calculadora de classe</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-  <main class="calculator" aria-label="Calculadora de classe">
+  <main class="calculator-layout">
+    <section class="calculator" id="calculadora" aria-label="Calculadora de classe">
     <a class="maduka-link" href="/matematiques/">← MADUKA</a>
+    <a class="challenge-jump" href="#reptes">Ves als reptes ↓</a>
     <header class="top">
       <h1>Calculadora</h1>
     </header>
@@ -46,9 +48,36 @@
     </div>
 
     <p id="message" class="message">Pots clicar els botons o utilitzar el teclat.</p>
+    </section>
+    <section class="challenges" id="reptes" aria-labelledby="challenge-title">
+      <header class="challenge-header">
+        <h2 id="challenge-title">Reptes de càlcul</h2>
+        <span class="challenge-count" id="challenge-count">0 resolts</span>
+      </header>
+      <p class="challenge-intro">Per a 5è i 6è. Fes servir la calculadora i juga al teu ritme.</p>
+      <div class="challenge-card">
+        <p class="challenge-kind" id="challenge-kind"></p>
+        <p class="challenge-prompt" id="challenge-prompt"></p>
+      </div>
+      <form class="challenge-form" id="challenge-form">
+        <label for="challenge-answer">La teva resposta</label>
+        <div class="challenge-input">
+          <input id="challenge-answer" type="text" inputmode="decimal" autocomplete="off" maxlength="24" aria-describedby="challenge-prompt">
+          <button type="submit">Comprova</button>
+        </div>
+      </form>
+      <div class="challenge-actions">
+        <button type="button" id="challenge-hint" aria-expanded="false" aria-controls="challenge-clue">Dona’m una pista</button>
+        <button type="button" id="challenge-skip">Canvia de repte</button>
+      </div>
+      <p class="challenge-clue" id="challenge-clue" hidden></p>
+      <p class="challenge-feedback" id="challenge-feedback" role="status"></p>
+      <a class="challenge-jump" href="#calculadora">↑ Ves a la calculadora</a>
+    </section>
   </main>
 
   <div id="burst" class="burst" aria-hidden="true"></div>
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
+  <script src="reptes.js?v=1"></script>
 </body>
 </html>

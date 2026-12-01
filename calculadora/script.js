@@ -100,7 +100,7 @@ document.querySelectorAll(".key").forEach(btn=>{
   });
 });
 document.addEventListener("keydown",e=>{
-  if(e.target.closest(".maduka-link"))return;
+  if(e.target.closest(".maduka-link, .challenge-jump, .challenges"))return;
   let selector=null;
   if(/^[0-9]$/.test(e.key)){input(e.key);selector=`[data-value="${e.key}"]`}
   else if(e.key==="."||e.key===","){input(",");selector='[data-value=","]'}

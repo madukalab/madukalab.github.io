@@ -42,10 +42,10 @@ button:disabled { opacity: .5; cursor: default; }
 header { border-color: #dce5df; }
 .brand { font-size: .85rem; padding: 11px 0; }
 .brand::before { content: "‹"; color: var(--accent); margin-right: .55rem; }
-.game-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 30px; margin-bottom: 14px; }
+.game-head { text-align: center; margin-bottom: 8px; }
 h1 { font: 400 clamp(29px, 5vw, 65px)/.98 Georgia, serif; }
 .intro { margin: 8px 0 0; font-size: clamp(.8rem, 1.5vw, .98rem); }
-.score { min-width: 4ch; flex: none; text-align: right; }
+.score { position: sticky; top: 0; z-index: 1; width: max-content; min-width: 8ch; margin: 0 auto 8px; padding: 5px 16px; border-radius: 12px; background: #fffffff5; text-align: center; pointer-events: none; }
 .score label { display: block; color: var(--muted); font-size: .75rem; font-weight: 700; }
 #precision { display: block; font-size: clamp(35px, 6vw, 78px); line-height: .96; letter-spacing: -.075em; }
 #progress { color: inherit; font-size: 1rem; }
@@ -54,12 +54,12 @@ h1 { font: 400 clamp(29px, 5vw, 65px)/.98 Georgia, serif; }
 .square { stroke: #73877e; }
 .label { fill: #405c51; }
 #guide-path { stroke: #7d6a5a; }
-#ink { stroke-width: .27; }
+#ink path { vector-effect: non-scaling-stroke; }
 .toolbar { padding-top: 10px; margin-bottom: 0; }
 button { color: inherit; background: transparent; border-color: #587276; }
 button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background: var(--accent); border-color: var(--accent); }
 #status { font-size: .88rem; }
-@media (max-width: 540px) { .game-head { align-items: start; gap: 10px; } }
+
 </style>
 </head>
 <body>
@@ -70,10 +70,10 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
       <h1>Dibuixem Fibonacci</h1>
       <p class="intro">Del punt coral al cercle exterior, d’un sol traç.</p>
     </div>
-    <div class="score">
-      <label for="precision">Precisió</label>
-      <output id="precision" aria-live="off">—</output>
-    </div>
+  </div>
+  <div class="score">
+    <label for="precision">Precisió</label>
+    <output id="precision" aria-live="off">—</output>
   </div>
   <div class="board-wrap">
     <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
@@ -148,6 +148,8 @@ get('guide-path').setAttribute('d', guidePath);
 
 let pointer = null;
 let previous;
+let previousTime = 0;
+let brushWidth = 5;
 const ink = get('ink');
 let inkSegment = null;
 const coverageBins = new Uint8Array(Math.ceil(total / .25));
@@ -195,21 +197,26 @@ function markCoverage(along) {
   }
 }
 
-function colorStroke(from, to, deviation) {
-  // Use one path for consecutive samples with the same color.
+function colorStroke(from, to, deviation, width) {
+  // Group neighboring samples with the same color and width.
   const hue = 120 - 5 * Math.round(24 * Math.min(1, deviation));
-  if (inkSegment?.hue !== hue) {
-    const element = svgElement('path', { stroke: 'hsl(' + hue + ' 85% 32%)' });
+  if (inkSegment?.hue !== hue || inkSegment.width !== width) {
+    const element = svgElement('path', { stroke: 'hsl(' + hue + ' 96% 43%)', 'stroke-width': width });
     ink.append(element);
-    inkSegment = { hue, element, path: 'M' + from.x.toFixed(2) + ' ' + from.y.toFixed(2) };
+    inkSegment = { hue, width, element, path: 'M' + from.x.toFixed(2) + ' ' + from.y.toFixed(2) };
   }
   inkSegment.path += ' L' + to.x.toFixed(2) + ' ' + to.y.toFixed(2);
   inkSegment.element.setAttribute('d', inkSegment.path);
 }
 
-function record(point) {
+function record(point, time) {
   const length = distance(previous, point);
   if (!length) return;
+  const seconds = Math.max(4, time - previousTime) / 1000;
+  const targetWidth = 2 + 5 / (1 + length / seconds / 18);
+  const startWidth = brushWidth;
+  brushWidth += (targetWidth - brushWidth) * Math.min(1, seconds / .045);
+  previousTime = time;
   const steps = Math.min(700, Math.ceil(length / .25));
   const step = length / steps;
   let from = previous;
@@ -222,7 +229,8 @@ function record(point) {
     if (closest.error <= tolerance) markCoverage(closest.along);
     const deviation = Math.max(0, closest.error / tolerance - .05);
     accumulatedError += Math.min(1, deviation) * step;
-    colorStroke(from, sample, deviation);
+    const width = Math.round((startWidth + (brushWidth - startWidth) * fraction) * 4) / 4;
+    colorStroke(from, sample, deviation, width);
     from = sample;
   }
   travelled += length;
@@ -264,19 +272,21 @@ board.addEventListener('pointerdown', event => {
   board.setPointerCapture(pointer);
   get('reset').disabled = false;
   previous = point;
+  previousTime = event.timeStamp;
+  brushWidth = 5;
   showScore();
 });
 
 board.addEventListener('pointermove', event => {
   if (event.pointerId !== pointer) return;
   const events = event.getCoalescedEvents?.();
-  for (const sample of events?.length ? events : [event]) record(position(sample));
+  for (const sample of events?.length ? events : [event]) record(position(sample), sample.timeStamp);
   showScore();
 });
 
 board.addEventListener('pointerup', event => {
   if (event.pointerId !== pointer) return;
-  record(position(event));
+  record(position(event), event.timeStamp);
   pointer = null;
   const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
   showScore(complete);

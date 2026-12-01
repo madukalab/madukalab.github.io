@@ -425,18 +425,22 @@ body {
 }
 
 /* Reserva espai per a la solapa i el paper de cada fila oberta. */
-#calendar { row-gap:clamp(28px,4.5vw,68px); padding-top:clamp(28px,4.5vw,68px); }
+#calendar {
+  width:min(100%,790px);
+  justify-self:center;
+  row-gap:clamp(20px,2.1vw,32px);
+  padding-top:clamp(24px,2.5vw,38px);
+}
+@media (max-width:640px) {
+  #calendar { width:min(100%,370px); }
+}
 .door[data-opened] .envelope-lid { transform:rotateX(151deg); z-index:0; }
 .door[data-opened] .envelope-note {
   opacity:1; transform:translate(1%,-49%) rotate(1deg);
   cursor:pointer;
 }
 .envelope-note { color:#3e281b; padding-top:.35em; }
-.envelope-note span {
-  display:inline-block; padding:.12em .42em; border-radius:.35em;
-  color:#fff9e9; background:#533323;
-  font:700 clamp(11px,1.15vw,17px)/1.35 system-ui,sans-serif;
-}
+.door[data-opened] .envelope-note { color:#986b30; }
 .envelope-note:focus-visible { outline:3px solid #ffc96e; }
 </style>
 </head>
@@ -695,9 +699,7 @@ const doors = challenges.map((_, index) => {
   letter.type = "button";
   letter.disabled = true;
   letter.className = "envelope-note";
-  const label = document.createElement("span");
-  label.textContent = "Llegeix";
-  letter.append(label);
+  letter.textContent = "✦";
   letter.setAttribute("aria-label", "Llegeix la carta del dia " + day);
   letter.addEventListener("click", () => openDoor(day));
   door.append(trigger, letter);

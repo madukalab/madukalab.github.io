@@ -346,6 +346,47 @@ body {
 .door-panel:first-of-type::after {right:0;}
 .door-panel + .door-panel::after {left:0;}
 .door[data-solved="true"] .door-panel { border-color:#906125; }
+.door[data-shape="avet"] { --outline:polygon(50% 1%,68% 24%,60% 24%,80% 47%,71% 47%,94% 79%,59% 79%,59% 97%,41% 97%,41% 79%,6% 79%,29% 47%,20% 47%,40% 24%,32% 24%); }
+.door[data-shape="campana"] { --outline:polygon(44% 11%,45% 5%,50% 2%,55% 5%,56% 11%,67% 16%,75% 26%,79% 40%,80% 57%,84% 67%,94% 77%,94% 84%,6% 84%,6% 77%,16% 67%,20% 57%,21% 40%,25% 26%,33% 16%); }
+.door[data-shape="estrella"] { --outline:polygon(50% 1%,64% 31%,97% 36%,72% 59%,79% 94%,50% 77%,21% 94%,28% 59%,3% 36%,36% 31%); }
+.door[data-shape="bola"] { --outline:polygon(42% 3%,58% 3%,59% 13%,73% 19%,85% 31%,92% 46%,93% 62%,87% 77%,76% 88%,62% 95%,47% 97%,30% 93%,17% 83%,8% 68%,6% 51%,11% 34%,22% 21%,41% 13%); }
+.door[data-shape="mitjo"] { --outline:polygon(39% 4%,84% 4%,84% 24%,79% 24%,79% 69%,75% 80%,67% 88%,39% 97%,24% 96%,13% 88%,10% 78%,13% 69%,20% 63%,40% 59%,43% 24%,39% 24%); }
+.door[data-shape="regal"] { --outline:polygon(7% 29%,31% 29%,19% 23%,16% 14%,21% 7%,30% 6%,41% 10%,50% 23%,61% 9%,71% 6%,79% 9%,83% 16%,80% 23%,68% 29%,93% 29%,93% 44%,88% 44%,88% 96%,12% 96%,12% 44%,7% 44%); }
+.door[data-shape="casa"] { --outline:polygon(3% 44%,46% 5%,51% 3%,70% 20%,70% 9%,81% 9%,81% 30%,97% 44%,91% 50%,85% 46%,85% 94%,15% 94%,15% 46%,9% 51%); }
+.door[data-shape="manyopla"] { --outline:polygon(29% 94%,76% 94%,76% 81%,82% 72%,87% 57%,85% 28%,80% 16%,72% 9%,59% 7%,47% 11%,40% 20%,38% 38%,27% 28%,19% 29%,14% 36%,15% 44%,28% 69%,32% 79%,29% 81%); }
+#calendar .door { background:transparent; box-shadow:none; isolation:isolate; }
+#calendar .door::before {
+  clip-path:var(--outline);
+  background:radial-gradient(ellipse,#c38740,#51331d 61%,#24150e 86%);
+}
+#calendar .door-panel {
+  mask:none; border:0; border-radius:0; background:none; box-shadow:none;
+  overflow:hidden;
+}
+#calendar .door-panel::after { content:none; }
+.ornament-face {
+  position:absolute; inset:0 auto 0 0; width:200%; clip-path:var(--outline);
+  background:linear-gradient(125deg,#fff3,transparent 58%,#4127123b),var(--grain),var(--paper);
+  background-blend-mode:normal,soft-light,normal;
+}
+.door-panel + .door-panel .ornament-face { left:auto; right:0; }
+.ornament-face::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg,transparent 49%,#3e2d245e 49.8%,#fff5 50.4%,transparent 51%);
+}
+.ornament-face::before {
+  content:"✦"; position:absolute; left:50%; top:73%; transform:translateX(-50%);
+  color:var(--ink); opacity:.6; font:clamp(7px,1vw,12px)/1 Georgia,serif;
+}
+#calendar .ornament-face .door-number {
+  clip-path:none; width:100%; left:0; right:auto; top:54%; text-align:center;
+}
+#calendar .door[data-shape="mitjo"] .door-number { left:9%; top:59%; }
+#calendar .door[data-shape="regal"] .door-number { top:62%; }
+#calendar .door[data-open="true"] { filter:drop-shadow(0 2px 3px #30190c); }
+#calendar .door[aria-current="date"] { outline:none; filter:drop-shadow(0 0 4px #ffe2a0); animation:none; }
+#calendar .door[aria-current="date"]:focus-visible { outline:3px solid #ffbc65; }
+
 </style>
 </head>
 <body>
@@ -592,18 +633,23 @@ const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normal
 let activeDay = 0;
 let openingDoor;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const ornamentShapes = ["avet","bola","campana","estrella","mitjo","regal","casa","manyopla","regal","campana","avet","bola","manyopla","casa","estrella","mitjo","bola","estrella","mitjo","casa","campana","manyopla","avet","regal"];
 const doors = challenges.map((_, index) => {
   const day = index + 1;
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
+  door.dataset.shape = ornamentShapes[index];
   for (let side = 0; side < 2; side++) {
     const panel = document.createElement("span");
     panel.className = "door-panel";
     panel.setAttribute("aria-hidden", "true");
     const number = document.createElement("span");
     number.className = "door-number";
-    panel.append(number);
+    const face = document.createElement("span");
+    face.className = "ornament-face";
+    face.append(number);
+    panel.append(face);
     door.append(panel);
   }
   door.addEventListener("click", () => {

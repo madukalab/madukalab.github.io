@@ -4058,6 +4058,12 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
   rankingForm.querySelector('button[type="submit"]');
 
   let rankingBusy = false;
+  let rankingLoading = false;
+  let rankingReadController = null;
+  let rankingRefreshTimer = null;
+  let rankingHasSnapshot = false;
+  let rankingLastSynced = 0;
+  const rankingCacheKey = 'maduka:piramides:ranking-cache:v2';
   let rankingEntries = [];
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
@@ -4310,6 +4316,7 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
   }
 
   function showRanking(entries, dailyBest = null) {
+    rankingHasSnapshot = true;
     dailyBestResult = dailyBest && Number.isSafeInteger(Number(dailyBest.score)) && Number(dailyBest.score) > 0
       ? dailyBest : null;
     const sortedEntries = [...entries].sort((a, b) =>
@@ -4349,65 +4356,123 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
     renderRanking();
   }
 
-  async function requestRanking(options = {}) {
-    const controller = new AbortController();
-
-    const timeout = setTimeout(() => {
-      controller.abort();
-    }, 30000);
-
+  function cacheRankingResponse(data) {
+    rankingLastSynced = Date.now();
     try {
-      const response = await fetch(rankingUrl, {
-        ...options,
-        cache: 'no-store',
-        signal: controller.signal
-      });
+      localStorage.setItem(rankingCacheKey, JSON.stringify({
+        savedAt: rankingLastSynced,
+        data: { entries:data.entries, schools:data.schools || [], dailyBest:data.dailyBest || null }
+      }));
+    } catch { /* La classificació també funciona si l’emmagatzematge està bloquejat. */ }
+  }
 
-      if (!response.ok) {
-        throw new Error(
-        'No s’ha pogut connectar amb la classificació.'
-        );
+  function restoreRankingCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(rankingCacheKey) || 'null');
+      if (!cached || !Array.isArray(cached.data?.entries) || !Number.isFinite(cached.savedAt) ||
+          Date.now() - cached.savedAt > 86400000) return;
+      const day = value => new Date(value).toLocaleDateString('ca-ES', {timeZone:'Europe/Madrid'});
+      if (day(cached.savedAt) !== day(Date.now())) cached.data.dailyBest = null;
+      if (Array.isArray(cached.data.schools)) applySchoolDirectory(cached.data.schools);
+      showRanking(cached.data.entries, cached.data.dailyBest);
+      rankingStatus.textContent = 'Última classificació guardada. Actualitzant…';
+    } catch { /* Una memòria antiga o malmesa no impedeix carregar les dades del servidor. */ }
+  }
+
+  async function requestRanking(options = {}, policy = {}) {
+    const writing = String(options.method || 'GET').toUpperCase() !== 'GET';
+    if (writing) rankingReadController?.abort();
+    const attempts = policy.attempts || (writing ? 2 : 3);
+    let lastError;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (policy.signal?.aborted) throw new DOMException('Cancel·lat', 'AbortError');
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      policy.signal?.addEventListener('abort', cancel, {once:true});
+      const timeout = setTimeout(() => controller.abort(), writing ? 60000 : 45000);
+      try {
+        const response = await fetch(rankingUrl, {...options, cache:'no-store', signal:controller.signal});
+        if (!response.ok) {
+          const error = new Error('El servei no ha respost.');
+          error.permanent = response.status >= 400 && response.status < 500 && ![408,429].includes(response.status);
+          throw error;
+        }
+        const data = await response.json();
+        if (data.ok === false || !Array.isArray(data.entries) || (writing && data.ok !== true)) {
+          const error = new Error(data.error || 'Resposta incompleta del servidor.');
+          error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg/i.test(error.message);
+          throw error;
+        }
+        if (policy.signal?.aborted) throw new DOMException('Cancel·lat', 'AbortError');
+        if (Array.isArray(data.schools)) applySchoolDirectory(data.schools);
+        cacheRankingResponse(data);
+        return data;
+      } catch (error) {
+        lastError = error;
+        if (policy.signal?.aborted || error.permanent || attempt === attempts - 1) throw error;
+      } finally {
+        clearTimeout(timeout);
+        policy.signal?.removeEventListener('abort', cancel);
       }
-
-      const data = await response.json();
-
-      if (data.ok === false || !Array.isArray(data.entries)) {
-        throw new Error(data.error || 'Resposta incorrecta.');
-      }
-
-      if (Array.isArray(data.schools)) applySchoolDirectory(data.schools);
-      return data;
-    } finally {
-      clearTimeout(timeout);
+      policy.onRetry?.(attempt + 1);
+      await new Promise(resolve => setTimeout(resolve, 2500 * (attempt + 1) + Math.random() * 2000));
     }
+    throw lastError;
   }
 
   function setRankingBusy(busy) {
+    // Només un enviament bloqueja el registre; llegir el rànquing no atura el joc.
     rankingBusy = busy;
     rankingSubmit.disabled = busy;
-    rankingRefresh.disabled = busy;
+    rankingRefresh.disabled = busy || rankingLoading;
+  }
+
+  function scheduleRankingRefresh(delay = 120000 + Math.random() * 30000) {
+    clearTimeout(rankingRefreshTimer);
+    rankingRefreshTimer = setTimeout(() => {
+      const viewport = get('recent-ticker-viewport');
+      if (!document.hidden && !viewport?.classList.contains('is-dragging')) refreshRanking();
+      else scheduleRankingRefresh();
+    }, delay);
   }
 
   async function refreshRanking() {
-    if (rankingBusy) return;
-
-    setRankingBusy(true);
-    rankingStatus.textContent = 'Carregant la classificació…';
-
+    if (rankingBusy || rankingLoading) return;
+    clearTimeout(rankingRefreshTimer);
+    rankingLoading = true;
+    const controller = new AbortController();
+    rankingReadController = controller;
+    rankingRefresh.disabled = true;
+    rankingRefresh.setAttribute('aria-busy', 'true');
+    rankingStatus.textContent = rankingHasSnapshot
+      ? 'Actualitzant la classificació… Pots continuar jugant.'
+      : 'Carregant la classificació… Pots començar a jugar.';
+    let failed = false;
     try {
-      const data = await requestRanking();
-
+      const data = await requestRanking({}, {
+        signal:controller.signal,
+        onRetry:() => {
+          rankingStatus.textContent = rankingHasSnapshot
+            ? 'La connexió va lenta. Conservem la llista i ho tornem a intentar…'
+            : 'La connexió va lenta. Ho tornem a intentar automàticament…';
+        }
+      });
       showRanking(data.entries, data.dailyBest);
-
-      rankingStatus.textContent = data.entries.length
-      ? ''
-      : 'Encara no hi ha cap partida registrada.';
+      rankingStatus.textContent = data.entries.length ? '' : 'Encara no hi ha cap partida registrada.';
     } catch {
-      rankingStatus.textContent =
-      'No s’ha pogut carregar la classificació. Torna-ho a provar.';
-      if (!rankingEntries.length) get('recent-players-status').textContent = 'No s’han pogut carregar els últims registres.';
+      if (!controller.signal.aborted) {
+        failed = true;
+        rankingStatus.textContent = rankingHasSnapshot
+          ? 'Mostrem l’última classificació guardada. S’actualitzarà automàticament.'
+          : 'Esperant connexió amb la classificació. Ho tornarem a provar automàticament.';
+        if (!rankingHasSnapshot) get('recent-players-status').textContent = 'Esperant els últims resultats…';
+      }
     } finally {
-      setRankingBusy(false);
+      if (rankingReadController === controller) rankingReadController = null;
+      rankingLoading = false;
+      rankingRefresh.disabled = rankingBusy;
+      rankingRefresh.removeAttribute('aria-busy');
+      scheduleRankingRefresh(failed ? 20000 + Math.random() * 15000 : undefined);
     }
   }
 
@@ -4552,6 +4617,11 @@ let registeredPoints = null;
 let registrationSaving = false;
 let registrationFeedback = '';
 let registrationFeedbackTimer = null;
+let registrationMessage = 'Registrant…';
+let registrationRetryTimer = null;
+const registrationSessionId = Date.now().toString(36) + Math.random().toString(36).slice(2);
+const registrationQueueKey = 'maduka:piramides:pending-scores:v1';
+let registrationQueue = readRegistrationQueue();
 
 rankingSubmit.setAttribute('aria-live', 'polite');
 rankingSubmit.setAttribute('aria-atomic', 'true');
@@ -4572,13 +4642,19 @@ function updateRegistrationButton() {
 
   if (registrationSaving) {
     rankingSubmit.dataset.state = 'saving';
-    rankingSubmit.textContent = 'Registrant…';
+    rankingSubmit.textContent = registrationMessage;
     return;
   }
 
   if (registrationFeedback === 'success') {
     rankingSubmit.dataset.state = 'success';
     rankingSubmit.textContent = '✓ Puntuació registrada!';
+    return;
+  }
+
+  if (registrationFeedback === 'pending') {
+    rankingSubmit.dataset.state = 'pending';
+    rankingSubmit.textContent = 'Pendent · reintent automàtic';
     return;
   }
 
@@ -4632,65 +4708,110 @@ updateRegistrationButton();
 
 // REGISTRE: confirmació dins del mateix botó
 
-rankingForm.addEventListener('submit', async event => {
-  event.preventDefault();
+function readRegistrationQueue() {
+  try {
+    const items = JSON.parse(localStorage.getItem(registrationQueueKey) || '[]');
+    return Array.isArray(items) ? items.filter(item => item && typeof item.id === 'string' &&
+      item.payload && typeof item.payload.name === 'string' && typeof item.payload.school === 'string' &&
+      Number.isSafeInteger(item.payload.score) && item.payload.score > 0) : [];
+  } catch { return []; }
+}
 
-  if (
-    rankingBusy ||
-    !playerProfile ||
-    totalPoints <= 0 ||
-    registeredPoints === totalPoints
-  ) {
+function persistRegistrationQueue() {
+  try { localStorage.setItem(registrationQueueKey, JSON.stringify(registrationQueue)); }
+  catch { /* Es manté pendent a la memòria d’aquesta pàgina. */ }
+}
+
+function registrationIdentity(payload) {
+  const clean = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ca');
+  return JSON.stringify([clean(payload.name), clean(payload.school)]);
+}
+
+function queueRegistration(payload) {
+  const key = registrationIdentity(payload);
+  const existing = registrationQueue.find(item => registrationIdentity(item.payload) === key);
+  // El servidor desa el rècord: un pendent inferior no substitueix un pendent superior.
+  if (existing && existing.payload.score > payload.score) { existing.blocked = false; persistRegistrationQueue(); return existing; }
+  const item = {id:Date.now().toString(36) + Math.random().toString(36).slice(2),
+    sessionId:registrationSessionId, payload:{...payload}, failures:0};
+  registrationQueue = registrationQueue.filter(previous => registrationIdentity(previous.payload) !== key);
+  registrationQueue.push(item);
+  persistRegistrationQueue();
+  return item;
+}
+
+function scheduleRegistrationRetry(delay = 15000 + Math.random() * 10000) {
+  clearTimeout(registrationRetryTimer);
+  if (!registrationQueue.some(item => !item.blocked)) return;
+  registrationRetryTimer = setTimeout(flushRegistrationQueue, delay);
+}
+
+async function flushRegistrationQueue() {
+  if (rankingBusy) return;
+  const item = registrationQueue.find(entry => !entry.blocked);
+  if (!item) return;
+  if (navigator.onLine === false) {
+    registrationFeedback = 'pending';
+    updateRegistrationButton();
+    scheduleRegistrationRetry(30000);
     return;
   }
-
+  clearTimeout(registrationRetryTimer);
   clearTimeout(registrationFeedbackTimer);
-
-  const { name, school, grade, schoolTown } = playerProfile;
-  const score = totalPoints;
-
   registrationSaving = true;
+  registrationMessage = 'Registrant… Pots continuar jugant';
   registrationFeedback = '';
-
   rankingSubmit.removeAttribute('title');
   setRankingBusy(true);
-
   try {
     const data = await requestRanking({
-      method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
-      body: JSON.stringify({
-        name,
-        school,
-        grade,
-        schoolTown,
-        score
-      })
-    });
-
-    showRanking(data.entries, data.dailyBest);
-
-    registeredPoints = score;
-
-    registrationFeedback =
-      totalPoints === score ? 'success' : '';
-
-    registrationFeedbackTimer = setTimeout(() => {
-      registrationFeedback = '';
+      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(item.payload)
+    }, {onRetry:() => {
+      registrationMessage = 'Connexió lenta · reintentant…';
       updateRegistrationButton();
-    }, 2200);
-  } catch {
-    registrationFeedback = 'error';
-
-    rankingSubmit.title =
-      'No s’ha pogut confirmar el registre. ' +
-      'Prem el botó per tornar-ho a provar.';
+    }});
+    showRanking(data.entries, data.dailyBest);
+    registrationQueue = registrationQueue.filter(entry => entry.id !== item.id);
+    persistRegistrationQueue();
+    if (item.sessionId === registrationSessionId && playerProfile &&
+        registrationIdentity(item.payload) === registrationIdentity(playerProfile)) {
+      registeredPoints = item.payload.score;
+      registrationFeedback = totalPoints === item.payload.score ? 'success' : '';
+      registrationFeedbackTimer = setTimeout(() => { registrationFeedback = ''; updateRegistrationButton(); }, 3500);
+    }
+    rankingStatus.textContent = '';
+  } catch (error) {
+    item.failures = (item.failures || 0) + 1;
+    item.blocked = Boolean(error.permanent);
+    persistRegistrationQueue();
+    registrationFeedback = error.permanent ? 'error' : 'pending';
+    rankingSubmit.title = error.permanent ? error.message :
+      'La puntuació queda pendent en aquest navegador. La tornarem a enviar automàticament quan el servei respongui.';
   } finally {
     registrationSaving = false;
     setRankingBusy(false);
+    scheduleRegistrationRetry(Math.min(120000, 15000 * (item.failures || 1)) + Math.random() * 10000);
+    scheduleRankingRefresh();
   }
+}
+
+rankingForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (rankingBusy || !playerProfile || totalPoints <= 0 || registeredPoints === totalPoints) return;
+  const {name,school,grade,schoolTown} = playerProfile;
+  queueRegistration({name,school,grade,schoolTown,score:totalPoints});
+  flushRegistrationQueue();
+});
+
+window.addEventListener('online', () => {
+  if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
+  else refreshRanking();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
+  else if (Date.now() - rankingLastSynced > 120000) refreshRanking();
 });
 
   // Controls de la classificació.
@@ -5882,7 +6003,9 @@ rankingForm.addEventListener('submit', async event => {
         groups.get(key).schools.push(school);
       });
       mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
-      get('school-map-count').textContent = participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats';
+      get('school-map-count').textContent = rankingHasSnapshot
+        ? participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats'
+        : 'Esperant les puntuacions…';
       const svg = mapElement('svg', {viewBox:'0 0 600 560', 'aria-label':'Mapa de Catalunya per comarques i Aran, amb els municipis de les escoles participants'});
       const title = mapElement('title');
       title.textContent = 'Escoles participants a les piràmides numèriques';
@@ -6257,11 +6380,9 @@ rankingForm.addEventListener('submit', async event => {
   // ARRANCADA: prepara el joc i les classificacions sense activar el rellotge.
   displayBoard(get('example'), pyramid([4, 6, 5, 3]));
   newPuzzle();
-  refreshRanking();
-  setInterval(() => {
-    const viewport = get('recent-ticker-viewport');
-    if (!document.hidden && !rankingBusy && !viewport?.classList.contains('is-dragging')) refreshRanking();
-  }, 60000);
+  restoreRankingCache();
+  if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
+  else refreshRanking();
   get('entry-name').focus({ preventScroll: true });
 
 })();

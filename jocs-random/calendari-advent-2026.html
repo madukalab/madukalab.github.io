@@ -79,6 +79,39 @@ dialog[open] { animation: reveal-paper 220ms ease-out both; }
   .door, .door-flap { transition: none; }
   dialog[open] { animation: none; }
 }
+
+.door[data-solved="true"]::before { content: "★"; }
+.door[data-solved="true"] .door-flap {
+  background: linear-gradient(145deg,#ffe6a5,#d59740);
+  color: #38221a;
+  box-shadow: inset 0 0 0 3px #fff3, 0 0 12px #ffd26b99;
+}
+.door[data-opening]::before { animation: light-up 390ms ease-out both; }
+@keyframes light-up {
+  from { opacity: 0; transform: scale(.4); }
+  to { opacity: 1; transform: scale(1.25); text-shadow: 0 0 14px #ffe5a0; }
+}
+#choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem; }
+#choices button, #hint-toggle { background: #f3dfb9; color: #263944; }
+#choices button:hover, #hint-toggle:hover { background: #ffe4a0; }
+[hidden], #choices[hidden] { display: none !important; }
+#hint { margin: .2rem 0; color: #634522; }
+#feedback[data-success] { font-size: 1.35rem; }
+.spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  color: var(--spark-color);
+  animation: scatter 660ms ease-out both;
+}
+@keyframes scatter {
+  from { transform: scale(.25); opacity: 1; }
+  to { transform: translate(var(--x),var(--y)) scale(1.2) rotate(100deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door[data-opening]::before { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -95,9 +128,14 @@ dialog[open] { animation: reveal-paper 220ms ease-out both; }
 <h2 id="day-title"></h2>
 <p id="question"></p>
 <form>
+<div id="choices" hidden></div>
+<div id="written">
 <label for="answer">La teva resposta</label>
 <input id="answer" required autocomplete="off">
 <button>Comprova</button>
+</div>
+<button type="button" id="hint-toggle" aria-expanded="false" aria-controls="hint">Vull una pista</button>
+<p id="hint" hidden></p>
 </form>
 <p id="feedback" aria-live="polite"></p>
 <button type="button" id="close">Tanca</button>
@@ -129,6 +167,29 @@ const challenges = [
   ["Quin color surt quan barreges pintura blava i groga?", "verd"],
   ["Quants reptes hi ha en aquest calendari si n’hi ha un cada dia de l’1 al 24?", "24"]
 ];
+const hints = [
+  "Suma cinc puntes per cada estrella.", "Quan excaves, cada cop es fa més gran.",
+  "Multiplica l’últim nombre per dos.", "És un instrument que sovint té pedals.",
+  "Divideix els 60 minuts d’una hora en quatre parts.", "Comença per N i acaba amb U.",
+  "Cada parell són dos mitjons.", "És el quart planeta a partir del Sol.",
+  "Imagina una cel·la d’un rusc d’abelles.", "Compta dos dies endavant des de dimarts.",
+  "Es mou a poc a poc i té closca.", "Divideix 50 entre dos i després suma-hi 5.",
+  "Compta les lletres una a una: d-e-s-e-m-b-r-e.", "Suma 7 quatre vegades.",
+  "La hac és una consonant. Mira la lletra següent.", "Suma els dos nombres anteriors al buit.",
+  "La pots veure plena o en forma de mitja lluna.", "Imagina una pizza sencera tallada en quarts.",
+  "El pots trobar en forma de glaçons.", "Compta les dues bases i les quatre cares laterals.",
+  "Busca quin nombre multiplicat per vuit dona 24.", "És la persona que canta al seu fill.",
+  "És el color de moltes fulles.", "Compta tots els dies de l’1 al 24, inclosos."
+];
+const options = {
+  4: ["Acordió","Piano","Guitarra","Tambor"],
+  6: ["Une","Eun","Neu","Nue"],
+  8: ["Venus","Júpiter","Mercuri","Mart"],
+  10: ["Dijous","Dimecres","Divendres","Diumenge"],
+  15: ["A","E","I","O"],
+  17: ["Mart","La Lluna","El Sol","Venus"],
+  23: ["Blanc","Lila","Taronja","Verd"]
+};
 const storageKey = "maduka-advent-2026";
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
@@ -141,6 +202,14 @@ const question = document.querySelector("#question");
 const form = document.querySelector("form");
 const answer = document.querySelector("#answer");
 const feedback = document.querySelector("#feedback");
+const choices = document.querySelector("#choices");
+const written = document.querySelector("#written");
+const hint = document.querySelector("#hint");
+const hintToggle = document.querySelector("#hint-toggle");
+hintToggle.addEventListener("click", () => {
+  hint.hidden = !hint.hidden;
+  hintToggle.setAttribute("aria-expanded", String(!hint.hidden));
+});
 const dateFormat = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
 const dateKey = date => Number(dateFormat.formatToParts(date).filter(part => part.type !== "literal").map(part => part.value).join(""));
 const unlockDate = day => 20261200 + day;
@@ -177,13 +246,13 @@ function refresh() {
     const available = today >= unlockDate(day);
     door.dataset.open = available;
     door.dataset.solved = solved.has(day);
-    door.firstElementChild.textContent = solved.has(day) ? day + " ✓" : day;
+    door.firstElementChild.textContent = solved.has(day) ? day + " ★" : day;
     const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
     door.setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
     else door.removeAttribute("aria-current");
   });
-  progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 reptes resolts";
+  progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
 function openDoor(day) {
   activeDay = day;
@@ -191,18 +260,39 @@ function openDoor(day) {
   title.textContent = day + " de desembre";
   question.textContent = available ? challenges[day - 1][0] : "Aquesta finestreta s’obrirà el " + day + " de desembre.";
   form.reset();
+  delete feedback.dataset.success;
+  hint.hidden = true;
+  hint.textContent = hints[day - 1];
+  hintToggle.setAttribute("aria-expanded", "false");
+  const answers = options[day];
+  choices.hidden = !answers;
+  written.hidden = Boolean(answers);
+  answer.disabled = Boolean(answers);
+  choices.replaceChildren();
+  for (const value of answers || []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = value;
+    button.addEventListener("click", () => checkAnswer(value));
+    choices.append(button);
+  }
   form.hidden = !available || solved.has(day);
   form.style.display = form.hidden ? "none" : "";
   feedback.textContent = solved.has(day) ? "Ja has resolt aquest repte!" : "";
   dialog.showModal();
-  if (!form.hidden) answer.focus();
+  if (!form.hidden) (choices.firstElementChild || answer).focus();
 }
 form.addEventListener("submit", event => {
   event.preventDefault();
-  const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(answer.value));
+  checkAnswer(answer.value);
+});
+function checkAnswer(response) {
+  const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
   if (!valid) {
     feedback.textContent = "Prova-ho un altre cop!";
-    answer.select();
+    hint.hidden = false;
+    hintToggle.setAttribute("aria-expanded", "true");
+    if (!answer.disabled) answer.select();
     return;
   }
   solved.add(activeDay);
@@ -210,9 +300,26 @@ form.addEventListener("submit", event => {
   refresh();
   form.hidden = true;
   form.style.display = "none";
-  feedback.textContent = "Molt bé! Has resolt el repte.";
+  feedback.dataset.success = "";
+  feedback.textContent = solved.size === 24 ? "Has encès les 24 estrelles!" : "Molt bé! Has encès una estrella!";
+  if (!reducedMotion.matches) celebrate();
   document.querySelector("#close").focus();
-});
+}
+function celebrate() {
+  const colors = ["#b43e48", "#d18b20", "#297053", "#536bae"];
+  for (let index = 0; index < 16; index++) {
+    const angle = index * Math.PI / 8;
+    const spark = document.createElement("span");
+    spark.className = "spark";
+    spark.textContent = "✦";
+    spark.setAttribute("aria-hidden", "true");
+    spark.style.setProperty("--x", Math.cos(angle) * 112 + "px");
+    spark.style.setProperty("--y", Math.sin(angle) * 88 + "px");
+    spark.style.setProperty("--spark-color", colors[index % colors.length]);
+    dialog.append(spark);
+    setTimeout(() => spark.remove(), 700);
+  }
+}
 document.querySelector("#close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
   if (!openingDoor) return;

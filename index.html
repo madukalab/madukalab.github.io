@@ -10,19 +10,26 @@
   <link rel="icon" type="image/png" href="./favicon.png?v=2">
 
   <link rel="stylesheet" href="./portades.css?v=3">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100svh;
+    }
+
+    main {
+      display: grid;
+      flex: 1;
+      align-items: center;
+      padding-block: 32px;
+    }
+  </style>
 </head>
 
 <body>
-  <header>
-    <a class="logo" href="./index.html" aria-label="Torna a l’inici de MADUKA">
-      MADUKA
-    </a>
-  </header>
-
   <main>
-    <section class="recursos" id="recursos">
-      <h1>Explora els recursos</h1>
-
+    <section class="recursos" id="recursos" aria-label="Recursos de MADUKA">
       <div class="grid">
         <a class="card" href="matematiques/">
           <img src="./portada-matematiques-index.webp?v=4" alt="Matemàtiques" width="760" height="400" decoding="async">

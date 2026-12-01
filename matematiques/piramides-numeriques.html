@@ -5319,7 +5319,24 @@ rankingForm.addEventListener('submit', async event => {
       return clean;
     }
 
-    schoolDisplayName = canonicalSchool;
+    // La identitat interna conserva el municipi; la presentació el separa del nom.
+    function schoolPresentation(value) {
+      const canonical = canonicalSchool(value);
+      const parts = canonical.split(/\s+·\s+/);
+      const suffix = parts.length > 1 ? parts[parts.length - 1] : '';
+      const town = schoolTowns[canonical] || suffix;
+      const name = suffix && schoolTownKey(suffix) === schoolTownKey(town)
+        ? parts.slice(0, -1).join(' · ')
+        : canonical;
+      return { name, town };
+    }
+
+    function schoolOptionLabel(value) {
+      const { name, town } = schoolPresentation(value);
+      return town ? name + ' (' + town + ')' : name;
+    }
+
+    schoolDisplayName = schoolOptionLabel;
 
     // Suma una sola millor puntuació per àlies i escola.
     // Si un àlies apareix amb dues variants de l’escola,
@@ -5762,7 +5779,7 @@ rankingForm.addEventListener('submit', async event => {
         const row = document.createElement('div');
         row.className = 'school-map-school';
         const name = document.createElement('strong');
-        name.textContent = school.name;
+        name.textContent = schoolPresentation(school.name).name;
         const points = document.createElement('span');
         points.textContent = mapFormat(school.score) + ' punts';
         row.append(name, points);
@@ -5893,7 +5910,7 @@ rankingForm.addEventListener('submit', async event => {
         positionCell.append(position);
 
         const schoolCell = document.createElement('td');
-        schoolCell.textContent = school.name;
+        schoolCell.textContent = schoolPresentation(school.name).name;
         const key = schoolKey(school.name);
         if (previousSchoolPositions?.has(key)) {
           const change = previousSchoolPositions.get(key) - (index + 1);
@@ -5913,7 +5930,7 @@ rankingForm.addEventListener('submit', async event => {
         }
 
         const townCell = document.createElement('td');
-        townCell.textContent = schoolTowns[school.name] || '—';
+        townCell.textContent = schoolPresentation(school.name).town || '—';
 
         const pointsCell = document.createElement('td');
         const pointsBadge = document.createElement('span');
@@ -6016,10 +6033,7 @@ rankingForm.addEventListener('submit', async event => {
     .filter(name => !hiddenSchools.has(schoolKey(name)))
     .sort((a, b) => a.localeCompare(b, 'ca'))
     .forEach(name => {
-        const town = schoolTowns[name];
-        const label = town && !name.includes(' · ')
-          ? name + ' (' + town + ')'
-          : name;
+        const label = schoolOptionLabel(name);
 
         select.append(new Option(label, name));
       });
@@ -6083,8 +6097,7 @@ rankingForm.addEventListener('submit', async event => {
         .sort((a, b) => a.localeCompare(b, 'ca'));
       select.replaceChildren(placeholder);
       names.forEach(name => {
-        const town = schoolTowns[name];
-        const label = town && !name.includes(' · ') ? name + ' (' + town + ')' : name;
+        const label = schoolOptionLabel(name);
         select.append(new Option(label, name));
       });
       select.append(new Option('Una altra escola…', '__other__'));

@@ -4061,6 +4061,7 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
   let rankingEntries = [];
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
+  let schoolDisplayName = value => String(value || '');
 
   // Comparació amb l’última classificació carregada.
   let previousRankPositions = readPositionSnapshot('players');
@@ -4261,7 +4262,7 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
 
       player.textContent = name;
       gradeLabel.textContent = grade || '—';
-      schoolLabel.textContent = school;
+      schoolLabel.textContent = schoolDisplayName(school);
 
       pointsLabel.textContent =
       Number(score).toLocaleString('ca-ES') + ' punts';
@@ -4985,7 +4986,9 @@ rankingForm.addEventListener('submit', async event => {
       "Parc de l’Aigua",
       "Parc de l Aigua",
       "Escola Parc de l'Aigua (Lleida)",
-      "Parc de l'Aigua Lleida"
+      "Parc de l'Aigua Lleida",
+      "Parc del aigua",
+      "Escola parc del aigua"
     ]
   ],
   [
@@ -4994,7 +4997,9 @@ rankingForm.addEventListener('submit', async event => {
       "Sant Ramon",
       "Sant Ramon Pla de Santa Maria",
       "Escola Sant Ramon (Pla de Santa Maria)",
-      "Escola Sant Ramon (El Pla de Santa Maria)"
+      "Escola Sant Ramon (El Pla de Santa Maria)",
+      "Escola Sant Ramon · El Pla de Santa Maria",
+      "Escola Sant Ramon · Pla de Santa Maria"
     ]
   ],
   [
@@ -5004,7 +5009,8 @@ rankingForm.addEventListener('submit', async event => {
       "escola ginesta · escolagiesta",
       "Ginesta Vilanova",
       "Escola Ginesta (Vilanova i la Geltrú)",
-      "Ginesta Vilanova i la Geltru"
+      "Ginesta Vilanova i la Geltru",
+      "Escola ginesta · vilanova"
     ]
   ],
   [
@@ -5012,7 +5018,8 @@ rankingForm.addEventListener('submit', async event => {
     [
       "Enxaneta",
       "Enxaneta Valls",
-      "Escola Enxaneta (Valls)"
+      "Escola Enxaneta (Valls)",
+      "Escola Enxaneta · enxaneta"
     ]
   ],
   [
@@ -5142,7 +5149,8 @@ rankingForm.addEventListener('submit', async event => {
       "Jaume",
       "jaumes balmes",
       "Escola Joume Balmes",
-      "escola jaume balmes cervera 2026"
+      "escola jaume balmes cervera 2026",
+      "Jaume Balmess"
     ]
   ],
   [
@@ -5241,10 +5249,24 @@ rankingForm.addEventListener('submit', async event => {
       "IE Castell d'Odena",
       "IE Castell d Odena"
     ]
+  ],
+  [
+    "Escola Miquel Utrillo · Sitges",
+    [
+      "Escola miquel ultrillo · sitges",
+      "Miquel Utrillo Sitges",
+      "Miquel Ultrillo Sitges"
+    ]
+  ],
+  [
+    "Escola Països Catalans · Lleida",
+    [
+      "Escola Paisos catalans · Lleida",
+      "Escola Països Catalans · Lleida, Balafia",
+      "Escola Països Catalans · Lleida, Balàfia"
+    ]
   ]
 ];
-
-    const curatedSchoolNames = new Set(schoolGroups.map(([name]) => name));
 
     function schoolKey(value) {
       return String(value || '')
@@ -5264,18 +5286,40 @@ rankingForm.addEventListener('submit', async event => {
       });
     });
 
-    function canonicalSchool(value) {
-      const clean = String(value || '')
-      .normalize('NFKC')
-      .trim()
-      .replace(/\s+/g, ' ');
-
-      if (!clean) {
-        return 'Escola no indicada';
-      }
-
-      return aliases.get(schoolKey(clean)) || clean;
+    function schoolTownKey(value) {
+      return String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('ca').trim()
+        .replace(/^(el |la |els |les |l['’])/, '').replace(/[^a-z0-9]/g, '');
     }
+
+    function canonicalSchool(value, suppliedTown = '') {
+      const clean = String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+      if (!clean) return 'Escola no indicada';
+
+      // Les equivalències revisades tenen prioritat.
+      const exact = aliases.get(schoolKey(clean));
+      if (exact) return exact;
+
+      // Afegeix la localitat al nom només per comparar variants del mateix centre.
+      // Un nom igual en dos municipis diferents continua sent dues escoles.
+      const parts = clean.split(/\s*·\s*/);
+      const parenthesis = clean.match(/^(.*?)\s*\(([^()]+)\)$/);
+      const base = parts.length > 1 ? parts.slice(0,-1).join(' · ') : parenthesis ? parenthesis[1] : clean;
+      const town = suppliedTown || (parts.length > 1 ? parts[parts.length-1] : parenthesis ? parenthesis[2] : '');
+      if (town) {
+        const baseKey = schoolKey(base), townKey = schoolTownKey(town);
+        const candidates = schoolGroups.filter(([name, variants]) => {
+          if (schoolTownKey(schoolTowns[name]) !== townKey) return false;
+          return [name, ...variants].some(label =>
+            schoolKey(label.split(/\s*·\s*/)[0].replace(/\s*\([^()]*\)$/, '')) === baseKey
+          );
+        });
+        if (candidates.length === 1) return candidates[0][0];
+      }
+      return clean;
+    }
+
+    schoolDisplayName = canonicalSchool;
 
     // Suma una sola millor puntuació per àlies i escola.
     // Si un àlies apareix amb dues variants de l’escola,
@@ -5310,15 +5354,7 @@ rankingForm.addEventListener('submit', async event => {
 
       const schools = new Map();
 
-      // Totes les escoles anotades, encara que encara no tinguin puntuacions.
-      schoolGroups.forEach(([label]) => {
-        const name = canonicalSchool(label);
-        const key = schoolKey(name);
-        if (!hiddenSchools.has(key) && !schools.has(key)) {
-          schools.set(key, { name, players: new Map() });
-        }
-      });
-
+      // El directori alimenta el selector; només les puntuacions creen files al rànquing.
       for (const entry of entries) {
         const score = Number(entry.score);
 
@@ -5370,6 +5406,7 @@ rankingForm.addEventListener('submit', async event => {
         0
         )
       }))
+      .filter(school => school.score > 0)
       .sort((a, b) =>
       b.score - a.score ||
       a.name.localeCompare(b.name, 'ca')
@@ -5471,6 +5508,8 @@ rankingForm.addEventListener('submit', async event => {
       "Escola Parc de l'Aigua": "Lleida",
       "Escola Sant Ramon": "Pla de Santa Maria",
       "Escola Ginesta": "Vilanova i la Geltrú",
+      "Escola Miquel Utrillo · Sitges": "Sitges",
+      "Escola Països Catalans · Lleida": "Lleida",
       'Escola Enxaneta': 'Valls',
       'Escola Sant Gil': 'Torà',
       'Escola La Rabassa': 'Les Borges Blanques',
@@ -6029,16 +6068,17 @@ rankingForm.addEventListener('submit', async event => {
       valid.forEach(item => {
         if (hiddenSchools.has(schoolKey(item.name))) return;
         const key = schoolKey(item.name);
-        const name = aliases.get(key) || item.name;
+        const name = canonicalSchool(item.name, item.town);
+        if (hiddenSchools.has(schoolKey(name))) return;
         aliases.set(key, name);
         // Una localitat escrita pels alumnes no substitueix la que ja has anotat.
-        if ((!curatedSchoolNames.has(name) || !schoolTowns[name]) && typeof item.town === 'string' && item.town.trim()) {
+        if (!schoolTowns[name] && typeof item.town === 'string' && item.town.trim()) {
           schoolTowns[name] = item.town.trim();
         }
         if (!schoolGroups.some(([known]) => known === name)) schoolGroups.push([name, []]);
       });
       const selected = select.value;
-      const names = schoolGroups.map(([name]) => name)
+      const names = [...new Set(schoolGroups.map(([name]) => canonicalSchool(name)))]
         .filter(name => !hiddenSchools.has(schoolKey(name)))
         .sort((a, b) => a.localeCompare(b, 'ca'));
       select.replaceChildren(placeholder);

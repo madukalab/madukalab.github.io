@@ -267,12 +267,43 @@ function record(point, time) {
   previous = point;
 }
 
-function showScore(complete = false) {
+const precisionOutput = get('precision');
+let displayedPrecision = null;
+let precisionFrame = null;
+
+function stopPrecisionTransition() {
+  if (precisionFrame !== null) cancelAnimationFrame(precisionFrame);
+  precisionFrame = null;
+}
+
+function renderPrecision(value) {
+  displayedPrecision = value;
+  precisionOutput.textContent = (value / 10).toFixed(1).replace('.', ',') + '%';
+}
+
+function updatePrecision(target, final) {
+  stopPrecisionTransition();
+  if (final || displayedPrecision === null || displayedPrecision === target) {
+    renderPrecision(target);
+    return;
+  }
+  const from = displayedPrecision;
+  renderPrecision(from);
+  const started = performance.now();
+  function frame(now) {
+    const fraction = Math.max(0, Math.min(1, (now - started) / 120));
+    renderPrecision(from + (target - from) * fraction);
+    precisionFrame = fraction < 1 ? requestAnimationFrame(frame) : null;
+  }
+  precisionFrame = requestAnimationFrame(frame);
+}
+
+function showScore(complete = false, final = false) {
   const coverage = covered / coverageBins.length;
   const accuracy = travelled ? 1 - accumulatedError / travelled : 0;
   get('score').hidden = travelled === 0;
   const precision = Math.round(1000 * accuracy);
-  get('precision').textContent = travelled ? (precision / 10).toFixed(1).replace('.', ',') + '%' : '';
+  if (travelled) updatePrecision(precision, final);
   get('progress').textContent = (complete ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
   return precision;
 }
@@ -288,7 +319,7 @@ function reset() {
   accumulatedError = 0;
   get('score').hidden = true;
   get('record-badge').hidden = true;
-  get('precision').textContent = '';
+  stopPrecisionTransition();
   get('progress').textContent = '0%';
   get('status').textContent = '';
   get('reset').disabled = true;
@@ -334,7 +365,7 @@ function finishStroke(sample, time) {
   trackStroke(sample, time);
   pointer = null;
   const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
-  const precision = showScore(complete);
+  const precision = showScore(complete, true);
   if (!travelled) {
     get('status').textContent = 'Mantén premut i arrossega des del punt coral.';
     return;

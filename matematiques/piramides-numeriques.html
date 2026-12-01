@@ -7,6 +7,8 @@
 
   <title>Piràmides numèriques · MADUKA</title>
 
+  <link rel="stylesheet" href="./assets/fonts/syne.css?v=1">
+
   <style>
 :root {
   color-scheme: light;
@@ -2615,6 +2617,45 @@ body.marquez-theme .pyramid-title-accent { color: #ffce77; background: linear-gr
   .pyramid-heading-art { width: 52px; }
   #game-screen .pyramid-title { font-size: 26px; }
 }
+
+/* Tipografia del títol: Syne, geomètrica i editorial. */
+.pyramid-heading { gap:clamp(16px,2.4vw,28px); margin:22px 0 20px; }
+.pyramid-heading-art {
+  width:clamp(58px,7vw,80px);
+  transform:none;
+  filter:none;
+}
+.pyramid-heading-art .title-tile rect { fill:none; stroke:var(--title-edge); stroke-width:1.2; }
+.pyramid-heading-art .title-tile-top rect { fill:var(--title-top); stroke:#c6a346; }
+.pyramid-heading-art .title-tile text { font-family:"Syne",sans-serif; font-size:17px; font-weight:700; }
+.pyramid-heading-kicker { font-family:"Syne",sans-serif; font-size:10px; font-weight:600; letter-spacing:.22em; margin-bottom:10px; }
+#game-screen .pyramid-title {
+  font-family:"Syne","Arial Black",sans-serif;
+  font-size:clamp(32px,4.7vw,60px);
+  line-height:1.08;
+  letter-spacing:-.055em;
+  font-weight:800;
+  font-style:normal;
+}
+#game-screen .pyramid-title-accent {
+  font-weight:500;
+  color:#527343;
+  background:none;
+  padding-bottom:.035em;
+  border-bottom:1px solid #aebf99;
+}
+body.marquez-theme #game-screen .pyramid-title { font-style:italic; }
+body.marquez-theme #game-screen .pyramid-title-accent { color:#ffce77; background:none; border-color:#874853; }
+@media(max-width:500px) {
+  .pyramid-heading { gap:14px; }
+  .pyramid-heading-art { width:52px; }
+  .pyramid-heading-kicker { font-size:9px; letter-spacing:.14em; }
+  #game-screen .pyramid-title { font-size:clamp(27px,7.6vw,38px); letter-spacing:-.045em; }
+}
+@media(max-width:350px) {
+  .pyramid-heading-art { width:44px; }
+  #game-screen .pyramid-title { font-size:25px; }
+}
 </style>
 </head>
 
@@ -2689,12 +2730,12 @@ body.marquez-theme .pyramid-title-accent { color: #ffce77; background: linear-gr
 
     <div class="pyramid-heading">
       <svg class="pyramid-heading-art" viewBox="0 0 132 116" aria-hidden="true" focusable="false">
-        <g class="title-tile title-tile-top"><rect x="47" y="4" width="38" height="33" rx="10"/><path d="M56 10h20" /><text x="66" y="27">19</text></g>
-        <g class="title-tile"><rect x="27" y="40" width="38" height="33" rx="10"/><path d="M36 46h20"/><text x="46" y="63">10</text></g>
-        <g class="title-tile"><rect x="68" y="40" width="38" height="33" rx="10"/><path d="M77 46h20"/><text x="87" y="63">9</text></g>
-        <g class="title-tile"><rect x="7" y="76" width="38" height="33" rx="10"/><path d="M16 82h20"/><text x="26" y="99">4</text></g>
-        <g class="title-tile"><rect x="48" y="76" width="38" height="33" rx="10"/><path d="M57 82h20"/><text x="67" y="99">6</text></g>
-        <g class="title-tile"><rect x="89" y="76" width="38" height="33" rx="10"/><path d="M98 82h20"/><text x="108" y="99">3</text></g>
+        <g class="title-tile title-tile-top"><rect x="47" y="4" width="38" height="33" rx="3"/><path d="M56 10h20" /><text x="66" y="27">19</text></g>
+        <g class="title-tile"><rect x="27" y="40" width="38" height="33" rx="3"/><text x="46" y="63">10</text></g>
+        <g class="title-tile"><rect x="68" y="40" width="38" height="33" rx="3"/><text x="87" y="63">9</text></g>
+        <g class="title-tile"><rect x="7" y="76" width="38" height="33" rx="3"/><text x="26" y="99">4</text></g>
+        <g class="title-tile"><rect x="48" y="76" width="38" height="33" rx="3"/><text x="67" y="99">6</text></g>
+        <g class="title-tile"><rect x="89" y="76" width="38" height="33" rx="3"/><text x="108" y="99">3</text></g>
       </svg>
       <div class="pyramid-heading-copy">
         <p class="pyramid-heading-kicker">El repte de les sumes</p>

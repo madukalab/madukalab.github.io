@@ -67,14 +67,14 @@ button { cursor:pointer; }
   box-shadow:0 3px 6px #0005,inset 0 2px 6px #0008;
 }
 .door::before { content:"✦"; position:absolute; inset:0; display:grid; place-items:center; }
-.door-flap {
+.door-panel {
   --paper:#f0d7a7;
   --ink:#573327;
   position:absolute;
-  inset:0;
+  inset:0 auto 0 0;
+  width:50%;
   display:grid;
   place-items:center;
-  padding-top:9%;
   border-radius:inherit;
   border:1px solid #fff4d866;
   color:var(--ink);
@@ -84,43 +84,49 @@ button { cursor:pointer; }
     linear-gradient(150deg,#fff1 5%,#0001 90%),var(--paper);
   transform-origin:left center;
   backface-visibility:hidden;
-  transition:transform 390ms ease-in-out,filter 180ms ease;
+  transition:transform 520ms ease-in-out,filter 180ms ease;
 }
-.door-flap::before {
-  content:"✦";
+.door-panel + .door-panel { left:auto; right:0; transform-origin:right center; }
+.door-panel:first-of-type { border-radius:6px 0 0 6px; }
+.door-panel + .door-panel { border-radius:0 6px 6px 0; }
+.door-number { position:absolute; top:54%; transform:translateY(-50%); width:200%; text-align:center; clip-path:inset(0 50% 0 0); left:0; }
+.door-panel + .door-panel .door-number { left:auto; right:0; clip-path:inset(0 0 0 50%); }
+.door-panel::before {
+  content:"";
   position:absolute;
-  top:12%;
-  left:50%;
-  transform:translateX(-50%);
-  display:grid;
-  place-items:center;
+  top:15%;
+  right:0;
   width:22%;
-  aspect-ratio:1;
-  border-radius:50%;
+  aspect-ratio:1 / 2;
+  border-radius:100% 0 0 100% / 50% 0 0 50%;
   background:#7c2d3f;
-  box-shadow:0 1px 3px #0005,inset 0 0 0 1px #ffffff38;
-  color:#ffe1a0;
-  font:700 clamp(.42rem,.8vw,.9rem)/1 system-ui,sans-serif;
+  box-shadow:0 1px 3px #0005;
 }
-.door:nth-child(4n+2) .door-flap { --paper:#9f4655; --ink:#fff0d4; }
-.door:nth-child(4n+3) .door-flap { --paper:#79a495; --ink:#15372e; }
-.door:nth-child(4n) .door-flap { --paper:#d4a266; --ink:#442a21; }
-.door[data-open="false"] .door-flap { filter:saturate(.67) brightness(.91); }
-.door[data-solved="true"] .door-flap {
+.door-panel + .door-panel::before {
+  right:auto;
+  left:0;
+  border-radius:0 100% 100% 0 / 0 50% 50% 0;
+}
+.door:nth-child(4n+2) .door-panel { --paper:#9f4655; --ink:#fff0d4; }
+.door:nth-child(4n+3) .door-panel { --paper:#79a495; --ink:#15372e; }
+.door:nth-child(4n) .door-panel { --paper:#d4a266; --ink:#442a21; }
+.door[data-open="false"] .door-panel { filter:saturate(.67) brightness(.91); }
+.door[data-solved="true"] .door-panel {
   --paper:#ffda8b;
   --ink:#633917;
   box-shadow:0 0 12px #ffd26b65;
 }
 .door[aria-current="date"] { outline:2px solid #ffe3a2; outline-offset:3px; }
 .door[data-opening] { z-index:2; }
-.door[data-opening] .door-flap { transform:rotateY(-115deg); }
-.door[data-opening]::before { animation:glow 390ms ease-out both; }
+.door[data-opening] .door-panel:first-of-type { transform:rotateY(-108deg); }
+.door[data-opening] .door-panel + .door-panel { transform:rotateY(108deg); }
+.door[data-opening]::before { animation:glow 520ms ease-out both; }
 @keyframes glow {
   from { opacity:.15; transform:scale(.5); }
   to { opacity:1; transform:scale(1.2); text-shadow:0 0 16px #ffd781; }
 }
 @media (hover:hover) {
-  .door[data-open="true"]:hover .door-flap { filter:brightness(1.13); }
+  .door[data-open="true"]:hover .door-panel { filter:brightness(1.13); }
 }
 :is(button,a,input):focus-visible { outline:3px solid #ffbc65; outline-offset:3px; }
 dialog {
@@ -166,7 +172,7 @@ dialog button { background:#225448; color:white; font-weight:700; }
   .calendar-heading h1 { font-size:clamp(2.5rem,10vw,3.8rem); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .door-flap { transition:none; }
+  .door-panel { transition:none; }
   dialog[open],.door[data-opening]::before { animation:none; }
 }
 
@@ -434,10 +440,15 @@ const doors = challenges.map((_, index) => {
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
-  const flap = document.createElement("span");
-  flap.className = "door-flap";
-  flap.setAttribute("aria-hidden", "true");
-  door.append(flap);
+  for (let side = 0; side < 2; side++) {
+    const panel = document.createElement("span");
+    panel.className = "door-panel";
+    panel.setAttribute("aria-hidden", "true");
+    const number = document.createElement("span");
+    number.className = "door-number";
+    panel.append(number);
+    door.append(panel);
+  }
   door.addEventListener("click", () => {
     if (openingDoor || dialog.open) return;
     if (dateKey(new Date()) < unlockDate(day) || reducedMotion.matches) {
@@ -446,7 +457,7 @@ const doors = challenges.map((_, index) => {
     }
     openingDoor = door;
     door.dataset.opening = "";
-    setTimeout(() => openDoor(day), 390);
+    setTimeout(() => openDoor(day), 520);
   });
   calendar.append(door);
   return door;
@@ -458,7 +469,9 @@ function refresh() {
     const available = today >= unlockDate(day);
     door.dataset.open = available;
     door.dataset.solved = solved.has(day);
-    door.firstElementChild.textContent = solved.has(day) ? day + " ★" : day;
+    for (const number of door.querySelectorAll(".door-number")) {
+      number.textContent = solved.has(day) ? day + " ★" : day;
+    }
     const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
     door.setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");

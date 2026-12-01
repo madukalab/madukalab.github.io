@@ -335,6 +335,7 @@ body {
 <button type="submit">Dona 10.000 punts</button>
 </form>
 <p id="feedback" aria-live="polite"></p>
+<button type="button" id="replay" hidden>Reviu la màgia ✦</button>
 <button type="button" id="close">Tanca</button>
 </dialog>
 <script>
@@ -604,6 +605,7 @@ function refresh() {
 }
 function openDoor(day) {
   activeDay = day;
+  replay.hidden = !solved.has(day) || dateKey(new Date()) < unlockDate(day);
   const available = dateKey(new Date()) >= unlockDate(day);
   giftForm.hidden = true;
   if (day === 24 && available) {
@@ -775,6 +777,7 @@ function checkAnswer(response) {
   completeChallenge();
 }
 function completeChallenge() {
+  replay.hidden = false;
   if (!solved.has(activeDay)) rewardDay = activeDay;
   solved.add(activeDay);
   try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
@@ -801,6 +804,18 @@ function celebrate() {
     setTimeout(() => spark.remove(), 700);
   }
 }
+const replay = document.querySelector("#replay");
+replay.addEventListener("click", () => {
+  if (!solved.has(activeDay)) return;
+  rewardDay = activeDay;
+  if (!reducedMotion.matches) celebrate();
+  replay.disabled = true;
+  const timer = setTimeout(() => dialog.close(), reducedMotion.matches ? 0 : 680);
+  dialog.addEventListener("close", () => {
+    clearTimeout(timer);
+    replay.disabled = false;
+  }, { once:true });
+});
 document.querySelector("#close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
   if (openingDoor) {

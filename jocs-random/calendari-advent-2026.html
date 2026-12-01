@@ -6,220 +6,182 @@
 <title>Calendari d’Advent 2026 · MADUKA</title>
 <link rel="icon" href="../favicon.png">
 <style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--cream:#fff2d6;--gold:#ffd278;--red:#c8424a;--green:#236c58}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#254b68,#102b43 48%,#081b2d);color:var(--cream);font:1rem/1.5 system-ui,sans-serif}
-header{width:min(580px,94%);margin:auto} main{width:min(620px,96%);margin:auto}
-header{padding:1.2rem 0} header a{color:inherit;text-decoration:none;font-weight:850;letter-spacing:.03em}
-main{text-align:center;padding:0 0 2.5rem}
-h1{position:absolute;z-index:2;inset:4% 5% auto;margin:0;color:#fff0c7;font:800 clamp(1.6rem,6vw,2.7rem)/1.05 Georgia,serif;text-shadow:0 2px 6px #10241c}
-.intro{position:absolute;z-index:2;inset:12% 8% auto;margin:0;color:#fff2d6;font-size:clamp(.72rem,2.2vw,.95rem);text-shadow:0 1px 5px #10241c}
-#progress{position:absolute;z-index:2;inset:16.5% 8% auto;color:#ffe08c;font-size:.82rem;margin:0;text-shadow:0 1px 5px #10241c}
-.calendar-frame{position:relative;width:min(560px,100%);aspect-ratio:2/3;margin:auto;background:#123d2e url('./advent-lleuger.webp') center/100% 100% no-repeat;border:0;border-radius:22px;box-shadow:0 18px 50px #0007;overflow:hidden}
-
-#calendar{position:absolute;inset:22% 12% 31%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:clamp(6px,1.8vw,12px);}
-button,input{font:inherit}button{cursor:pointer}
-.door{position:relative;min-width:0;min-height:0;border:2px solid #f1d59a;border-radius:9px;background:linear-gradient(145deg,#d45a50,#a72e3d 72%);color:#fff3d4;font:800 clamp(1.1rem,4.4vw,2rem)/1 Georgia,serif;box-shadow:0 4px 0 #512923,0 6px 12px #061b2544;transition:transform .16s,filter .16s}
-.door:after{content:"✦";position:absolute;right:9px;top:5px;font: .8rem system-ui;color:#ffd98e}
-.door:hover{transform:translateY(-3px);filter:brightness(1.12)}
-.door[data-open="false"]{background:linear-gradient(145deg,#627b83,#334f61);border-color:#aab8a7;color:#e5e9d8}
-.door[data-solved="true"]{background:linear-gradient(145deg,#69a979,#28624d);border-color:#d6d38b}
-.door[aria-current="date"]{outline:3px solid #ffe486;outline-offset:3px}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffbf3b;outline-offset:3px}
-dialog{width:min(460px,92vw);border:3px solid #d5aa62;border-radius:20px;padding:1.5rem;background:#fff2d6;color:#152f3d;box-shadow:0 20px 70px #0008}
-dialog::backdrop{background:#040e20bb}
-dialog h2{margin:0 0 .65rem;color:#a52e3e;font-family:Georgia,serif;font-size:1.8rem}
-form{display:grid;gap:.6rem}input,dialog button{padding:.6rem .8rem;border-radius:9px;border:1px solid #73818a}
-dialog button{background:#1b5649;color:white;font-weight:700}
-#feedback{min-height:1.5em;margin:.75rem 0;color:#176044;font-weight:700}
-#close{background:transparent;color:#263944}
-@media(max-width:600px){header{padding:1rem 0}.calendar-frame{border-radius:16px}#calendar{inset-inline:11%;gap:6px}.door{border-radius:7px;min-height:0}}@media(max-width:360px){#calendar{gap:5px}.door{border-width:1px}}
-
-.door, .door[data-open], .door[data-solved] {
-  border: 0;
-  background: #291a18;
-  box-shadow: inset 0 2px 6px #000b;
-  perspective: 320px;
-  padding: 0;
+* { box-sizing:border-box; }
+:root { color-scheme:dark; }
+body {
+  margin:0;
+  min-height:100svh;
+  color:#f8ecd5;
+  font:1rem/1.5 system-ui,sans-serif;
+  background:radial-gradient(ellipse at 82% 10%,#25534a,transparent 58%),linear-gradient(130deg,#142c2b,#0d201e);
 }
-.door::after { content: none; }
-.door::before {
-  content: "✦";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #ffe4a0;
-}
-.door-flap {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: inherit;
-  border: 2px dashed #f8d69c;
-  background: linear-gradient(145deg,#b9493c,#812637);
-  box-shadow: inset 0 0 0 3px #0002, 0 3px 4px #0007;
-  transform-origin: left center;
-  backface-visibility: hidden;
-  transition: transform 390ms ease-in-out;
-}
-.door:nth-child(3n+2) .door-flap { background: linear-gradient(145deg,#387861,#214e41); }
-.door:nth-child(3n) .door-flap { background: linear-gradient(145deg,#ffd997,#c68e4d); color:#38221a; }
-.door[data-open="false"] .door-flap { filter: saturate(.72); }
-.door[data-opening] { z-index: 3; }
-.door[data-opening] .door-flap { transform: rotateY(-117deg); }
-dialog { border: 3px dashed #ba8c55; background: #fff1d2; }
-dialog[open] { animation: reveal-paper 220ms ease-out both; }
-@keyframes reveal-paper {
-  from { opacity: 0; transform: translateY(9px) scale(.96); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .door, .door-flap { transition: none; }
-  dialog[open] { animation: none; }
-}
-
-.door[data-solved="true"]::before { content: "★"; }
-.door[data-solved="true"] .door-flap {
-  background: linear-gradient(145deg,#ffe6a5,#d59740);
-  color: #38221a;
-  box-shadow: inset 0 0 0 3px #fff3, 0 0 12px #ffd26b99;
-}
-.door[data-opening]::before { animation: light-up 390ms ease-out both; }
-@keyframes light-up {
-  from { opacity: 0; transform: scale(.4); }
-  to { opacity: 1; transform: scale(1.25); text-shadow: 0 0 14px #ffe5a0; }
-}
-#choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem; }
-#choices button, #hint-toggle { background: #f3dfb9; color: #263944; }
-#choices button:hover, #hint-toggle:hover { background: #ffe4a0; }
-[hidden], #choices[hidden] { display: none !important; }
-#hint { margin: .2rem 0; color: #634522; }
-#feedback[data-success] { font-size: 1.35rem; }
-.spark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  pointer-events: none;
-  color: var(--spark-color);
-  animation: scatter 660ms ease-out both;
-}
-@keyframes scatter {
-  from { transform: scale(.25); opacity: 1; }
-  to { transform: translate(var(--x),var(--y)) scale(1.2) rotate(100deg); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .door[data-opening]::before { animation: none; }
-}
-
-body { background:#081e22; }
-header { width:auto; padding:.75rem clamp(1rem,3vw,2.5rem); }
-main { width:auto; margin:0 clamp(8px,1.3vw,22px); padding:0 0 12px; }
+header, main { width:min(94%,1560px); margin:auto; }
+header { padding:1.15rem 0; }
+header a { color:inherit; font-weight:900; letter-spacing:.08em; text-decoration:none; }
 .calendar-frame {
-  width:100%;
-  aspect-ratio:auto;
-  min-height:calc(100svh - 62px);
-  display:flex;
-  flex-direction:column;
+  display:grid;
+  grid-template-columns:minmax(210px,.95fr) minmax(0,3fr);
   align-items:center;
-  justify-content:center;
-  padding:clamp(34px,7vh,80px) 2% clamp(40px,8vh,90px);
-  background:linear-gradient(180deg,#071d2580,transparent 55%),#124048 url('./advent-panoramic.webp') center 62%/cover no-repeat;
-  border:1px solid #e6bc7955;
+  gap:clamp(20px,4vw,70px);
+  min-height:calc(100svh - 70px);
+  padding:1rem 0 2.5rem;
 }
-h1,.intro,#progress { position:static; }
-h1 { font-size:clamp(2rem,5vw,4.8rem); text-wrap:balance; }
-.intro { margin:.65rem 0 .45rem; }
-#progress { margin:0 0 1.15rem; }
-#calendar {
-  position:relative;
-  inset:auto;
-  width:min(73%,1040px);
-  grid-template-columns:repeat(8,minmax(0,1fr));
-  grid-template-rows:none;
-  grid-auto-rows:clamp(64px,12vh,105px);
-  gap:clamp(8px,1vw,16px);
+.calendar-heading h1 {
+  margin:0;
+  font:500 clamp(3rem,5.1vw,6.1rem)/.97 Georgia,serif;
+  letter-spacing:-.06em;
+  text-wrap:balance;
 }
-.door { border-radius:11px; }
-.door-flap { border-color:#f8d69ca8; }
-#scene-clue { display:block; width:100%; max-height:190px; object-fit:contain; border-radius:8px; }
-@media (max-width:900px) {
-  #calendar { width:min(86%,680px); grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:clamp(55px,10vh,90px); }
-}
-@media (max-width:560px) {
-  .calendar-frame { padding:2rem .65rem 3rem; }
-  #calendar { width:min(100%,360px); grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:56px; }
-}
-
-.calendar-frame {
+.calendar-heading h1 span {
   display:block;
-  min-height:0;
+  margin-top:.7rem;
+  color:#f2bb75;
+  font-size:.58em;
+  letter-spacing:-.035em;
+}
+.intro { margin:1.4rem 0 .65rem; color:#ddd6bf; }
+#progress { margin:0; color:#ffd18d; font-weight:650; }
+#calendar {
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:clamp(8px,1vw,16px);
+  padding:clamp(10px,1.4vw,22px);
+  border:1px solid #e8c99a42;
+  border-radius:17px;
+  background:#06181365;
+  box-shadow:0 22px 65px #050e0d70,inset 0 1px #ffefce22;
+}
+button,input { font:inherit; }
+button { cursor:pointer; }
+.door {
+  position:relative;
+  aspect-ratio:.86;
+  min-height:54px;
   padding:0;
   border:0;
-  background:none;
-  box-shadow:none;
-  overflow:visible;
+  border-radius:6px;
+  perspective:430px;
+  background:radial-gradient(ellipse,#a36024,#351c17 72%);
+  font:700 clamp(1.05rem,3vw,2.9rem)/1 Georgia,serif;
+  color:#fff1be;
+  box-shadow:0 3px 6px #0005,inset 0 2px 6px #0008;
 }
-.calendar-frame h1,.calendar-frame .intro {
+.door::before { content:"✦"; position:absolute; inset:0; display:grid; place-items:center; }
+.door-flap {
+  --paper:#f0d7a7;
+  --ink:#573327;
   position:absolute;
-  width:1px;
-  height:1px;
-  overflow:hidden;
-  clip-path:inset(50%);
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding-top:9%;
+  border-radius:inherit;
+  border:1px solid #fff4d866;
+  color:var(--ink);
+  background:
+    linear-gradient(34deg,transparent 49%,#4c241a2c 50%,transparent 51%) left top/50% 43% no-repeat,
+    linear-gradient(-34deg,transparent 49%,#4c241a2c 50%,transparent 51%) right top/50% 43% no-repeat,
+    linear-gradient(150deg,#fff1 5%,#0001 90%),var(--paper);
+  transform-origin:left center;
+  backface-visibility:hidden;
+  transition:transform 390ms ease-in-out,filter 180ms ease;
 }
-#progress { margin:.6rem 0 0; }
-.calendar-board { position:relative; isolation:isolate; }
-.calendar-board > img {
-  display:block;
-  width:100%;
-  height:auto;
-  border-radius:12px;
-}
-#calendar { position:absolute; inset:0; display:block; width:auto; }
-#calendar .door {
+.door-flap::before {
+  content:"✦";
   position:absolute;
-  left:var(--left);
-  top:var(--top);
-  width:var(--width);
-  height:var(--height);
-  border-radius:clamp(3px,.6vw,11px);
-  font-size:clamp(12px,3.8vw,52px);
-  background:radial-gradient(ellipse,#8b4c18,#28130d 74%);
+  top:12%;
+  left:50%;
+  transform:translateX(-50%);
+  display:grid;
+  place-items:center;
+  width:22%;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:#7c2d3f;
+  box-shadow:0 1px 3px #0005,inset 0 0 0 1px #ffffff38;
+  color:#ffe1a0;
+  font:700 clamp(.42rem,.8vw,.9rem)/1 system-ui,sans-serif;
 }
-#calendar .door:hover { transform:none; filter:brightness(1.16); }
-#calendar .door-flap {
-  border:0;
-  background: url('./advent-3d.webp') var(--image-position)/var(--image-size) no-repeat;
-  color:transparent;
-  box-shadow:none;
-  filter:none;
+.door:nth-child(4n+2) .door-flap { --paper:#9f4655; --ink:#fff0d4; }
+.door:nth-child(4n+3) .door-flap { --paper:#79a495; --ink:#15372e; }
+.door:nth-child(4n) .door-flap { --paper:#d4a266; --ink:#442a21; }
+.door[data-open="false"] .door-flap { filter:saturate(.67) brightness(.91); }
+.door[data-solved="true"] .door-flap {
+  --paper:#ffda8b;
+  --ink:#633917;
+  box-shadow:0 0 12px #ffd26b65;
 }
-#calendar .door:first-child .door-flap,
-#calendar .door[data-solved="true"] .door-flap {
-  background:linear-gradient(145deg,#ffe4b2,#c78f50);
-  border:1px dashed #854a29;
-  color:#731e16;
-  box-shadow:inset 0 0 0 2px #f7dca955;
+.door[aria-current="date"] { outline:2px solid #ffe3a2; outline-offset:3px; }
+.door[data-opening] { z-index:2; }
+.door[data-opening] .door-flap { transform:rotateY(-115deg); }
+.door[data-opening]::before { animation:glow 390ms ease-out both; }
+@keyframes glow {
+  from { opacity:.15; transform:scale(.5); }
+  to { opacity:1; transform:scale(1.2); text-shadow:0 0 16px #ffd781; }
 }
-#calendar .door[data-solved="true"] .door-flap {
-  background:linear-gradient(145deg,#fff1ad,#d68d36);
-  box-shadow:inset 0 0 0 2px #fff3,0 0 12px #ffd26b99;
+@media (hover:hover) {
+  .door[data-open="true"]:hover .door-flap { filter:brightness(1.13); }
+}
+:is(button,a,input):focus-visible { outline:3px solid #ffbc65; outline-offset:3px; }
+dialog {
+  color-scheme:light;
+  width:min(480px,92vw);
+  border:1px solid #c89759;
+  border-radius:14px;
+  padding:clamp(16px,4vw,28px);
+  color:#282e28;
+  background:#fff0d6;
+  box-shadow:0 18px 65px #0009;
+}
+dialog::backdrop { background:#091917bd; }
+dialog[open] { animation:reveal 220ms ease-out both; }
+@keyframes reveal {
+  from { opacity:0; transform:translateY(12px) scale(.97); }
+  to { opacity:1; transform:none; }
+}
+dialog h2 { margin:0; color:#793747; font:700 2rem/1 Georgia,serif; }
+form,#written { display:grid; gap:.55rem; }
+input,dialog button { min-width:0; padding:.55rem .75rem; border:1px solid #9c8060; border-radius:7px; }
+dialog button { background:#225448; color:white; font-weight:700; }
+#choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+#choices button,#hint-toggle,#close { background:#f4dfb9; color:#293a31; }
+#hint { margin:.25rem 0; color:#674521; }
+#feedback { color:#285f49; font-weight:750; }
+#feedback[data-success] { font-size:1.3rem; }
+#scene-clue { display:block; width:100%; max-height:190px; object-fit:contain; border-radius:8px; margin-bottom:.75rem; }
+[hidden],#choices[hidden] { display:none !important; }
+.spark { position:absolute; top:50%; left:50%; pointer-events:none; color:var(--spark-color); animation:scatter 660ms ease-out both; }
+@keyframes scatter {
+  from { transform:scale(.25); opacity:1; }
+  to { transform:translate(var(--x),var(--y)) scale(1.2) rotate(100deg); opacity:0; }
+}
+@media (max-width:980px) {
+  .calendar-frame { grid-template-columns:1fr; min-height:0; text-align:center; }
+  .calendar-heading h1 span { display:inline; margin:0 .2em; }
+  .intro { margin:.8rem 0 .3rem; }
+}
+@media (max-width:640px) {
+  #calendar { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,440px); margin:auto; }
+  .door { aspect-ratio:1.12; font-size:clamp(1.25rem,6vw,2rem); }
+  .calendar-heading h1 { font-size:clamp(2.5rem,10vw,3.8rem); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .door-flap { transition:none; }
+  dialog[open],.door[data-opening]::before { animation:none; }
 }
 </style>
 </head>
 <body>
 <header><a href="./" aria-label="MADUKA, torna a Jocs random">MADUKA</a></header>
 <main>
-<div class="calendar-frame" role="group" aria-label="Calendari d’Advent 2026">
-<h1>Calendari d’Advent 2026</h1>
-<p class="intro">Obre una finestra i resol el repte</p>
-<div class="calendar-board">
-<img src="./advent-3d.webp" width="1440" height="810" alt="" fetchpriority="high">
-<div id="calendar" aria-label="Finestretes del calendari"></div>
-</div>
-<p id="progress" aria-live="polite"></p>
-</div>
+<section class="calendar-frame" aria-labelledby="calendar-title">
+  <div class="calendar-heading">
+    <h1 id="calendar-title">Calendari d’Advent <span>2026</span></h1>
+    <p class="intro">Obre un sobre i descobreix el repte del dia.</p>
+    <p id="progress" aria-live="polite"></p>
+  </div>
+  <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
+</section>
 </main>
 <dialog aria-labelledby="day-title">
 <h2 id="day-title"></h2>
@@ -446,27 +408,11 @@ const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normal
 let activeDay = 0;
 let openingDoor;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-// Bounds of the illustrated doors on the original 1672 × 941 artwork.
-const doorRows = [
-  { top:244, bottom:406, edges:[[158,350],[359,516],[526,683],[693,851],[860,1017],[1028,1183],[1193,1350],[1359,1511]] },
-  { top:417, bottom:573, edges:[[180,348],[357,516],[526,683],[693,851],[861,1019],[1029,1185],[1195,1352],[1360,1515]] },
-  { top:584, bottom:741, edges:[[178,346],[356,515],[525,684],[693,852],[862,1020],[1030,1188],[1196,1355],[1364,1520]] }
-];
 const doors = challenges.map((_, index) => {
   const day = index + 1;
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
-  const { top, bottom, edges } = doorRows[Math.floor(index / 8)];
-  const [left, right] = edges[index % 8];
-  const width = right - left;
-  const height = bottom - top;
-  door.style.setProperty("--left", left / 1672 * 100 + "%");
-  door.style.setProperty("--top", top / 941 * 100 + "%");
-  door.style.setProperty("--width", width / 1672 * 100 + "%");
-  door.style.setProperty("--height", height / 941 * 100 + "%");
-  door.style.setProperty("--image-size", (1672 / width * 100) + "% " + (941 / height * 100) + "%");
-  door.style.setProperty("--image-position", (left / (1672 - width) * 100) + "% " + (top / (941 - height) * 100) + "%");
   const flap = document.createElement("span");
   flap.className = "door-flap";
   flap.setAttribute("aria-hidden", "true");
@@ -503,7 +449,7 @@ function openDoor(day) {
   activeDay = day;
   const available = dateKey(new Date()) >= unlockDate(day);
   title.textContent = day + " de desembre";
-  question.textContent = available ? challenges[day - 1][0] : "Aquesta finestreta s’obrirà el " + day + " de desembre.";
+  question.textContent = available ? challenges[day - 1][0] : "Aquest sobre s’obrirà el " + day + " de desembre.";
   const sceneClue = document.querySelector("#scene-clue");
   sceneClue.hidden = !(available && day === 3);
   if (!sceneClue.hidden) sceneClue.src = "./advent-panoramic.webp";

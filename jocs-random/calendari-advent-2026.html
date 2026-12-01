@@ -7,36 +7,43 @@
 <link rel="icon" href="../favicon.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0a1c33;color:#fff4dd;font:1rem/1.5 system-ui,sans-serif}
-header,main{width:min(920px,92%);margin:auto}
-header{padding:1.2rem 0} header a{color:inherit;text-decoration:none;font-weight:850}
-main{text-align:center;padding-bottom:3rem}
-h1{margin:0} h1 img{display:block;width:min(100%,680px);height:auto;margin:auto;border-radius:20px}
-#progress{color:#ffd787}
-#calendar{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-button,input{font:inherit} button{cursor:pointer}
-.door{min-height:78px;border:2px solid #6f879f;border-radius:14px;background:#233951;color:#fff4dd;font-size:1.6rem;font-weight:800}
-.door[data-open="true"]{background:#a12938;border-color:#ea7780}
-.door[data-solved="true"]{background:#175548;border-color:#7fcfae}
-.door[aria-current="date"]{outline:2px solid #ffd787;outline-offset:2px}
+:root{color-scheme:dark;--cream:#fff2d6;--gold:#ffd278;--red:#c8424a;--green:#236c58}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#254b68,#102b43 48%,#081b2d);color:var(--cream);font:1rem/1.5 system-ui,sans-serif}
+header,main{width:min(1080px,94%);margin:auto}
+header{padding:1.2rem 0} header a{color:inherit;text-decoration:none;font-weight:850;letter-spacing:.03em}
+main{text-align:center;padding:1.2rem 0 3rem}
+h1{font-family:Georgia,serif;font-size:clamp(2rem,5vw,3.8rem);line-height:1.05;margin:0;color:#ffe4a8;text-shadow:0 3px 0 #673841}
+.intro{margin:.65rem auto 1.4rem;color:#d4dfdf}
+#progress{color:var(--gold);font-size:.92rem;margin:0 0 .8rem}
+.calendar-frame{position:relative;padding:clamp(12px,3vw,30px);border:8px solid #6f4939;border-radius:20px;background:#1a493e;box-shadow:inset 0 0 0 3px #a37b4c,0 18px 50px #0006;overflow:hidden}
+.calendar-frame:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 8% 12%,#ffd278 0 2px,transparent 3px),radial-gradient(circle at 91% 18%,#ffd278 0 2px,transparent 3px),radial-gradient(circle at 12% 87%,#ffd278 0 2px,transparent 3px),radial-gradient(circle at 88% 82%,#ffd278 0 2px,transparent 3px);pointer-events:none}
+#calendar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);position:relative}
+button,input{font:inherit}button{cursor:pointer}
+.door{position:relative;min-height:clamp(78px,11vw,132px);border:2px solid #e6bd77;border-radius:10px;background:linear-gradient(145deg,#d45a50,#a72e3d 72%);color:#fff3d4;font-size:clamp(1.5rem,4vw,2.4rem);font-family:Georgia,serif;font-weight:800;box-shadow:0 5px 0 #682b32,0 8px 14px #061b2544;transition:transform .16s,filter .16s}
+.door:after{content:"✦";position:absolute;right:9px;top:5px;font: .8rem system-ui;color:#ffd98e}
+.door:hover{transform:translateY(-3px);filter:brightness(1.12)}
+.door[data-open="false"]{background:linear-gradient(145deg,#627b83,#334f61);border-color:#aab8a7;color:#e5e9d8}
+.door[data-solved="true"]{background:linear-gradient(145deg,#69a979,#28624d);border-color:#d6d38b}
+.door[aria-current="date"]{outline:3px solid #ffe486;outline-offset:3px}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffbf3b;outline-offset:3px}
-dialog{width:min(460px,92vw);border:0;border-radius:18px;padding:1.5rem;background:#fff4dd;color:#11233a}
+dialog{width:min(460px,92vw);border:3px solid #d5aa62;border-radius:20px;padding:1.5rem;background:#fff2d6;color:#152f3d;box-shadow:0 20px 70px #0008}
 dialog::backdrop{background:#040e20bb}
-dialog h2{margin:0}
-form{display:grid;gap:.6rem} input,dialog button{padding:.55rem .75rem;border-radius:8px;border:1px solid #67778a}
-dialog button{background:#233951;color:white}
-#feedback{min-height:1.5em;margin:.75rem 0}
-#close{background:transparent;color:inherit}
-@media(max-width:520px){#calendar{grid-template-columns:repeat(4,1fr)}.door{min-height:64px}}
+dialog h2{margin:0 0 .65rem;color:#a52e3e;font-family:Georgia,serif;font-size:1.8rem}
+form{display:grid;gap:.6rem}input,dialog button{padding:.6rem .8rem;border-radius:9px;border:1px solid #73818a}
+dialog button{background:#1b5649;color:white;font-weight:700}
+#feedback{min-height:1.5em;margin:.75rem 0;color:#176044;font-weight:700}
+#close{background:transparent;color:#263944}
+@media(max-width:600px){#calendar{grid-template-columns:repeat(4,minmax(0,1fr))}.door{min-height:clamp(64px,17vw,95px)}}
+@media(max-width:360px){#calendar{gap:7px}.calendar-frame{padding:10px}}
 </style>
 </head>
 <body>
 <header><a href="./" aria-label="MADUKA, torna a Jocs random">MADUKA</a></header>
 <main>
-<h1><img src="portada-calendari-advent-2026.webp" width="1200" height="800" alt="Calendari d’Advent 2026"></h1>
-<p>Obre una finestreta cada dia de desembre fins al 24 i resol el repte!</p>
+<h1>Calendari d’Advent 2026</h1>
+<p class="intro">Obre una finestreta cada dia i resol el repte que s’hi amaga.</p>
 <p id="progress" aria-live="polite"></p>
-<div id="calendar" aria-label="Finestretes del calendari"></div>
+<div class="calendar-frame"><div id="calendar" aria-label="Finestretes del calendari"></div></div>
 </main>
 <dialog aria-labelledby="day-title">
 <h2 id="day-title"></h2>

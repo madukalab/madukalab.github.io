@@ -169,6 +169,27 @@ dialog button { background:#225448; color:white; font-weight:700; }
   .door-flap { transition:none; }
   dialog[open],.door[data-opening]::before { animation:none; }
 }
+
+.wand-spark {
+  position:fixed;
+  z-index:20;
+  top:var(--y);
+  left:var(--x);
+  color:var(--color);
+  font-size:var(--size);
+  line-height:1;
+  text-shadow:0 0 8px #ffc664;
+  pointer-events:none;
+  animation:wand-trail 570ms ease-out both;
+}
+@keyframes wand-trail {
+  0% { opacity:1; transform:translate(-50%,-50%) scale(.45); }
+  25% { opacity:1; transform:translate(-50%,-50%) scale(1.15); }
+  100% { opacity:0; transform:translate(var(--drift),24px) rotate(65deg) scale(.15); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wand-spark { display:none; }
+}
 </style>
 </head>
 <body>
@@ -528,6 +549,27 @@ dialog.addEventListener("close", () => {
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
+
+let lastSpark = -Infinity;
+document.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || reducedMotion.matches) return;
+  if (event.timeStamp - lastSpark < 32) return;
+  lastSpark = event.timeStamp;
+  const spark = document.createElement("span");
+  spark.className = "wand-spark";
+  spark.textContent = Math.random() < .7 ? "✦" : "·";
+  spark.setAttribute("aria-hidden", "true");
+  const layer = dialog.open ? dialog : document.body;
+  const bounds = dialog.open ? dialog.getBoundingClientRect() : null;
+  spark.style.setProperty("--x", (event.clientX - (bounds?.left ?? 0)) + "px");
+  spark.style.setProperty("--y", (event.clientY - (bounds?.top ?? 0)) + "px");
+  spark.style.setProperty("--drift", (Math.random() * 40 - 20) + "px");
+  spark.style.setProperty("--size", (7 + Math.random() * 12) + "px");
+  spark.style.setProperty("--color", Math.random() < .6 ? "#ffd17c" : "#fff3cd");
+  if (bounds) spark.style.position = "absolute";
+  layer.append(spark);
+  setTimeout(() => spark.remove(), 600);
+}, { passive:true });
 </script>
 </body>
 </html>

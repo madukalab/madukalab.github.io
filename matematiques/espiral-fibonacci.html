@@ -71,9 +71,9 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
       <p class="intro">Del punt coral al cercle exterior, d’un sol traç.</p>
     </div>
   </div>
-  <div class="score">
+  <div class="score" id="score" hidden>
     <label for="precision">Precisió</label>
-    <output id="precision" aria-live="off">0,0%</output>
+    <output id="precision" aria-live="off"></output>
   </div>
   <div class="board-wrap">
     <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
@@ -240,7 +240,8 @@ function record(point, time) {
 function showScore(complete = false) {
   const coverage = covered / coverageBins.length;
   const accuracy = travelled ? 1 - accumulatedError / travelled : 0;
-  get('precision').textContent = travelled ? (100 * accuracy).toFixed(1).replace('.', ',') + '%' : '0,0%';
+  get('score').hidden = travelled === 0;
+  get('precision').textContent = travelled ? (100 * accuracy).toFixed(1).replace('.', ',') + '%' : '';
   get('progress').textContent = (complete ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
 }
 
@@ -254,7 +255,8 @@ function reset() {
   covered = 0;
   travelled = 0;
   accumulatedError = 0;
-  get('precision').textContent = '0,0%';
+  get('score').hidden = true;
+  get('precision').textContent = '';
   get('progress').textContent = '0%';
   get('status').textContent = '';
   get('reset').disabled = true;

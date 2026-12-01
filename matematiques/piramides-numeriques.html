@@ -2485,6 +2485,45 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
 
 .school-map-surface svg { touch-action:none; cursor:grab; user-select:none; }
 .school-map-surface svg.is-dragging { cursor:grabbing; }
+
+/* Dues classificacions alineades, cadascuna amb desplaçament propi. */
+.rankings-layout .ranking-panel,
+#school-ranking {
+  height: min(780px, calc(65vh + 200px));
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+}
+.rankings-layout .ranking-panel > :not(.ranking-viewport),
+#school-ranking > :not(.school-ranking-scroll) { flex-shrink: 0; }
+.rankings-layout .ranking-viewport,
+#school-ranking .school-ranking-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-color: #8ca17c var(--paper);
+  border-radius: 12px;
+}
+#school-ranking .school-ranking-table { margin: 0; }
+#school-ranking .school-ranking-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 2px 0 var(--line);
+}
+#school-ranking .school-ranking-scroll::-webkit-scrollbar { width: 10px; }
+#school-ranking .school-ranking-scroll::-webkit-scrollbar-track { background: var(--paper); }
+#school-ranking .school-ranking-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: #8ca17c;
+}
+body.marquez-theme #school-ranking .school-ranking-scroll { scrollbar-color: #b66b70 var(--paper); }
+body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thumb { background: #b66b70; }
+
 </style>
 </head>
 
@@ -5645,7 +5684,7 @@ document.addEventListener('visibilitychange', () => {
     Sumem la millor puntuació de cada àlies de l’escola.
     </p>
 
-    <div class="school-ranking-scroll">
+    <div class="school-ranking-scroll" id="school-ranking-viewport" role="region" aria-label="Classificació d’escoles. Desplaça’t per veure totes les posicions." tabindex="0">
     <table class="school-ranking-table">
     <thead>
     <tr>
@@ -6081,6 +6120,8 @@ document.addEventListener('visibilitychange', () => {
 
     function renderSchools(entries) {
       const body = get('school-ranking-body');
+      const schoolViewport = get('school-ranking-viewport');
+      const previousSchoolScroll = schoolViewport.scrollTop;
       body.replaceChildren();
 
       const schools = calculateSchools(entries);
@@ -6145,6 +6186,8 @@ document.addEventListener('visibilitychange', () => {
 
         body.append(row);
       });
+
+      schoolViewport.scrollTop = previousSchoolScroll;
 
       if (!previousSchoolPositions) previousSchoolPositions = new Map(currentSchoolPositions);
       else currentSchoolPositions.forEach((position, key) => {

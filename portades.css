@@ -68,9 +68,12 @@ main {
   gap: var(--card-gap);
 }
 
-.card {
+.grid > .card, .shared-resource {
   flex: 0 0 min(var(--card-width), 360px);
   min-width: 0;
+}
+
+.card {
   aspect-ratio: 19 / 10;
   display: block;
   overflow: hidden;
@@ -126,6 +129,27 @@ a.card:focus-visible {
 .cover-symbol {
   flex: none;
   font-size: 1.5em;
+}
+
+.resource-info {
+  padding: 14px 4px 0;
+  font-size: .9rem;
+}
+
+.resource-info p {
+  margin: 0 0 .45rem;
+}
+
+.resource-category {
+  color: #555;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+
+.resource-credit {
+  color: #555;
+  font-size: .8rem;
 }
 
 .cover-math { --paper: #f8eabd; --ink: #413064; }

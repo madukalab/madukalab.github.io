@@ -412,6 +412,17 @@ body {
   #calendar {grid-template-columns:repeat(4,minmax(0,1fr));}
   #calendar .door {aspect-ratio:1.22;}
 }
+
+.door { text-align:center; }
+.envelope-trigger { position:absolute; inset:0; z-index:5; border:0; padding:0; background:transparent; color:inherit; }
+.door[data-opening] .envelope-trigger { pointer-events:none; }
+.envelope-note { padding:.28em 0 0; display:flex; justify-content:center; align-items:flex-start; font:600 clamp(10px,1vw,15px)/1.2 Georgia,serif; }
+.envelope-note:disabled { pointer-events:none; }
+.door-number { pointer-events:none; }
+@media (prefers-reduced-motion:reduce) {
+  .door[data-opening] .envelope-lid { animation:none; transform:rotateX(151deg); z-index:0; }
+  .door[data-opening] .envelope-note { animation:none; opacity:1; transform:translateY(-49%); }
+}
 </style>
 </head>
 <body>
@@ -660,14 +671,23 @@ let openingDoor;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const doors = challenges.map((_, index) => {
   const day = index + 1;
-  const door = document.createElement("button");
-  door.type = "button";
+  const door = document.createElement("div");
   door.className = "door";
-  for (const part of ["envelope-note", "envelope-pocket", "envelope-lid", "door-number"]) {
+  const trigger = document.createElement("button");
+  trigger.className = "envelope-trigger";
+  trigger.type = "button";
+  const letter = document.createElement("button");
+  letter.type = "button";
+  letter.disabled = true;
+  letter.className = "envelope-note";
+  letter.textContent = "Llegeix";
+  letter.setAttribute("aria-label", "Llegeix la carta del dia " + day);
+  letter.addEventListener("click", () => openDoor(day));
+  door.append(trigger, letter);
+  for (const part of ["envelope-pocket", "envelope-lid", "door-number"]) {
     const layer = document.createElement("span");
     layer.className = part;
     layer.setAttribute("aria-hidden", "true");
-    if (part === "envelope-note") layer.textContent = "✦";
     if (part === "envelope-lid") {
       const front = document.createElement("span");
       front.className = "lid-front";
@@ -677,16 +697,25 @@ const doors = challenges.map((_, index) => {
     }
     door.append(layer);
   }
-  door.addEventListener("click", () => {
-    if (openingDoor || dialog.open) return;
-    if (dateKey(new Date()) < unlockDate(day) || reducedMotion.matches) {
+  trigger.addEventListener("click", () => {
+    if (dialog.open || openingDoor === door) return;
+    closeEnvelope();
+    if (dateKey(new Date()) < unlockDate(day)) {
       openDoor(day);
       return;
     }
     openingDoor = door;
     door.dataset.opening = "";
-    setTimeout(() => openDoor(day), 1050);
+    trigger.setAttribute("aria-expanded", "true");
+    const revealLetter = () => {
+      if (openingDoor !== door) return;
+      letter.disabled = false;
+      if (document.activeElement === trigger) letter.focus({preventScroll:true});
+    };
+    if (reducedMotion.matches) revealLetter();
+    else setTimeout(revealLetter, 1050);
   });
+  trigger.setAttribute("aria-expanded", "false");
   calendar.append(door);
   return door;
 });
@@ -714,7 +743,7 @@ function refresh() {
       number.textContent = solved.has(day) ? day + " ★" : day;
     }
     const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
-    door.setAttribute("aria-label", day + " de desembre, " + status);
+    door.querySelector(".envelope-trigger").setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
     else door.removeAttribute("aria-current");
   });
@@ -934,11 +963,17 @@ replay.addEventListener("click", () => {
   }, { once:true });
 });
 document.querySelector("#close").addEventListener("click", () => dialog.close());
+function closeEnvelope(restoreFocus = false) {
+  if (!openingDoor) return;
+  const trigger = openingDoor.querySelector(".envelope-trigger");
+  openingDoor.querySelector(".envelope-note").disabled = true;
+  trigger.setAttribute("aria-expanded", "false");
+  delete openingDoor.dataset.opening;
+  openingDoor = undefined;
+  if (restoreFocus) trigger.focus({preventScroll:true});
+}
 dialog.addEventListener("close", () => {
-  if (openingDoor) {
-    delete openingDoor.dataset.opening;
-    openingDoor = undefined;
-  }
+  closeEnvelope(true);
   if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
   rewardDay = 0;
 });

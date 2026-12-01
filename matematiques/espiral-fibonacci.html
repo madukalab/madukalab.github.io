@@ -12,7 +12,7 @@
   background: #f7f5ef;
   --ink: #233831;
   --muted: #52665c;
-  --accent: #bb215d;
+  --accent: #ff9a82;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -37,38 +37,70 @@ button:disabled { opacity: .5; cursor: default; }
 #ink { fill: none; stroke: var(--accent); stroke-width: .24; stroke-linecap: round; stroke-linejoin: round; }
 #status { min-height: 1.5em; margin: 9px 0 0; color: var(--muted); }
 @media (max-width: 480px) { .wrap { width: calc(100% - 20px); } .intro, #status { font-size: 14px; } }
+
+:root { color-scheme: dark; color: #f5f0e2; background: #101e22; --muted: #bacbc7; --accent: #ff9a82; }
+header { border-color: #395358; }
+.brand { font-size: .85rem; padding: 11px 0; }
+.brand::before { content: "‹"; color: var(--accent); margin-right: .55rem; }
+.game-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 30px; margin-bottom: 14px; }
+h1 { font: 400 clamp(29px, 5vw, 65px)/.98 Georgia, serif; }
+.intro { margin: 8px 0 0; font-size: clamp(.8rem, 1.5vw, .98rem); }
+.score { min-width: 4ch; flex: none; text-align: right; }
+.score label { display: block; color: var(--muted); font-size: .75rem; font-weight: 700; }
+#precision { display: block; font-size: clamp(35px, 6vw, 78px); line-height: .96; letter-spacing: -.075em; }
+#progress { color: inherit; font-size: 1rem; }
+.board-wrap { width: min(100%, 126svh); margin-inline: auto; }
+.board { max-height: none; height: auto; border-radius: 12px; }
+.square { stroke: #76908b; }
+.label { fill: #aac3ba; }
+#guide-path { stroke: #d7bca2; }
+#ink { stroke-width: .27; }
+.toolbar { padding-top: 10px; margin-bottom: 0; }
+button { color: inherit; background: transparent; border-color: #587276; }
+button[aria-pressed="true"], #reset:not(:disabled) { color: #162628; background: var(--accent); border-color: var(--accent); }
+#status { font-size: .88rem; }
+@media (max-width: 540px) { .game-head { align-items: start; gap: 10px; } }
 </style>
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="./">MADUKA · Matemàtiques</a></div></header>
 <main class="wrap">
-  <h1>Dibuixem Fibonacci</h1>
-  <p class="intro">Comença al punt rosa del centre i dibuixa l’espiral d’un sol traç fins al cercle de baix a la dreta.</p>
-  <div class="toolbar">
-    <div class="metrics">
-      <div class="metric"><label for="precision">Precisió</label><output id="precision" aria-live="off">—</output></div>
-      <div class="metric"><label for="progress">Recorregut</label><output id="progress" aria-live="off">0%</output></div>
+  <div class="game-head">
+    <div>
+      <h1>Dibuixem Fibonacci</h1>
+      <p class="intro">Del punt coral al cercle exterior, d’un sol traç.</p>
     </div>
-    <div class="actions">
-      <button id="guide" type="button" aria-pressed="false">Mostra la guia</button>
-      <button id="reset" type="button" disabled>Torna-ho a provar</button>
+    <div class="score">
+      <label for="precision">Precisió</label>
+      <output id="precision" aria-live="off">—</output>
     </div>
   </div>
-  <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
-    <defs>
-      <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
-        <path d="M1 0H0V1" fill="none" stroke="#bccbc1" stroke-width=".08"/>
-      </pattern>
-    </defs>
-    <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="#fffdf5"/>
-    <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="url(#grid)"/>
-    <g id="squares"></g>
-    <path id="guide-path" visibility="hidden"/>
-    <path id="ink"/>
-    <circle cx="15" cy="24" r=".34" fill="#bb215d" stroke="#fffdf5" stroke-width=".12"/>
-    <circle cx="55" cy="34" r=".43" fill="#fffdf5" stroke="#bb215d" stroke-width=".13"/>
-  </svg>
-  <p id="status" role="status"></p>
+  <div class="board-wrap">
+    <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
+      <defs>
+        <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
+          <path d="M1 0H0V1" fill="none" stroke="#49666a" stroke-width=".08"/>
+        </pattern>
+      </defs>
+      <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="#192d32"/>
+      <rect x="-1.5" y="-1.5" width="58" height="37" rx="1" fill="url(#grid)"/>
+      <g id="squares"></g>
+      <path id="guide-path" visibility="hidden"/>
+      <path id="ink"/>
+      <circle cx="15" cy="24" r=".34" fill="#ff9a82" stroke="#192d32" stroke-width=".12"/>
+      <circle cx="55" cy="34" r=".43" fill="#192d32" stroke="#ff9a82" stroke-width=".13"/>
+    </svg>
+    <div class="toolbar">
+      <div class="metrics">
+        <div class="metric"><label for="progress">Recorregut</label><output id="progress" aria-live="off">0%</output></div>
+      </div>
+      <div class="actions">
+        <button id="guide" type="button" aria-pressed="false">Mostra la guia</button>
+        <button id="reset" type="button" disabled>Torna-ho a provar</button>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
 </main>
 <script>
 const get = id => document.getElementById(id);
@@ -210,7 +242,7 @@ board.addEventListener('pointerdown', event => {
   if (pointer !== null || event.button !== 0) return;
   const point = position(event);
   if (distance(point, startPoint) > .85) {
-    get('status').textContent = 'Comença al punt rosa del centre.';
+    get('status').textContent = 'Comença al punt coral del centre.';
     return;
   }
   reset();
@@ -236,7 +268,7 @@ board.addEventListener('pointerup', event => {
   const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
   showScore(complete);
   if (!travelled) {
-    get('status').textContent = 'Mantén premut i arrossega des del punt rosa.';
+    get('status').textContent = 'Mantén premut i arrossega des del punt coral.';
     return;
   }
   const score = get('precision').textContent;
@@ -248,7 +280,7 @@ board.addEventListener('pointerup', event => {
 function cancel(event) {
   if (event.pointerId !== pointer) return;
   reset();
-  get('status').textContent = 'El traç s’ha interromput. Torna a començar al punt rosa.';
+  get('status').textContent = 'El traç s’ha interromput. Torna a començar al punt coral.';
 }
 
 board.addEventListener('pointercancel', cancel);

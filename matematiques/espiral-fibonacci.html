@@ -60,6 +60,7 @@ button { color: inherit; background: transparent; border-color: #587276; }
 button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background: var(--accent); border-color: var(--accent); }
 #status { font-size: .88rem; }
 
+#record-badge { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 7px; padding: 4px 10px; border-radius: 999px; background: #e4f6e8; color: #176232; font-size: .85rem; font-weight: 800; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -74,6 +75,7 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
   <div class="score" id="score" hidden>
     <label for="precision">Precisió</label>
     <output id="precision" aria-live="off"></output>
+    <span id="record-badge" hidden>Nou rècord</span>
   </div>
   <div class="board-wrap">
     <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
@@ -157,6 +159,26 @@ const binSize = total / coverageBins.length;
 let covered = 0;
 const endPoint = { x: 55, y: 34 };
 let travelled = 0;
+const recordKey = 'maduka-fibonacci-best-precision';
+let bestPrecision = -1;
+try {
+  const saved = localStorage.getItem(recordKey);
+  if (saved !== null && /^\d{1,4}$/.test(saved) && Number(saved) <= 1000) bestPrecision = Number(saved);
+} catch {
+  // The personal record is still available during this visit.
+}
+
+function saveRecord(precision) {
+  if (precision <= bestPrecision) return false;
+  bestPrecision = precision;
+  try {
+    localStorage.setItem(recordKey, String(precision));
+  } catch {
+    // Keep the new record for the current visit.
+  }
+  get('record-badge').hidden = false;
+  return true;
+}
 let accumulatedError = 0;
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -241,8 +263,10 @@ function showScore(complete = false) {
   const coverage = covered / coverageBins.length;
   const accuracy = travelled ? 1 - accumulatedError / travelled : 0;
   get('score').hidden = travelled === 0;
-  get('precision').textContent = travelled ? (100 * accuracy).toFixed(1).replace('.', ',') + '%' : '';
+  const precision = Math.round(1000 * accuracy);
+  get('precision').textContent = travelled ? (precision / 10).toFixed(1).replace('.', ',') + '%' : '';
   get('progress').textContent = (complete ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
+  return precision;
 }
 
 function reset() {
@@ -256,6 +280,7 @@ function reset() {
   travelled = 0;
   accumulatedError = 0;
   get('score').hidden = true;
+  get('record-badge').hidden = true;
   get('precision').textContent = '';
   get('progress').textContent = '0%';
   get('status').textContent = '';
@@ -291,14 +316,15 @@ board.addEventListener('pointerup', event => {
   record(position(event), event.timeStamp);
   pointer = null;
   const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
-  showScore(complete);
+  const precision = showScore(complete);
   if (!travelled) {
     get('status').textContent = 'Mantén premut i arrossega des del punt coral.';
     return;
   }
+  const isRecord = complete && saveRecord(precision);
   const score = get('precision').textContent;
   get('status').textContent = complete
-    ? 'Espiral completada! Precisió final: ' + score + '.'
+    ? 'Espiral completada! Precisió final: ' + score + '.' + (isRecord ? ' Nou rècord.' : '')
     : 'Traç incomplet. Precisió final: ' + score + '. Segueix tota l’espiral fins al cercle de baix a la dreta.';
 });
 

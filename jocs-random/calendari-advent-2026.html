@@ -15,7 +15,7 @@ main{text-align:center;padding:0 0 2.5rem}
 h1{position:absolute;z-index:2;inset:4% 5% auto;margin:0;color:#fff0c7;font:800 clamp(1.6rem,6vw,2.7rem)/1.05 Georgia,serif;text-shadow:0 2px 6px #10241c}
 .intro{position:absolute;z-index:2;inset:12% 8% auto;margin:0;color:#fff2d6;font-size:clamp(.72rem,2.2vw,.95rem);text-shadow:0 1px 5px #10241c}
 #progress{position:absolute;z-index:2;inset:16.5% 8% auto;color:#ffe08c;font-size:.82rem;margin:0;text-shadow:0 1px 5px #10241c}
-.calendar-frame{position:relative;width:min(560px,100%);aspect-ratio:2/3;margin:auto;background:#123d2e url('./calendari-advent-2026-hivern.png') center/100% 100% no-repeat;border:0;border-radius:22px;box-shadow:0 18px 50px #0007;overflow:hidden}
+.calendar-frame{position:relative;width:min(560px,100%);aspect-ratio:2/3;margin:auto;background:#123d2e url('./advent-lleuger.webp') center/100% 100% no-repeat;border:0;border-radius:22px;box-shadow:0 18px 50px #0007;overflow:hidden}
 
 #calendar{position:absolute;inset:22% 12% 31%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:clamp(6px,1.8vw,12px);}
 button,input{font:inherit}button{cursor:pointer}
@@ -34,6 +34,51 @@ dialog button{background:#1b5649;color:white;font-weight:700}
 #feedback{min-height:1.5em;margin:.75rem 0;color:#176044;font-weight:700}
 #close{background:transparent;color:#263944}
 @media(max-width:600px){header{padding:1rem 0}.calendar-frame{border-radius:16px}#calendar{inset-inline:11%;gap:6px}.door{border-radius:7px;min-height:0}}@media(max-width:360px){#calendar{gap:5px}.door{border-width:1px}}
+
+.door, .door[data-open], .door[data-solved] {
+  border: 0;
+  background: #291a18;
+  box-shadow: inset 0 2px 6px #000b;
+  perspective: 320px;
+  padding: 0;
+}
+.door::after { content: none; }
+.door::before {
+  content: "✦";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffe4a0;
+}
+.door-flap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  border: 2px dashed #f8d69c;
+  background: linear-gradient(145deg,#b9493c,#812637);
+  box-shadow: inset 0 0 0 3px #0002, 0 3px 4px #0007;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transition: transform 390ms ease-in-out;
+}
+.door:nth-child(3n+2) .door-flap { background: linear-gradient(145deg,#387861,#214e41); }
+.door:nth-child(3n) .door-flap { background: linear-gradient(145deg,#ffd997,#c68e4d); color:#38221a; }
+.door[data-open="false"] .door-flap { filter: saturate(.72); }
+.door[data-opening] { z-index: 3; }
+.door[data-opening] .door-flap { transform: rotateY(-117deg); }
+dialog { border: 3px dashed #ba8c55; background: #fff1d2; }
+dialog[open] { animation: reveal-paper 220ms ease-out both; }
+@keyframes reveal-paper {
+  from { opacity: 0; transform: translateY(9px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door, .door-flap { transition: none; }
+  dialog[open] { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -101,12 +146,27 @@ const dateKey = date => Number(dateFormat.formatToParts(date).filter(part => par
 const unlockDate = day => 20261200 + day;
 const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normalize("NFD").replace(/\p{M}/gu, "");
 let activeDay = 0;
+let openingDoor;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const doors = challenges.map((_, index) => {
   const day = index + 1;
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
-  door.addEventListener("click", () => openDoor(day));
+  const flap = document.createElement("span");
+  flap.className = "door-flap";
+  flap.setAttribute("aria-hidden", "true");
+  door.append(flap);
+  door.addEventListener("click", () => {
+    if (openingDoor || dialog.open) return;
+    if (dateKey(new Date()) < unlockDate(day) || reducedMotion.matches) {
+      openDoor(day);
+      return;
+    }
+    openingDoor = door;
+    door.dataset.opening = "";
+    setTimeout(() => openDoor(day), 390);
+  });
   calendar.append(door);
   return door;
 });
@@ -117,7 +177,7 @@ function refresh() {
     const available = today >= unlockDate(day);
     door.dataset.open = available;
     door.dataset.solved = solved.has(day);
-    door.textContent = solved.has(day) ? day + " ✓" : day;
+    door.firstElementChild.textContent = solved.has(day) ? day + " ✓" : day;
     const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
     door.setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
@@ -154,6 +214,11 @@ form.addEventListener("submit", event => {
   document.querySelector("#close").focus();
 });
 document.querySelector("#close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => {
+  if (!openingDoor) return;
+  delete openingDoor.dataset.opening;
+  openingDoor = undefined;
+});
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();

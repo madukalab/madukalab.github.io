@@ -2564,7 +2564,7 @@ body.marquez-theme .info-highlight { background: #352833; color: #fff3e7; }
 #game-screen .pyramid-image-heading {
   width: min(100%, 1040px);
   aspect-ratio: 5 / 1;
-  margin: 18px 0 16px;
+  margin: 18px auto 16px;
   overflow: hidden;
   line-height: 1;
 }
@@ -2579,7 +2579,14 @@ body.marquez-theme .pyramid-title-image {
   filter: drop-shadow(0 3px 10px rgba(0,0,0,.35));
 }
 @media(max-width:500px) {
-  #game-screen .pyramid-image-heading { margin: 16px 0 12px; }
+  #game-screen .pyramid-image-heading { margin: 16px auto 12px; }
+}
+
+#game-screen > .intro {
+  max-width: 72ch;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
 }
 </style>
 </head>

@@ -117,7 +117,10 @@ get('guide-path').setAttribute('d', guidePath);
 let pointer = null;
 let previous;
 let path = '';
-let reached = 0;
+const coverageBins = new Uint8Array(Math.ceil(total / .25));
+const binSize = total / coverageBins.length;
+let covered = 0;
+const endPoint = { x: 55, y: 34 };
 let travelled = 0;
 let accumulatedError = 0;
 
@@ -128,25 +131,35 @@ function position(event) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
 }
 
-function project(point, allowance) {
-  // Consider only the current neighborhood along the ordered spiral.
-  const limit = Math.min(total, reached + allowance);
-  const lower = Math.max(0, reached - 2);
-  let nearest = { error: Infinity, along: reached, size: 1 };
+function project(point) {
+  let nearest = { error: Infinity, along: 0, size: 1 };
   for (const arc of arcs) {
-    const from = Math.max(lower, arc.start);
-    const to = Math.min(limit, arc.start + arc.size * quarter);
-    if (from > to) continue;
     const angle = Math.atan2(point.y - arc.cy, point.x - arc.cx);
     const delta = angle - arc.angle;
     const wrapped = Math.atan2(Math.sin(delta), Math.cos(delta));
-    const along = Math.max(from, Math.min(to, arc.start + wrapped * arc.size));
-    const ideal = arc.angle + (along - arc.start) / arc.size;
-    const error = Math.hypot(point.x - arc.cx - arc.size * Math.cos(ideal),
-      point.y - arc.cy - arc.size * Math.sin(ideal));
-    if (error < nearest.error) nearest = { error, along, size: arc.size };
+    // Outside the arc, compare both ends: the wrapped angle can jump at ±π.
+    const offsets = wrapped >= 0 && wrapped <= quarter ? [wrapped] : [0, quarter];
+    for (const offset of offsets) {
+      const ideal = arc.angle + offset;
+      const error = Math.hypot(point.x - arc.cx - arc.size * Math.cos(ideal),
+        point.y - arc.cy - arc.size * Math.sin(ideal));
+      if (error < nearest.error) {
+        nearest = { error, along: arc.start + offset * arc.size, size: arc.size };
+      }
+    }
   }
   return nearest;
+}
+
+function markCoverage(along) {
+  // Adjacent samples may straddle a bin boundary.
+  const first = Math.max(0, Math.floor((along - .18) / binSize));
+  const last = Math.min(coverageBins.length - 1, Math.floor((along + .18) / binSize));
+  for (let bin = first; bin <= last; bin++) {
+    if (coverageBins[bin]) continue;
+    coverageBins[bin] = 1;
+    covered++;
+  }
 }
 
 function record(point) {
@@ -158,22 +171,22 @@ function record(point) {
     const fraction = i / steps;
     const sample = { x: previous.x + (point.x - previous.x) * fraction,
       y: previous.y + (point.y - previous.y) * fraction };
-    const closest = project(sample, step * 2 + .22);
-    const tolerance = Math.max(.45, closest.size * .12);
-    if (closest.error <= tolerance) reached = Math.max(reached, closest.along);
-    accumulatedError += Math.min(1, closest.error / tolerance) * step;
+    const closest = project(sample);
+    const tolerance = Math.max(.65, closest.size * .16);
+    if (closest.error <= tolerance) markCoverage(closest.along);
+    const deviation = Math.max(0, closest.error / tolerance - .05);
+    accumulatedError += Math.min(1, deviation) * step;
   }
   travelled += length;
   previous = point;
   path += ' L' + point.x.toFixed(2) + ' ' + point.y.toFixed(2);
 }
 
-function showScore(done = false) {
-  const coverage = reached / total;
-  const accuracy = travelled ? 1 - accumulatedError / travelled : 1;
-  const completion = done ? coverage : 1;
-  get('precision').textContent = Math.round(100 * accuracy * completion) + '%';
-  get('progress').textContent = (reached >= total - .2 ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
+function showScore(complete = false) {
+  const coverage = covered / coverageBins.length;
+  const accuracy = travelled ? 1 - accumulatedError / travelled : 0;
+  get('precision').textContent = travelled ? Math.round(100 * accuracy) + '%' : '—';
+  get('progress').textContent = (complete ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
   get('ink').setAttribute('d', path);
 }
 
@@ -182,7 +195,8 @@ function reset() {
   pointer = null;
   if (active !== null && board.hasPointerCapture(active)) board.releasePointerCapture(active);
   path = '';
-  reached = 0;
+  coverageBins.fill(0);
+  covered = 0;
   travelled = 0;
   accumulatedError = 0;
   get('ink').setAttribute('d', '');
@@ -219,12 +233,16 @@ board.addEventListener('pointerup', event => {
   if (event.pointerId !== pointer) return;
   record(position(event));
   pointer = null;
-  showScore(true);
-  const complete = reached >= total - .2;
+  const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
+  showScore(complete);
+  if (!travelled) {
+    get('status').textContent = 'Mantén premut i arrossega des del punt rosa.';
+    return;
+  }
   const score = get('precision').textContent;
   get('status').textContent = complete
     ? 'Espiral completada! Precisió final: ' + score + '.'
-    : 'Traç incomplet. Precisió final: ' + score + '. Torna a començar i arriba fins al cercle de baix a la dreta.';
+    : 'Traç incomplet. Precisió final: ' + score + '. Segueix tota l’espiral fins al cercle de baix a la dreta.';
 });
 
 function cancel(event) {

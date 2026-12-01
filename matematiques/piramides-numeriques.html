@@ -4124,6 +4124,8 @@ body.marquez-theme .pyramid-title-image {
   let rankingLastSynced = 0;
   const rankingCacheKey = 'maduka:piramides:ranking-cache:v2';
   let rankingEntries = [];
+  let schoolRankingEntries = [];
+  const isAdventGift = entry => /^Advent26-[a-f0-9]{16}$/i.test(String(entry?.name || ''));
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
   let schoolDisplayName = value => String(value || '');
@@ -4376,9 +4378,10 @@ body.marquez-theme .pyramid-title-image {
 
   function showRanking(entries, dailyBest = null) {
     rankingHasSnapshot = true;
-    dailyBestResult = dailyBest && Number.isSafeInteger(Number(dailyBest.score)) && Number(dailyBest.score) > 0
+    dailyBestResult = dailyBest && !isAdventGift(dailyBest) && Number.isSafeInteger(Number(dailyBest.score)) && Number(dailyBest.score) > 0
       ? dailyBest : null;
-    const sortedEntries = [...entries].sort((a, b) =>
+    schoolRankingEntries = entries;
+    const sortedEntries = entries.filter(entry => !isAdventGift(entry)).sort((a, b) =>
     Number(b.score) - Number(a.score) ||
     String(a.name).localeCompare(String(b.name), 'ca')
     );
@@ -5659,7 +5662,7 @@ document.addEventListener('visibilitychange', () => {
       return [...schools.values()]
       .map(school => ({
         name: school.name,
-        players: school.players.size,
+        players: [...school.players.keys()].filter(name => !isAdventGift({name})).length,
         score: [...school.players.values()].reduce(
         (total, score) => total + score,
         0
@@ -6230,12 +6233,12 @@ document.addEventListener('visibilitychange', () => {
       renderSchools(entries);
     };
 
-    if (rankingEntries.length) {
-      renderSchools(rankingEntries);
+    if (schoolRankingEntries.length) {
+      renderSchools(schoolRankingEntries);
     }
 
     function syncRankingStatus() {
-      if (rankingBusy || !rankingEntries.length) {
+      if (rankingBusy || !schoolRankingEntries.length) {
         get('school-ranking-status').textContent =
         get('ranking-status').textContent;
       }
@@ -6360,7 +6363,7 @@ document.addEventListener('visibilitychange', () => {
       });
       select.append(new Option('Una altra escola…', '__other__'));
       select.value = names.includes(selected) || selected === '__other__' ? selected : '';
-      if (rankingEntries.length) renderSchools(rankingEntries);
+      if (schoolRankingEntries.length) renderSchools(schoolRankingEntries);
     };
 
   })();

@@ -186,6 +186,9 @@ dialog button { background:#225448; color:white; font-weight:700; }
 @media (prefers-reduced-motion:reduce) {
   .wand-spark { display:none; }
 }
+
+#gift-form select { width:100%; min-width:0; font:inherit; padding:.55rem; }
+#gift-form button:disabled { opacity:.65; }
 </style>
 </head>
 <body>
@@ -212,6 +215,11 @@ dialog button { background:#225448; color:white; font-weight:700; }
 </div>
 <button type="button" id="hint-toggle" aria-expanded="false" aria-controls="hint">Vull una pista</button>
 <p id="hint" hidden></p>
+</form>
+<form id="gift-form" hidden>
+<label for="gift-school">A quina escola vols regalar els punts?</label>
+<select id="gift-school" required></select>
+<button type="submit">Dona 10.000 punts</button>
 </form>
 <p id="feedback" aria-live="polite"></p>
 <button type="button" id="close">Tanca</button>
@@ -471,6 +479,11 @@ function refresh() {
 function openDoor(day) {
   activeDay = day;
   const available = dateKey(new Date()) >= unlockDate(day);
+  giftForm.hidden = true;
+  if (day === 24 && available) {
+    openSchoolGift();
+    return;
+  }
   title.textContent = day + " de desembre";
   question.textContent = available ? challenges[day - 1][0] : "Aquest sobre s’obrirà el " + day + " de desembre.";
   const sceneClue = document.querySelector("#scene-clue");
@@ -505,6 +518,125 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   checkAnswer(answer.value);
 });
+
+const giftForm = document.querySelector("#gift-form");
+const giftSchool = document.querySelector("#gift-school");
+const giftButton = giftForm.querySelector("button");
+const giftKey = "maduka-advent-2026:school-gift";
+const giftPoints = 10000;
+const rankingUrl = "https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChCE-r8rM7kWGsoMWG9RFl3ngeTcihUcjdTPHMPgqDiqz-2vrk/exec";
+let giftBusy = false;
+let giftSchools = new Map();
+
+function getGift() {
+  const saved = JSON.parse(localStorage.getItem(giftKey) || "null");
+  return /^Advent26-[a-f0-9]{16}$/.test(saved?.name) && saved.school ? saved : null;
+}
+
+async function rankingRequest(payload) {
+  const response = await fetch(rankingUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(45000),
+    ...(payload ? {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(payload)
+    } : {})
+  });
+  const result = await response.json();
+  if (!response.ok || result.ok === false || !Array.isArray(result.entries)) throw Error("ranking");
+  return result;
+}
+
+async function openSchoolGift() {
+  title.textContent = "24 de desembre";
+  question.textContent = "Tens 10.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
+  document.querySelector("#scene-clue").hidden = true;
+  form.hidden = true;
+  delete feedback.dataset.success;
+  feedback.textContent = "";
+  dialog.showModal();
+  try {
+    const gift = getGift();
+    if (gift?.sent) {
+      feedback.textContent = "Has regalat 10.000 punts a " + gift.school + ".";
+      return;
+    }
+    giftSchool.replaceChildren(new Option("Tria una escola", ""));
+    giftForm.hidden = false;
+    giftSchool.disabled = true;
+    giftButton.disabled = true;
+    feedback.textContent = "Carregant les escoles…";
+    if (gift) {
+      giftSchool.append(new Option(gift.school, gift.school, true, true));
+    } else {
+      const result = await rankingRequest();
+      if (!dialog.open || activeDay !== 24) return;
+      giftSchools = new Map((result.schools || [])
+        .filter(school => typeof school?.name === "string" && school.name.trim())
+        .map(school => [school.name, school.town || ""]));
+      if (!giftSchools.size) throw Error("directory");
+      for (const [name, town] of [...giftSchools].sort(([a],[b]) => a.localeCompare(b,"ca"))) {
+        giftSchool.append(new Option(town ? name + " · " + town : name, name));
+      }
+    }
+    giftSchool.disabled = Boolean(gift);
+    giftButton.disabled = giftBusy;
+    feedback.textContent = giftBusy ? "Enviant els punts…" : "";
+    (gift ? giftButton : giftSchool).focus();
+  } catch {
+    if (dialog.open && activeDay === 24) {
+      feedback.textContent = "No s’han pogut carregar les escoles. Tanca el sobre i torna’l a obrir per reintentar-ho.";
+    }
+  }
+}
+
+giftForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (giftBusy || activeDay !== 24 || dateKey(new Date()) < unlockDate(24)) return;
+  giftBusy = true;
+  giftButton.disabled = true;
+  const school = giftSchool.value;
+  try {
+    await navigator.locks.request(giftKey, async () => {
+      let gift = getGift();
+      if (!gift) {
+        if (!giftSchools.has(school)) throw Error("school");
+        gift = {
+          name: "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
+          school, schoolTown: giftSchools.get(school), grade: "5è", score: giftPoints
+        };
+        localStorage.setItem(giftKey, JSON.stringify(gift));
+      }
+      if (!gift.sent) {
+        giftSchool.disabled = true;
+        if (activeDay === 24 && dialog.open) feedback.textContent = "Enviant els punts…";
+        const result = await rankingRequest(gift);
+        if (result.ok !== true || !result.entries.some(entry =>
+          entry.name?.toLowerCase() === gift.name.toLowerCase() &&
+          Number(entry.score) === giftPoints)) throw Error("unconfirmed gift");
+        localStorage.setItem(giftKey, JSON.stringify({...gift, sent:true}));
+      }
+      if (activeDay === 24 && dialog.open) {
+        giftForm.hidden = true;
+        completeChallenge();
+        feedback.textContent = "Has regalat 10.000 punts a " + gift.school + "!";
+      } else {
+        solved.add(24);
+        localStorage.setItem(storageKey, JSON.stringify([...solved]));
+        refresh();
+      }
+    });
+  } catch {
+    if (activeDay === 24 && dialog.open) {
+      feedback.textContent = "No s’ha pogut confirmar el regal. Torna-ho a provar.";
+      giftButton.disabled = false;
+    }
+  } finally {
+    giftBusy = false;
+  }
+});
+
 function checkAnswer(response) {
   const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
   if (!valid) {

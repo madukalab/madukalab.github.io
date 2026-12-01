@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calendari d’Advent 2026 · MADUKA</title>
+<title>Calendar d'Advent 2026</title>
 <link rel="icon" href="../favicon.png">
 <style>
 * { box-sizing:border-box; }
@@ -32,15 +32,7 @@ header a { color:inherit; font-weight:900; letter-spacing:.08em; text-decoration
   letter-spacing:-.06em;
   text-wrap:balance;
 }
-.calendar-heading h1 span {
-  display:block;
-  margin-top:.7rem;
-  color:#f2bb75;
-  font-size:.58em;
-  letter-spacing:-.035em;
-}
-.intro { margin:1.4rem 0 .65rem; color:#ddd6bf; }
-#progress { margin:0; color:#ffd18d; font-weight:650; }
+#progress { margin:.85rem 0 0; color:#ffd18d; font-weight:650; }
 #calendar {
   display:grid;
   grid-template-columns:repeat(8,minmax(0,1fr));
@@ -163,8 +155,6 @@ dialog button { background:#225448; color:white; font-weight:700; }
 }
 @media (max-width:980px) {
   .calendar-frame { grid-template-columns:1fr; min-height:0; text-align:center; }
-  .calendar-heading h1 span { display:inline; margin:0 .2em; }
-  .intro { margin:.8rem 0 .3rem; }
 }
 @media (max-width:640px) {
   #calendar { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,440px); margin:auto; }
@@ -203,8 +193,7 @@ dialog button { background:#225448; color:white; font-weight:700; }
 <main>
 <section class="calendar-frame" aria-labelledby="calendar-title">
   <div class="calendar-heading">
-    <h1 id="calendar-title">Calendari d’Advent <span>2026</span></h1>
-    <p class="intro">Obre un sobre i descobreix el repte del dia.</p>
+    <h1 id="calendar-title">Calendar d'Advent 2026</h1>
     <p id="progress" aria-live="polite"></p>
   </div>
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>

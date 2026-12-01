@@ -2,11 +2,10 @@
 
 :root {
   color-scheme: dark;
-  --case: #1b2e3b;
   --light: #f3f6f7;
   --muted: #bac9d0;
   --accent: #66efc9;
-  --lcd-ink: #103a34;
+  --lcd-ink: #142a15;
 }
 
 body {
@@ -24,10 +23,17 @@ body {
   width: min(100%, 540px);
   margin-inline: auto;
   padding: clamp(14px, 4.5vw, 28px);
-  border: 1px solid #485d6a;
-  border-radius: 30px;
-  background: linear-gradient(155deg, #2b414e, var(--case) 55%);
-  box-shadow: 0 7px 0 #081117, 0 22px 50px #0006, inset 0 1px #ffffff20;
+  border: 2px solid #4debf5;
+  border-bottom-color: #008494;
+  border-radius: 37px;
+  background: linear-gradient(150deg, #36ebf5, #05becf 47%, #008b9e);
+  box-shadow:
+    inset 0 2px 3px #d8ffffdc,
+    inset 0 -7px 10px #00445466,
+    0 7px 0 #006373,
+    0 11px 0 #003d4a,
+    0 22px 42px #0008;
+  color: #07333a;
 }
 
 .maduka-link {
@@ -56,10 +62,10 @@ h1 {
   min-height: clamp(116px, 19vh, 156px);
   padding: 10px clamp(12px, 4vw, 22px);
   margin-bottom: 18px;
-  border: 4px solid #14242c;
-  border-radius: 16px;
-  background: linear-gradient(150deg, #d5fff2, #a4e1d1);
-  box-shadow: inset 0 3px 8px #12443a40, 0 1px #ffffff30;
+  border: 7px solid #152e34;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #cce4a0, #9cb673);
+  box-shadow: inset 0 3px 8px #29402380, 0 1px 2px #c9ffffb0, 0 -2px 3px #006173a0;
   color: var(--lcd-ink);
   text-align: right;
   font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -70,7 +76,9 @@ h1 {
 .display {
   font-size: clamp(2.4rem, 9.5vw, 4.4rem);
   line-height: 1.05;
-  letter-spacing: -.07em;
+  letter-spacing: -.06em;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   transform-origin: right center;
 }
@@ -88,16 +96,16 @@ h1 {
 }
 
 .key {
-  --key-shadow: #859aa5;
+  --key-shadow: #09171b;
   position: relative;
   min-height: clamp(48px, 8.5vh, 70px);
   padding: 4px;
   overflow: hidden;
   border: 1px solid #ffffff35;
   border-radius: 13px;
-  background: #e8eff2;
-  color: #162c38;
-  box-shadow: 0 4px 0 var(--key-shadow);
+  background: linear-gradient(160deg, #3f535b, #202f35 70%);
+  color: #fff;
+  box-shadow: inset 0 1px 1px #ffffff45, 0 4px 0 var(--key-shadow), 0 6px 6px #00434d77;
   font: 750 clamp(1.6rem, 5vw, 2.35rem)/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -108,20 +116,20 @@ h1 {
 .key span, .key small { position: relative; z-index: 1; }
 .key small { display: block; margin-top: 3px; font-size: .7rem; }
 .key.utility {
-  --key-shadow: #223b48;
-  background: #496471;
-  color: var(--light);
+  --key-shadow: #10282e;
+  background: linear-gradient(160deg, #445e64, #233b42);
+  color: #fff;
   font-size: 1.3rem;
 }
 .key.operator {
-  --key-shadow: #164a48;
-  background: #29635f;
-  color: #e4fff7;
+  --key-shadow: #994800;
+  background: linear-gradient(150deg, #ffae33, #f28300 80%);
+  color: #2f1a08;
 }
 .key.equals {
-  --key-shadow: #2f9d83;
-  background: var(--accent);
-  color: #103b31;
+  --key-shadow: #2c6800;
+  background: linear-gradient(150deg, #b8ff5d, #67d80c 80%);
+  color: #183000;
 }
 
 .span-2 { grid-column: span 2; }
@@ -150,7 +158,7 @@ h1 {
 .message {
   min-height: 1.4em;
   margin: 15px 0 0;
-  color: var(--muted);
+  color: #072e35;
   font-size: .875rem;
   font-weight: 600;
   text-align: center;
@@ -257,7 +265,7 @@ h1 {
 .challenge-feedback { margin: 10px 0 0; color: #b6ffe9; line-height: 1.45; }
 .challenge-feedback:empty { margin: 0; }
 .challenge-jump { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 700; }
-.calculator > .challenge-jump { float: right; margin: 0; padding-block: 4px; font-size: .85rem; }
+.calculator > .challenge-jump { color: #07333a; float: right; margin: 0; padding-block: 4px; font-size: .85rem; }
 
 @media (min-width: 780px) {
   .calculator-layout {

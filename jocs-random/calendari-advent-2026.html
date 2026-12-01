@@ -327,37 +327,46 @@ body {
   background:radial-gradient(ellipse at 42% 45%,#bb884e,#573921 62%,#31231a);
   box-shadow:0 1px 1px #1e130ede,1px 3px 4px #170f0c99,2px 6px 8px #170f0c42;
 }
-.door .door-panel {
-  overflow:hidden; border:0; border-radius:0;
-  background:var(--paper); box-shadow:none;
-}
-.door .door-panel:first-of-type {border-radius:3px 0 0 3px;}
-.door .door-panel + .door-panel {border-radius:0 3px 3px 0;}
-.door .door-panel::before,.door .door-panel::after {content:none;}
-.envelope-print {
-  position:absolute; inset:0 auto 0 0; width:200%;
-  background:linear-gradient(145deg,#fff1,transparent 58%,#38221322),var(--grain),var(--paper);
+
+.door { --paper:#f0d7af; --ink:#602c2c; }
+.door:nth-child(4n+2) { --paper:#873c4c; --ink:#fff1d2; }
+.door:nth-child(4n+3) { --paper:#295b4d; --ink:#fff1d2; }
+.door:nth-child(4n) { --paper:#bf8b59; --ink:#301d19; }
+.door[data-solved="true"] { --paper:#efcb87; --ink:#562f18; }
+.envelope-pocket,.envelope-lid {
+  position:absolute; inset:0; border-radius:3px; pointer-events:none;
+  background:linear-gradient(145deg,#fff2,#50362118),var(--grain),var(--paper);
   background-blend-mode:normal,soft-light,normal;
-  box-shadow:inset 1px 1px #fff5,inset -1px -1px #36231540;
 }
-.door-panel + .door-panel .envelope-print {left:auto;right:0;}
-.envelope-print::before {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(165deg,#fff3,#57311c1a 52%,transparent 53%),var(--grain),var(--paper);
-  background-blend-mode:normal,soft-light,normal;
-  clip-path:polygon(0 0,100% 0,50% 51%);
+.envelope-pocket { z-index:2; clip-path:polygon(0 0,50% 50%,100% 0,100% 100%,0 100%); }
+.envelope-lid {
+  z-index:3; transform-origin:50% 0;
+  height:59%; clip-path:polygon(0 0,100% 0,55% 86%,54% 96%,50% 100%,46% 96%,45% 86%);
+  background:linear-gradient(160deg,#fff4,#41241529),var(--grain),var(--paper);
+  transition:transform 470ms cubic-bezier(.27,.58,.32,1);
 }
-.envelope-print::after {
-  content:"✦"; position:absolute; left:50%; top:46%; transform:translate(-50%,-50%);
-  display:grid;place-items:center; width:21%; aspect-ratio:1;
-  border-radius:45% 52% 47% 54%;
-  background:radial-gradient(ellipse at 32% 22%,#c77d66,#973f43 45%,#692b37 82%);
-  color:#e4ad8c; font:clamp(8px,1vw,15px)/1 Georgia,serif;
-  box-shadow:inset 1px 1px 1px #f4b39b99,inset -1px -2px 1px #552228a6,1px 2px 3px #361b1b66;
+.envelope-lid::after {
+  content:"✦"; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+  display:grid;place-items:center; width:17%; aspect-ratio:1; border-radius:46% 54% 49% 47%;
+  font:clamp(7px,.9vw,14px)/1 Georgia,serif; color:#ffd2af;
+  background:radial-gradient(ellipse at 32% 22%,#ca8270,#973f43 45%,#692b37 82%);
+  box-shadow:inset 1px 1px #e9af91,1px 2px 3px #381b2066;
 }
-.door .door-number { top:76%; font-size:.72em; }
-#calendar .door-panel {color:var(--ink);}
-#calendar .door[data-solved="true"] .envelope-print {--paper:#efcb87;--ink:#562f18;}
+.envelope-note {
+  position:absolute; inset:7% 7% 9%; border-radius:3px; opacity:0;
+  color:#b78138; background:#fff0cd; font:1.2rem/1.6 Georgia,serif;
+}
+#calendar .door-number {
+  z-index:4; left:0; width:100%; top:75%; clip-path:none; color:var(--ink); font-size:.72em;
+}
+.door[data-opening] .envelope-lid { transform:rotateX(155deg); }
+.door[data-opening] .envelope-note { animation:lift-note 680ms ease-out both; }
+@keyframes lift-note {
+  0%,35% {opacity:0; transform:translateY(0);}
+  50% {opacity:1;}
+  100% {opacity:1; transform:translateY(-28%);}
+}
+@media (prefers-reduced-motion:reduce) { .envelope-lid {transition:none;} }
 @media (max-width:640px) {
   #calendar {grid-template-columns:repeat(4,minmax(0,1fr));}
   #calendar .door {aspect-ratio:1.22;}
@@ -613,16 +622,12 @@ const doors = challenges.map((_, index) => {
   const door = document.createElement("button");
   door.type = "button";
   door.className = "door";
-  for (let side = 0; side < 2; side++) {
-    const panel = document.createElement("span");
-    panel.className = "door-panel";
-    panel.setAttribute("aria-hidden", "true");
-    const number = document.createElement("span");
-    number.className = "door-number";
-    const paper = document.createElement("span");
-    paper.className = "envelope-print";
-    panel.append(paper, number);
-    door.append(panel);
+  for (const part of ["envelope-note", "envelope-pocket", "envelope-lid", "door-number"]) {
+    const layer = document.createElement("span");
+    layer.className = part;
+    layer.setAttribute("aria-hidden", "true");
+    if (part === "envelope-note") layer.textContent = "✦";
+    door.append(layer);
   }
   door.addEventListener("click", () => {
     if (openingDoor || dialog.open) return;
@@ -632,7 +637,7 @@ const doors = challenges.map((_, index) => {
     }
     openingDoor = door;
     door.dataset.opening = "";
-    setTimeout(() => openDoor(day), 520);
+    setTimeout(() => openDoor(day), 680);
   });
   calendar.append(door);
   return door;

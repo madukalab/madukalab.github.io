@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendari d’Advent 2026 · MADUKA</title>
+<link rel="icon" href="../favicon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1c33;color:#fff4dd;font:1rem/1.5 system-ui,sans-serif}
+header,main{width:min(920px,92%);margin:auto}
+header{padding:1.2rem 0} header a{color:inherit;text-decoration:none;font-weight:850}
+main{text-align:center;padding-bottom:3rem}
+h1{margin:0} h1 img{display:block;width:min(100%,680px);height:auto;margin:auto;border-radius:20px}
+#progress{color:#ffd787}
+#calendar{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+button,input{font:inherit} button{cursor:pointer}
+.door{min-height:78px;border:2px solid #6f879f;border-radius:14px;background:#233951;color:#fff4dd;font-size:1.6rem;font-weight:800}
+.door[data-open="true"]{background:#a12938;border-color:#ea7780}
+.door[data-solved="true"]{background:#175548;border-color:#7fcfae}
+.door[aria-current="date"]{outline:2px solid #ffd787;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffbf3b;outline-offset:3px}
+dialog{width:min(460px,92vw);border:0;border-radius:18px;padding:1.5rem;background:#fff4dd;color:#11233a}
+dialog::backdrop{background:#040e20bb}
+dialog h2{margin:0}
+form{display:grid;gap:.6rem} input,dialog button{padding:.55rem .75rem;border-radius:8px;border:1px solid #67778a}
+dialog button{background:#233951;color:white}
+#feedback{min-height:1.5em;margin:.75rem 0}
+#close{background:transparent;color:inherit}
+@media(max-width:520px){#calendar{grid-template-columns:repeat(4,1fr)}.door{min-height:64px}}
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="MADUKA, torna a Jocs random">MADUKA</a></header>
+<main>
+<h1><img src="portada-calendari-advent-2026.webp" width="1200" height="800" alt="Calendari d’Advent 2026"></h1>
+<p>Obre una finestreta cada dia de desembre fins al 24 i resol el repte!</p>
+<p id="progress" aria-live="polite"></p>
+<div id="calendar" aria-label="Finestretes del calendari"></div>
+</main>
+<dialog aria-labelledby="day-title">
+<h2 id="day-title"></h2>
+<p id="question"></p>
+<form>
+<label for="answer">La teva resposta</label>
+<input id="answer" required autocomplete="off">
+<button>Comprova</button>
+</form>
+<p id="feedback" aria-live="polite"></p>
+<button type="button" id="close">Tanca</button>
+</dialog>
+<script>
+const challenges = [
+  ["Quantes puntes tenen en total tres estrelles de cinc puntes?", "15"],
+  ["Què creix com més terra en treus?", "forat|un forat"],
+  ["Quin nombre segueix? 2, 4, 8, 16…", "32"],
+  ["Tinc tecles blanques i negres i faig música. Què soc?", "piano|un piano"],
+  ["Quants minuts són un quart d’hora?", "15"],
+  ["Posa en ordre les lletres N, U, E i forma una paraula d’hivern.", "neu"],
+  ["Si tens sis parells de mitjons, quants mitjons tens?", "12"],
+  ["Quin planeta és conegut com el planeta vermell?", "mart"],
+  ["Quants costats té un hexàgon?", "6"],
+  ["Si avui és dimarts, quin dia serà demà passat?", "dijous"],
+  ["Porto la casa a sobre i deixo un rastre brillant. Quin animal soc?", "cargol|un cargol|caragol|un caragol"],
+  ["Quina és la meitat de 50 més 5? Calcula primer la meitat de 50.", "30"],
+  ["Quantes lletres té la paraula «desembre»?", "8"],
+  ["Un trineu porta 4 sacs amb 7 regals a cada sac. Quants regals hi ha?", "28"],
+  ["Quina és la primera vocal d’«hivern»?", "i"],
+  ["Quin nombre falta? 1, 1, 2, 3, 5, __, 13.", "8"],
+  ["Quin satèl·lit natural gira al voltant de la Terra?", "lluna|la lluna"],
+  ["Quants quarts necessites per fer una unitat sencera?", "4"],
+  ["Com s’anomena l’aigua en estat sòlid?", "gel|el gel|glaç|el glaç"],
+  ["Quantes cares té un dau cúbic?", "6"],
+  ["Si reparteixes 24 neules entre 8 persones, quantes en rep cadascuna?", "3"],
+  ["Completa el nom de la cançó «El noi de la …».", "mare"],
+  ["Quin color surt quan barreges pintura blava i groga?", "verd"],
+  ["Quants reptes hi ha en aquest calendari si n’hi ha un cada dia de l’1 al 24?", "24"]
+];
+const storageKey = "maduka-advent-2026";
+let saved;
+try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+const solved = new Set(Array.isArray(saved) ? saved.filter(day => Number.isInteger(day) && day >= 1 && day <= 24) : []);
+const calendar = document.querySelector("#calendar");
+const progress = document.querySelector("#progress");
+const dialog = document.querySelector("dialog");
+const title = document.querySelector("#day-title");
+const question = document.querySelector("#question");
+const form = document.querySelector("form");
+const answer = document.querySelector("#answer");
+const feedback = document.querySelector("#feedback");
+const dateFormat = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
+const dateKey = date => Number(dateFormat.formatToParts(date).filter(part => part.type !== "literal").map(part => part.value).join(""));
+const unlockDate = day => 20261200 + day;
+const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normalize("NFD").replace(/\p{M}/gu, "");
+let activeDay = 0;
+const doors = challenges.map((_, index) => {
+  const day = index + 1;
+  const door = document.createElement("button");
+  door.type = "button";
+  door.className = "door";
+  door.addEventListener("click", () => openDoor(day));
+  calendar.append(door);
+  return door;
+});
+function refresh() {
+  const today = dateKey(new Date());
+  doors.forEach((door, index) => {
+    const day = index + 1;
+    const available = today >= unlockDate(day);
+    door.dataset.open = available;
+    door.dataset.solved = solved.has(day);
+    door.textContent = solved.has(day) ? day + " ✓" : day;
+    const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
+    door.setAttribute("aria-label", day + " de desembre, " + status);
+    if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
+    else door.removeAttribute("aria-current");
+  });
+  progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 reptes resolts";
+}
+function openDoor(day) {
+  activeDay = day;
+  const available = dateKey(new Date()) >= unlockDate(day);
+  title.textContent = day + " de desembre";
+  question.textContent = available ? challenges[day - 1][0] : "Aquesta finestreta s’obrirà el " + day + " de desembre.";
+  form.reset();
+  form.hidden = !available || solved.has(day);
+  form.style.display = form.hidden ? "none" : "";
+  feedback.textContent = solved.has(day) ? "Ja has resolt aquest repte!" : "";
+  dialog.showModal();
+  if (!form.hidden) answer.focus();
+}
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(answer.value));
+  if (!valid) {
+    feedback.textContent = "Prova-ho un altre cop!";
+    answer.select();
+    return;
+  }
+  solved.add(activeDay);
+  try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
+  refresh();
+  form.hidden = true;
+  form.style.display = "none";
+  feedback.textContent = "Molt bé! Has resolt el repte.";
+  document.querySelector("#close").focus();
+});
+document.querySelector("#close").addEventListener("click", () => dialog.close());
+document.addEventListener("visibilitychange", refresh);
+setInterval(refresh, 60000);
+refresh();
+</script>
+</body>
+</html>

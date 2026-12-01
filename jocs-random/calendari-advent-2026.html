@@ -216,6 +216,54 @@ header, main { position:relative; z-index:1; }
   .snowfall { display:none; }
   .snowfall span { animation:none; }
 }
+
+body {
+  background:
+    linear-gradient(90deg,#081e26dc,#0a252948 52%,#091e2850),
+    #102a32 url("./advent-panoramic.webp") center center / cover no-repeat fixed;
+}
+.calendar-heading h1 { text-shadow:0 3px 20px #061820; }
+#progress {
+  display:inline-block;
+  padding:.28rem .8rem;
+  border-radius:20px;
+  background:#102a31e8;
+}
+#calendar {
+  padding:clamp(12px,1.7vw,25px);
+  background:#112e31bb;
+  border-color:#ffe0ad59;
+}
+.door { border-radius:9px; }
+.door-panel {
+  --paper:#f0d7af;
+  --ink:#602c2c;
+  border:1px solid #e8c38991;
+  background:
+    radial-gradient(ellipse at 42% 25%,#fff2 0%,transparent 60%),
+    repeating-linear-gradient(130deg,#fff0 0 4px,#fff1 5px,#fff0 6px),
+    var(--paper);
+  box-shadow:inset 0 0 0 3px #2b191224;
+}
+.door-panel:first-of-type { border-radius:9px 0 0 9px; border-right:0; }
+.door-panel + .door-panel { border-radius:0 9px 9px 0; border-left:1px solid #2e201c35; }
+.door-panel::before {
+  top:12%;
+  width:18%;
+  background:#a35b36;
+  box-shadow:inset 0 1px #ffd78b9e,0 1px 3px #311b125e;
+}
+.door:nth-child(4n+2) .door-panel { --paper:#873c4c; --ink:#fff1d2; }
+.door:nth-child(4n+3) .door-panel { --paper:#295b4d; --ink:#fff1d2; }
+.door:nth-child(4n) .door-panel { --paper:#bf8b59; --ink:#301d19; }
+.door[data-solved="true"] .door-panel {
+  --paper:#f9cc78;
+  --ink:#4e2c18;
+  box-shadow:inset 0 0 0 3px #fff3,0 0 12px #ffd26b70;
+}
+@media (max-width:640px) {
+  body { background-attachment:scroll; }
+}
 </style>
 </head>
 <body>

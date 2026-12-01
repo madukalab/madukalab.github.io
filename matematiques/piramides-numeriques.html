@@ -2524,6 +2524,41 @@ body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66
 body.marquez-theme #school-ranking .school-ranking-scroll { scrollbar-color: #b66b70 var(--paper); }
 body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thumb { background: #b66b70; }
 
+
+/* Ajuda actualitzada i accés destacat a l’exemple. */
+.support-trigger.example-trigger {
+  min-height: 78px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  border-width: 2px;
+}
+.example-trigger-title { font-size: 19px; line-height: 1.3; font-weight: 900; }
+.example-trigger-description { font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--muted); }
+#info-dialog .game-info { font-size: 14px; padding: 12px 0 0; }
+#info-dialog .info-lead { color: var(--ink); font-size: 16px; }
+#info-dialog .info-section { padding: 16px 0 8px; border-bottom: 1px solid var(--line); }
+#info-dialog .info-section h3 { margin: 0 0 10px; font-size: 17px; }
+#info-dialog ul { padding-left: 21px; margin: 8px 0 12px; }
+#info-dialog li { margin-bottom: 8px; }
+#info-dialog .game-info table { font-size: 13px; }
+#info-dialog .game-info tbody th { background: transparent; font-weight: 700; }
+.info-highlight { padding: 12px 14px; border-radius: 12px; background: var(--given); color: var(--ink); line-height: 1.6; }
+.info-footnote { margin-top: 16px !important; color: var(--muted); font-size: 12px; }
+#example-dialog .example { gap: 7px; margin: 24px auto; }
+#example-dialog .example .row { gap: 7px; }
+#example-dialog .example .cell {
+  width: clamp(42px, 12vw, 64px);
+  height: clamp(38px, 10vw, 54px);
+  font-size: clamp(20px, 5vw, 28px);
+  border-radius: 10px;
+}
+.example-steps { padding-left: 23px; line-height: 1.7; }
+.example-steps li { padding-left: 3px; margin-bottom: 10px; }
+body.marquez-theme .info-highlight { background: #352833; color: #fff3e7; }
 </style>
 </head>
 
@@ -2824,9 +2859,10 @@ body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thu
           Info
         </button>
 
-        <button class="mode support-trigger" type="button"
+        <button class="mode support-trigger example-trigger" type="button"
           data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog">
-          Veure un exemple
+          <span class="example-trigger-title">Veure’n un exemple</span>
+          <span class="example-trigger-description">Una piràmide resolta, pas a pas</span>
         </button>
       </aside>
     </div>
@@ -3031,124 +3067,71 @@ body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thu
       <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
     </header>
     <div class="support-modal-body"><div class="game-info">
-            <h3>Com es juga?</h3>
+      <p class="info-lead"><strong>Cada casella és la suma de les dues que té just a sota.</strong> Completa tots els buits per resoldre la piràmide.</p>
 
-            <p>
-              Tria el nivell i prem <strong>Comença</strong>
-              una sola vegada per iniciar la partida.
-            </p>
+      <section class="info-section" aria-labelledby="info-start-title">
+        <h3 id="info-start-title">1. Prepara’t i comença</h3>
+        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. A la pantalla de controls, prem <strong>Comença</strong>: el rellotge s’inicia en aquell moment.</p>
+        <ul>
+          <li><strong>Escriu el nombre que calgui</strong> a cada buit. Amb decimals, pots fer servir coma o punt: 2,5 o 2.5.</li>
+          <li>Passa d’una casella a una altra amb les <strong>fletxes del teclat</strong>, amb Tab o clicant-hi.</li>
+          <li>La piràmide es valida automàticament quan totes les respostes són correctes. Amb <strong>Comprova</strong> pots revisar els errors.</li>
+        </ul>
+        <p class="info-highlight"><strong>Només has de prémer Comença una vegada.</strong> Quan completes una piràmide, n’apareix una altra i el temps total continua avançant.</p>
+      </section>
 
-            <p>
-              Cada casella és la suma de les dues que té just a sota.
-              Completa els buits. Les caselles de color són les pistes.
-            </p>
+      <section class="info-section" aria-labelledby="info-points-title">
+        <h3 id="info-points-title">2. Tria el repte i guanya punts</h3>
+        <p>Cada piràmide resolta suma punts a la partida. <strong>Com més ràpid la resolguis i més alt sigui el nivell, més punts guanyes.</strong></p>
+        <table>
+          <thead><tr><th scope="col">Nivell</th><th scope="col">Repte</th><th scope="col">Punts</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Fàcil</th><td>Base donada</td><td>×1</td></tr>
+            <tr><th scope="row">Mitjà</th><td>Buits a la base</td><td>×1,25</td></tr>
+            <tr><th scope="row">Difícil</th><td>Nombres decimals</td><td>×1,5</td></tr>
+            <tr><th scope="row">Molt difícil</th><td>Decimals i buits a la base</td><td>×2</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-            <p>
-              Pots moure’t entre els buits amb les
-              <strong>quatre fletxes del teclat</strong> o amb Tab.
-            </p>
+      <section class="info-section" aria-labelledby="info-timed-title">
+        <h3 id="info-timed-title">3. Contrarellotge · opcional</h3>
+        <p>Si l’actives, <strong>cada 30 segons s’esborra un número a l’atzar</strong>: pot ser una pista o una resposta que ja havies escrit.</p>
+        <p>Guanyes un <strong>25 % extra</strong> si el mantens activat des de l’inici fins al final de la piràmide. Si l’actives quan ja l’has començada, podràs obtenir l’extra a la següent.</p>
+        <p><strong>Reinicia la piràmide</strong> recupera les pistes inicials i torna a posar el compte enrere a 30 segons. El temps emprat per resoldre-la continua comptant.</p>
+      </section>
 
-            <p>
-              Quan resolguis una piràmide, se’n generarà una altra
-              automàticament. El rellotge mostra el temps total
-              de la partida.
-            </p>
+      <section class="info-section" aria-labelledby="info-marquez-title">
+        <h3 id="info-marquez-title">4. Mode Marc Márquez · opcional</h3>
+        <p>Activa’l per jugar amb ambient de cursa, moviment i efectes visuals, <strong>sense so</strong>. A mesura que acumules punts apareixen reptes sorpresa.</p>
+        <p>A la <strong>Piràmide 93</strong>, completa les sis caselles perquè el cim sigui 93. En resoldre-la reps <strong>1093 punts extra</strong>, a més dels punts habituals.</p>
+      </section>
 
-            <h3>Com es guanyen punts?</h3>
+      <section class="info-section" aria-labelledby="info-register-title">
+        <h3 id="info-register-title">5. Registra la puntuació</h3>
+        <p>Prem el botó de registre <strong>sota el joc</strong>. Els punts s’envien amb l’àlies, el curs i l’escola que has indicat en entrar.</p>
+        <p>Al rànquing es conserva <strong>la millor partida de cada àlies i escola</strong>. Tornar a jugar no suma una partida a l’anterior: si superes el rècord, el substitueixes.</p>
+        <p>Espera el missatge <strong>«Puntuació registrada!»</strong>. Si la connexió va lenta, pots continuar jugant: l’enviament queda pendent en aquest navegador i es reintenta automàticament. «Pendent» encara no vol dir «registrada».</p>
+        <p>Per canviar d’alumne, confirma primer el registre i després recarrega la pàgina.</p>
+      </section>
 
-            <p>
-              Els punts depenen del temps dedicat a cada piràmide.
-              Com més ràpid la resolguis, més punts obtindràs.
-            </p>
-
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Nivell</th>
-                  <th scope="col">Multiplicador</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Fàcil</td><td>×1</td></tr>
-                <tr><td>Mitjà</td><td>×1,25</td></tr>
-                <tr><td>Difícil</td><td>×1,5</td></tr>
-                <tr><td>Molt difícil</td><td>×2</td></tr>
-              </tbody>
-            </table>
-
-            <h3>Contrarellotge</h3>
-
-            <p>
-              Si l’actives, cada 30 segons s’esborra una pista
-              o una resposta a l’atzar.
-            </p>
-
-            <p>
-              Si el mantens activat des del començament de la piràmide,
-              guanyes un <strong>25 % extra</strong>.
-              Si l’actives a mitja piràmide, el bonus estarà
-              disponible a la següent.
-            </p>
-
-            <p>
-              Amb <strong>Reinicia la piràmide</strong> recuperes
-              les pistes inicials i el compte enrere torna a 30 segons.
-              El temps dedicat a la piràmide continua comptant.
-            </p>
-
-            <h3>Mode Marc Márquez</h3>
-
-            <p>
-              Activa la casella per transformar tota la pàgina
-              en un ambient de cursa.
-            </p>
-
-            <p>
-              Cada cert nombre de punts apareixerà una piràmide
-              especial del 93 amb moto, fum i moviment.
-            </p>
-
-            <p>
-              Completa les sis caselles del repte especial
-              i aconsegueix <strong>1093 punts extra</strong>,
-              a més dels punts habituals.
-            </p>
-
-            <p>El mode Marc Márquez funciona sense so.</p>
-
-            <p>
-              Si desactives el mode durant un especial,
-              es prepararà una piràmide normal del nivell seleccionat.
-            </p>
-
-            <h3>Com es registra el resultat?</h3>
-
-            <p>
-              Prem <strong>Registra la puntuació</strong>.
-              S’enviaran els punts amb les dades que has introduït
-              en entrar.
-            </p>
-
-            <p>
-              Es conserva la millor partida de cada àlies i escola.
-              Pots continuar jugant i registrar un resultat superior.
-            </p>
-
-            <p>
-              Es mostren els 20 primers jugadors.
-              Prem <strong>Mostra’n més</strong> per veure la resta.
-            </p>
-
-            <p>
-              Per començar el torn d’un altre alumne,
-              registra el resultat i recarrega la pàgina.
-            </p>
-          </div></div>
+      <section class="info-section" aria-labelledby="info-ranking-title">
+        <h3 id="info-ranking-title">6. Consulta els rànquings i el mapa</h3>
+        <ul>
+          <li><strong>Individual:</strong> busca el teu àlies o baixa amb el scroll intern per veure totes les posicions.</li>
+          <li><strong>Escoles:</strong> sumem la millor puntuació de cada àlies del centre. Només hi apareixen escoles amb punts. També pots baixar per tota la llista amb scroll.</li>
+          <li><strong>Fletxes:</strong> indiquen pujades o baixades de posició detectades en aquest navegador.</li>
+          <li><strong>Mapa:</strong> clica un punt per veure les escoles del municipi. Fes servir la roda per apropar o allunyar, el doble clic per ampliar i arrossega per moure’l.</li>
+        </ul>
+        <p>Les classificacions s’actualitzen automàticament. Si la connexió falla, es manté l’última llista guardada, quan n’hi ha una.</p>
+      </section>
+      <p class="info-footnote">Les finestres d’Info i d’exemple no aturen el rellotge. Pots consultar-les abans de prémer Comença.</p>
+    </div></div>
   </dialog>
 
   <dialog id="example-dialog" class="support-modal" aria-labelledby="example-dialog-title">
     <header class="support-modal-header">
-      <h2 id="example-dialog-title">Veure un exemple</h2>
+      <h2 id="example-dialog-title">Un exemple, pas a pas</h2>
       <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
     </header>
     <div class="support-modal-body"><div
@@ -3158,7 +3141,12 @@ body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thu
             aria-label="Piràmide resolta. Base 4, 6, 5 i 3. Pis següent 10, 11 i 8. Després 21 i 19. A dalt 40."
           ></div>
 
-          <p>4 + 6 = 10 i 6 + 5 = 11. Just a sobre, 10 + 11 = 21.</p></div>
+          <ol class="example-steps">
+            <li><strong>Comença per la base:</strong> 4 + 6 = 10, 6 + 5 = 11 i 5 + 3 = 8.</li>
+            <li><strong>Puja un pis:</strong> 10 + 11 = 21 i 11 + 8 = 19.</li>
+            <li><strong>Arriba al cim:</strong> 21 + 19 = 40.</li>
+          </ol>
+          <p class="info-highlight"><strong>I si el buit és a sota?</strong> Fes una resta: si a sobre hi ha 10 i una de les caselles de sota és 4, l’altra és 10 − 4 = 6.</p></div>
   </dialog>
 
   <script>

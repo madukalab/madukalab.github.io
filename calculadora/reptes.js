@@ -1,4 +1,6 @@
 (() => {
+  const cheer = document.querySelector("#challenge-cheer");
+  let cheerAnimation;
   const panel = document.querySelector("#reptes");
   const kind = panel.querySelector("#challenge-kind");
   const prompt = panel.querySelector("#challenge-prompt");
@@ -76,6 +78,18 @@
       answer.select();
       return;
     }
+    cheerAnimation?.cancel();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frames = reducedMotion
+      ? [{ opacity: 1 }, { opacity: 1 }]
+      : [
+          { opacity: 0, transform: "scale(.55) rotate(-12deg)" },
+          { opacity: 1, transform: "scale(1.12) rotate(5deg)", offset: .19 },
+          { opacity: 1, transform: "scale(1) rotate(-3deg)", offset: .36 },
+          { opacity: 1, transform: "scale(1) rotate(-3deg)", offset: .77 },
+          { opacity: 0, transform: "scale(.96) rotate(-3deg)" }
+        ];
+    cheerAnimation = cheer.animate(frames, { duration: 1250, easing: "ease-out" });
     const result = decimal(expected);
     solved += 1;
     count.textContent = solved === 1 ? "1 resolt" : `${solved} resolts`;

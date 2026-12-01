@@ -179,16 +179,24 @@ h1 {
 .calculator-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-  max-width: 1010px;
+  align-items: center;
+  gap: 20px;
+  max-width: 1240px;
   margin-inline: auto;
 }
-.calculator-layout .calculator, .challenges { min-width: 0; }
+.calculator-layout .calculator {
+  width: min(100%, 370px);
+  min-width: 0;
+  padding: clamp(14px, 3vw, 22px);
+}
+.calculator-layout .screen { min-height: 108px; }
+.calculator-layout .display { font-size: clamp(2.4rem, 8vw, 3.7rem); }
+.calculator-layout .key { min-height: clamp(46px, 7vh, 58px); }
+.challenges { min-width: 0; }
 .challenges {
-  width: min(100%, 540px);
+  width: min(100%, 312px);
   margin-inline: auto;
-  padding: clamp(16px, 4vw, 28px);
+  padding: 16px;
   border: 1px solid #485d6a;
   border-radius: 30px;
   background: #192d38;
@@ -201,7 +209,7 @@ h1 {
   justify-content: space-between;
   gap: 8px;
 }
-.challenge-header h2 { margin: 0; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+.challenge-header h2 { margin: 0; font-size: 1.25rem; }
 .challenge-count {
   padding: 5px 10px;
   border-radius: 999px;
@@ -210,9 +218,9 @@ h1 {
   font-size: .85rem;
   font-weight: 750;
 }
-.challenge-intro { margin: 8px 0 18px; color: var(--muted); line-height: 1.45; }
+.challenge-intro { margin: 7px 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .challenge-card {
-  padding: 16px;
+  padding: 12px;
   border: 1px solid #49766e;
   border-radius: 16px;
   background: #13262c;
@@ -223,8 +231,8 @@ h1 {
   font-size: .85rem;
   font-weight: 750;
 }
-.challenge-prompt { margin: 0; font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 750; line-height: 1.4; }
-.challenge-form { margin-top: 16px; }
+.challenge-prompt { margin: 0; font-size: 1.125rem; font-weight: 750; line-height: 1.4; }
+.challenge-form { margin-top: 12px; }
 .challenge-form label { display: block; margin-bottom: 6px; font-size: .95rem; font-weight: 650; }
 .challenge-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .challenges input, .challenges button {
@@ -235,7 +243,7 @@ h1 {
   font: inherit;
 }
 .challenges input { border-color: #9eb4be; background: #f3f6f7; color: #162c38; font-size: 1.15rem; }
-.challenges button { background: var(--accent); color: #103b31; font-weight: 750; cursor: pointer; }
+.challenges button { font-size: .85rem; background: var(--accent); color: #103b31; font-weight: 750; cursor: pointer; }
 .challenge-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .challenge-actions button { background: #2b4654; color: var(--light); }
 .challenges :focus-visible, .challenge-jump:focus-visible { outline: 3px solid #ffd97d; outline-offset: 3px; }
@@ -252,6 +260,49 @@ h1 {
 .calculator > .challenge-jump { float: right; margin: 0; padding-block: 4px; font-size: .85rem; }
 
 @media (min-width: 780px) {
-  .calculator-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .calculator-layout {
+    grid-template-columns: minmax(0, 370px) minmax(0, 312px);
+    justify-content: center;
+    min-height: calc(100svh - 2 * clamp(16px, 4vw, 36px));
+  }
   .challenge-jump, .calculator > .challenge-jump { display: none; }
 }
+
+@media (min-width: 1040px) {
+  .calculator-layout { grid-template-columns: minmax(0, 1fr) 370px minmax(0, 1fr); }
+  .calculator-layout .calculator { grid-column: 2; }
+  .challenges { grid-column: 3; margin-inline: 0; }
+}
+
+.challenge-cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.challenge-cheer-text {
+  position: relative;
+  padding: .19em .46em .25em;
+  border: 3px solid #fff3af;
+  border-radius: .45em;
+  background: #ffe279;
+  color: #233244;
+  box-shadow: 0 .11em #e78d58, 0 .23em .4em #0007;
+  font-size: clamp(2rem, 12vw, 6rem);
+  font-weight: 950;
+  letter-spacing: -.06em;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+}
+.challenge-cheer-text::before, .challenge-cheer-text::after {
+  content: "✦";
+  position: absolute;
+  color: #84ffe0;
+  text-shadow: 0 3px #163c37;
+  font-size: .45em;
+}
+.challenge-cheer-text::before { left: -.42em; top: -.42em; }
+.challenge-cheer-text::after { right: -.36em; bottom: -.37em; color: #ffd1ed; }

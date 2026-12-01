@@ -264,6 +264,42 @@ body {
 @media (max-width:640px) {
   body { background-attachment:scroll; }
 }
+
+#star-chain {
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  width:min(220px,90%);
+  margin:.8rem 0 0;
+  gap:4px;
+  color:#e7d6a858;
+  font:15px/1 Georgia,serif;
+}
+#star-chain .lit { color:#ffe598; text-shadow:0 0 7px #ffae46; }
+.door[data-opening]::before {
+  content:"✦";
+  color:#fff1b1;
+  background:radial-gradient(ellipse,#fdbd5180,transparent 70%);
+}
+.star-flight {
+  position:fixed; z-index:25; left:0; top:0;
+  pointer-events:none; line-height:1; font-size:26px;
+  color:#fff3b1; text-shadow:0 0 10px #ffad35;
+}
+@media (max-width:980px) { #star-chain { margin-inline:auto; } }
+@media (prefers-reduced-motion:no-preference) {
+  .door[aria-current="date"]:not([data-solved="true"]) {
+    animation:candlelight 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes candlelight {
+    from { box-shadow:0 0 4px #ffcf8877; }
+    to { box-shadow:0 0 0 4px #ffe4a11c,0 0 24px #ffc261ad; }
+  }
+  dialog[open] { animation:unfold .36s ease-out both; transform-origin:center bottom; }
+  @keyframes unfold {
+    from { opacity:0; transform:perspective(650px) translateY(14px) rotateX(-12deg) scale(.96); }
+    to { opacity:1; transform:none; }
+  }
+}
 </style>
 </head>
 <body>
@@ -274,6 +310,7 @@ body {
   <div class="calendar-heading">
     <h1 id="calendar-title">Calendar d'Advent 2026</h1>
     <p id="progress" aria-live="polite"></p>
+    <div id="star-chain" aria-hidden="true"></div>
   </div>
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
 </section>
@@ -535,7 +572,20 @@ const doors = challenges.map((_, index) => {
   calendar.append(door);
   return door;
 });
+const starChain = document.querySelector("#star-chain");
+const starLights = challenges.map(() => {
+  const light = document.createElement("span");
+  light.textContent = "✧";
+  starChain.append(light);
+  return light;
+});
+let rewardDay = 0;
 function refresh() {
+  starLights.forEach((light, index) => {
+    const lit = solved.has(index + 1);
+    light.textContent = lit ? "✦" : "✧";
+    light.classList.toggle("lit", lit);
+  });
   const today = dateKey(new Date());
   doors.forEach((door, index) => {
     const day = index + 1;
@@ -725,6 +775,7 @@ function checkAnswer(response) {
   completeChallenge();
 }
 function completeChallenge() {
+  if (!solved.has(activeDay)) rewardDay = activeDay;
   solved.add(activeDay);
   try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
   refresh();
@@ -752,10 +803,35 @@ function celebrate() {
 }
 document.querySelector("#close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  if (!openingDoor) return;
-  delete openingDoor.dataset.opening;
-  openingDoor = undefined;
+  if (openingDoor) {
+    delete openingDoor.dataset.opening;
+    openingDoor = undefined;
+  }
+  if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
+  rewardDay = 0;
 });
+function deliverStar(day) {
+  const source = doors[day - 1].getBoundingClientRect();
+  const destination = starLights[day - 1].getBoundingClientRect();
+  const star = document.createElement("span");
+  star.className = "star-flight";
+  star.textContent = "✦";
+  star.setAttribute("aria-hidden", "true");
+  document.body.append(star);
+  const x = source.left + source.width / 2 - 13;
+  const y = source.top + source.height / 2 - 13;
+  const endX = destination.left + destination.width / 2 - 13;
+  const endY = destination.top + destination.height / 2 - 13;
+  const flight = star.animate([
+    {transform:`translate(${x}px,${y}px) scale(.5)`},
+    {transform:`translate(${(x+endX)/2}px,${(y+endY)/2-52}px) scale(1.6) rotate(45deg)`},
+    {transform:`translate(${endX}px,${endY}px) scale(.55) rotate(90deg)`}
+  ], {duration:840,easing:"ease-in-out"});
+  flight.onfinish = () => {
+    star.remove();
+    starLights[day - 1].animate([{transform:"scale(1.85)"},{transform:"scale(1)"}],{duration:380});
+  };
+}
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();

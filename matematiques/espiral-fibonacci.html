@@ -45,9 +45,9 @@ header { border-color: #dce5df; }
 .game-head { text-align: center; margin-bottom: 8px; }
 h1 { font: 400 clamp(29px, 5vw, 65px)/.98 Georgia, serif; }
 .intro { margin: 8px 0 0; font-size: clamp(.8rem, 1.5vw, .98rem); }
-.score { position: sticky; top: 0; z-index: 1; width: max-content; min-width: 8ch; margin: 0 auto 8px; padding: 5px 16px; border-radius: 12px; background: #fffffff5; text-align: center; pointer-events: none; }
+.score { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; text-align: center; pointer-events: none; }
 .score label { display: block; color: var(--muted); font-size: .75rem; font-weight: 700; }
-#precision { display: block; font-size: clamp(35px, 6vw, 78px); line-height: .96; letter-spacing: -.075em; }
+#precision { display: block; font-size: clamp(35px, 6vw, 78px); line-height: .96; letter-spacing: -.075em; text-shadow: 0 0 5px white, 0 0 9px white; }
 #progress { color: inherit; font-size: 1rem; }
 .board-wrap { width: min(100%, 126svh); margin-inline: auto; }
 .board { max-height: none; height: auto; border-radius: 12px; }
@@ -73,7 +73,7 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
   </div>
   <div class="score">
     <label for="precision">Precisió</label>
-    <output id="precision" aria-live="off">—</output>
+    <output id="precision" aria-live="off">0,0%</output>
   </div>
   <div class="board-wrap">
     <svg class="board" id="board" viewBox="-1.5 -1.5 58 37" aria-label="Quadrícula de Fibonacci amb nou quadrats, d’1 a 34 unitats.">
@@ -240,7 +240,7 @@ function record(point, time) {
 function showScore(complete = false) {
   const coverage = covered / coverageBins.length;
   const accuracy = travelled ? 1 - accumulatedError / travelled : 0;
-  get('precision').textContent = travelled ? Math.round(100 * accuracy) + '%' : '—';
+  get('precision').textContent = travelled ? (100 * accuracy).toFixed(1).replace('.', ',') + '%' : '0,0%';
   get('progress').textContent = (complete ? 100 : Math.min(99, Math.floor(100 * coverage))) + '%';
 }
 
@@ -254,7 +254,7 @@ function reset() {
   covered = 0;
   travelled = 0;
   accumulatedError = 0;
-  get('precision').textContent = '—';
+  get('precision').textContent = '0,0%';
   get('progress').textContent = '0%';
   get('status').textContent = '';
   get('reset').disabled = true;

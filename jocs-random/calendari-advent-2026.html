@@ -189,9 +189,37 @@ dialog button { background:#225448; color:white; font-weight:700; }
 
 #gift-form select { width:100%; min-width:0; font:inherit; padding:.55rem; }
 #gift-form button:disabled { opacity:.65; }
+
+.snowfall {
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:0;
+}
+header, main { position:relative; z-index:1; }
+.snowfall span {
+  position:absolute;
+  top:-8px;
+  left:var(--left);
+  width:var(--size);
+  height:var(--size);
+  border-radius:50%;
+  background:#fff6e8;
+  opacity:var(--opacity);
+  animation:snowfall var(--duration) var(--delay) linear infinite;
+}
+@keyframes snowfall {
+  to { transform:translate(var(--drift),calc(100vh + 16px)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .snowfall { display:none; }
+  .snowfall span { animation:none; }
+}
 </style>
 </head>
 <body>
+<div class="snowfall" aria-hidden="true"></div>
 <header><a href="./" aria-label="MADUKA, torna a Jocs random">MADUKA</a></header>
 <main>
 <section class="calendar-frame" aria-labelledby="calendar-title">
@@ -704,6 +732,18 @@ document.addEventListener("pointermove", event => {
   layer.append(spark);
   setTimeout(() => spark.remove(), 600);
 }, { passive:true });
+
+const snowfall = document.querySelector(".snowfall");
+for (let index = 0; index < 36; index++) {
+  const flake = document.createElement("span");
+  flake.style.setProperty("--left", Math.random() * 100 + "%");
+  flake.style.setProperty("--size", 2 + Math.random() * 3 + "px");
+  flake.style.setProperty("--opacity", .25 + Math.random() * .5);
+  flake.style.setProperty("--duration", 9 + Math.random() * 13 + "s");
+  flake.style.setProperty("--delay", -Math.random() * 22 + "s");
+  flake.style.setProperty("--drift", Math.random() * 94 - 47 + "px");
+  snowfall.append(flake);
+}
 </script>
 </body>
 </html>

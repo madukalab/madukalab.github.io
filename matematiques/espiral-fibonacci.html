@@ -61,6 +61,10 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
 #status { font-size: .88rem; }
 
 #record-badge { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 7px; padding: 4px 10px; border-radius: 999px; background: #e4f6e8; color: #176232; font-size: .85rem; font-weight: 800; white-space: nowrap; }
+@media (any-pointer: coarse) {
+  .board-wrap { width: 100%; }
+  .start-dot { stroke: #bb215d22; stroke-width: 34px; vector-effect: non-scaling-stroke; }
+}
 </style>
 </head>
 <body>
@@ -89,7 +93,7 @@ button[aria-pressed="true"], #reset:not(:disabled) { color: #ffffff; background:
       <g id="squares"></g>
       <path id="guide-path" visibility="hidden"/>
       <g id="ink" aria-hidden="true"></g>
-      <circle cx="15" cy="24" r=".34" fill="#bb215d" stroke="#ffffff" stroke-width=".12"/>
+      <circle class="start-dot" cx="15" cy="24" r=".34" fill="#bb215d" stroke="#ffffff" stroke-width=".12"/>
       <circle cx="55" cy="34" r=".43" fill="#ffffff" stroke="#bb215d" stroke-width=".13"/>
     </svg>
     <div class="toolbar">
@@ -149,6 +153,7 @@ for (const [x, y, size, cx, cy, turn] of squares.slice().reverse()) {
 get('guide-path').setAttribute('d', guidePath);
 
 let pointer = null;
+let touchStart = null;
 let previous;
 let previousTime = 0;
 let brushWidth = 5;
@@ -185,7 +190,10 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function position(event) {
   const matrix = board.getScreenCTM();
-  return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  const point = board.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(matrix.inverse());
 }
 
 function project(point) {
@@ -270,9 +278,8 @@ function showScore(complete = false) {
 }
 
 function reset() {
-  const active = pointer;
   pointer = null;
-  if (active !== null && board.hasPointerCapture(active)) board.releasePointerCapture(active);
+  touchStart = null;
   inkSegment = null;
   ink.replaceChildren();
   coverageBins.fill(0);
@@ -287,33 +294,44 @@ function reset() {
   get('reset').disabled = true;
 }
 
-board.addEventListener('pointerdown', event => {
-  if (pointer !== null || event.button !== 0) return;
-  const point = position(event);
-  if (distance(point, startPoint) > .85) {
+function beginStroke(sample, id, isTouch, time) {
+  if (pointer !== null) return false;
+  const point = position(sample);
+  const scale = Math.hypot(board.getScreenCTM().a, board.getScreenCTM().b);
+  const startRadius = isTouch ? Math.max(.85, 20 / scale) : .85;
+  if (distance(point, startPoint) > startRadius) {
     get('status').textContent = 'Comença al punt coral del centre.';
-    return;
+    return false;
   }
   reset();
-  pointer = event.pointerId;
-  board.setPointerCapture(pointer);
+  pointer = id;
+  touchStart = isTouch ? point : null;
   get('reset').disabled = false;
-  previous = point;
-  previousTime = event.timeStamp;
+  previous = isTouch ? startPoint : point;
+  previousTime = time;
   brushWidth = 5;
   showScore();
-});
+  return true;
+}
 
-board.addEventListener('pointermove', event => {
-  if (event.pointerId !== pointer) return;
-  const events = event.getCoalescedEvents?.();
-  for (const sample of events?.length ? events : [event]) record(position(sample), sample.timeStamp);
-  showScore();
-});
+function trackStroke(sample, time) {
+  const point = position(sample);
+  if (!touchStart) {
+    record(point, time);
+    return;
+  }
+  // Accept a touch near the dot, then gradually return to the actual finger position.
+  const displacement = distance(point, touchStart);
+  if (!displacement && !travelled) return;
+  const remaining = Math.max(0, 1 - displacement / 3);
+  record({
+    x: point.x + (startPoint.x - touchStart.x) * remaining,
+    y: point.y + (startPoint.y - touchStart.y) * remaining
+  }, time);
+}
 
-board.addEventListener('pointerup', event => {
-  if (event.pointerId !== pointer) return;
-  record(position(event), event.timeStamp);
+function finishStroke(sample, time) {
+  trackStroke(sample, time);
   pointer = null;
   const complete = covered / coverageBins.length >= .97 && distance(previous, endPoint) <= 1.5;
   const precision = showScore(complete);
@@ -326,16 +344,58 @@ board.addEventListener('pointerup', event => {
   get('status').textContent = complete
     ? 'Espiral completada! Precisió final: ' + score + '.' + (isRecord ? ' Nou rècord.' : '')
     : 'Traç incomplet. Precisió final: ' + score + '. Segueix tota l’espiral fins al cercle de baix a la dreta.';
-});
+}
 
-function cancel(event) {
-  if (event.pointerId !== pointer) return;
+function cancelStroke() {
   reset();
   get('status').textContent = 'El traç s’ha interromput. Torna a començar al punt coral.';
 }
 
-board.addEventListener('pointercancel', cancel);
-board.addEventListener('lostpointercapture', cancel);
+if ('PointerEvent' in window) {
+  board.addEventListener('pointerdown', event => {
+    const isTouch = event.pointerType === 'touch';
+    if (!isTouch && event.button !== 0) return;
+    if (!beginStroke(event, event.pointerId, isTouch, event.timeStamp)) return;
+    event.preventDefault();
+    try {
+      board.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Window listeners still handle movement when capture is unavailable.
+    }
+  });
+  // Track on the window so a finger leaving the grid can still finish the gesture.
+  window.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer) return;
+    const events = event.getCoalescedEvents?.();
+    for (const sample of events?.length ? events : [event]) trackStroke(sample, sample.timeStamp);
+    showScore();
+  });
+  window.addEventListener('pointerup', event => {
+    if (event.pointerId === pointer) finishStroke(event, event.timeStamp);
+  });
+  window.addEventListener('pointercancel', event => {
+    if (event.pointerId === pointer) cancelStroke();
+  });
+} else {
+  board.addEventListener('touchstart', event => {
+    const touch = event.changedTouches[0];
+    if (touch && beginStroke(touch, touch.identifier, true, event.timeStamp)) event.preventDefault();
+  }, { passive: false });
+  board.addEventListener('touchmove', event => {
+    const touch = Array.from(event.changedTouches).find(item => item.identifier === pointer);
+    if (!touch) return;
+    event.preventDefault();
+    trackStroke(touch, event.timeStamp);
+    showScore();
+  }, { passive: false });
+  board.addEventListener('touchend', event => {
+    const touch = Array.from(event.changedTouches).find(item => item.identifier === pointer);
+    if (touch) finishStroke(touch, event.timeStamp);
+  });
+  board.addEventListener('touchcancel', event => {
+    if (Array.from(event.changedTouches).some(item => item.identifier === pointer)) cancelStroke();
+  });
+}
 get('reset').addEventListener('click', reset);
 get('guide').addEventListener('click', event => {
   const button = event.currentTarget;

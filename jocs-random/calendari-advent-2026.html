@@ -519,6 +519,24 @@ dialog::before { content:none; }
 #feedback[data-success] { padding:.8rem; border-radius:6px; background:#dfebd7; color:#254a38; }
 .letter-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-top:1.2rem; padding-top:.8rem; border-top:1px solid #b69a714f; }
 .letter-actions #close { margin-left:auto; }
+
+.calendar-heading { text-align:center; }
+.calendar-heading h1 { line-height:0; }
+.calendar-progress {
+  width:fit-content;
+  max-width:100%;
+  margin:clamp(.45rem,1.3vw,1.1rem) auto 0;
+  padding:.65rem clamp(.65rem,1.3vw,1.15rem) .8rem;
+  border-block:1px solid #e4c28355;
+  background:linear-gradient(90deg,transparent,#09282ed9 18% 82%,transparent);
+}
+.calendar-progress #progress {
+  display:block; margin:0; padding:0; background:transparent;
+  font-size:clamp(1rem,1.35vw,1.35rem);
+}
+.calendar-progress #star-chain {
+  width:min(278px,100%); margin:.5rem auto 0; justify-items:center;
+}
 </style>
 </head>
 <body>
@@ -528,8 +546,10 @@ dialog::before { content:none; }
 <section class="calendar-frame" aria-labelledby="calendar-title">
   <div class="calendar-heading">
     <h1 id="calendar-title"><img class="advent-title-art" src="./titol-advent-or.webp" width="840" height="771" alt="Calendari d’Advent 2026"></h1>
-    <p id="progress" aria-live="polite"></p>
-    <div id="star-chain" aria-hidden="true"></div>
+    <div class="calendar-progress">
+      <p id="progress" aria-live="polite"></p>
+      <div id="star-chain" aria-hidden="true"></div>
+    </div>
   </div>
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
 </section>
@@ -1080,6 +1100,21 @@ replay.addEventListener("click", () => {
   }, { once:true });
 });
 document.querySelector("#close").addEventListener("click", () => dialog.close());
+function isBackdrop(event) {
+  if (event.target !== dialog) return false;
+  const bounds = dialog.getBoundingClientRect();
+  return event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom;
+}
+let pressedBackdrop = false;
+dialog.addEventListener("pointerdown", event => {
+  pressedBackdrop = event.isPrimary && event.button === 0 && isBackdrop(event);
+});
+dialog.addEventListener("pointercancel", () => { pressedBackdrop = false; });
+dialog.addEventListener("click", event => {
+  if (pressedBackdrop && isBackdrop(event)) dialog.close();
+  pressedBackdrop = false;
+});
 dialog.addEventListener("close", () => {
   if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
   rewardDay = 0;

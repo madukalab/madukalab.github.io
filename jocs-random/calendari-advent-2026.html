@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calendar d'Advent 2026</title>
+<title>Calendari d’Advent 2026</title>
 <link rel="icon" href="../favicon.png">
 <style>
 * { box-sizing:border-box; }
@@ -20,7 +20,7 @@ header { padding:1.15rem 0; }
 header a { color:inherit; font-weight:900; letter-spacing:.08em; text-decoration:none; }
 .calendar-frame {
   display:grid;
-  grid-template-columns:minmax(210px,.95fr) minmax(0,3fr);
+  grid-template-columns:minmax(225px,1.08fr) minmax(0,3fr);
   align-items:center;
   gap:clamp(20px,4vw,70px);
   min-height:calc(100svh - 70px);
@@ -28,7 +28,7 @@ header a { color:inherit; font-weight:900; letter-spacing:.08em; text-decoration
 }
 .calendar-heading h1 {
   margin:0;
-  font:500 clamp(3rem,5.1vw,6.1rem)/.97 Georgia,serif;
+  font:500 clamp(3rem,5.4vw,6.45rem)/.97 Georgia,serif;
   letter-spacing:-.06em;
   text-wrap:balance;
 }
@@ -159,7 +159,7 @@ dialog button { background:#225448; color:white; font-weight:700; }
 @media (max-width:640px) {
   #calendar { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,440px); margin:auto; }
   .door { aspect-ratio:1.12; font-size:clamp(1.25rem,6vw,2rem); }
-  .calendar-heading h1 { font-size:clamp(2.5rem,10vw,3.8rem); }
+  .calendar-heading h1 { font-size:clamp(2.6rem,10.5vw,4rem); }
 }
 @media (prefers-reduced-motion:reduce) {
   .door-panel { transition:none; }
@@ -491,7 +491,7 @@ dialog::backdrop { background:#091b1cb8; }
 <main>
 <section class="calendar-frame" aria-labelledby="calendar-title">
   <div class="calendar-heading">
-    <h1 id="calendar-title">Calendar d'Advent 2026</h1>
+    <h1 id="calendar-title">Calendari d’Advent 2026</h1>
     <p id="progress" aria-live="polite"></p>
     <div id="star-chain" aria-hidden="true"></div>
   </div>

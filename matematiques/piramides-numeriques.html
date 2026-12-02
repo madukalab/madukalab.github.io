@@ -2640,13 +2640,13 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
   color:#ffe7a0; box-shadow:0 2px 12px #ff8e354a; font:italic 900 clamp(16px,3vw,26px)/1.2 system-ui; }
 .award-spark { width:10px;height:10px;border-radius:35%;background:#ffcf61;box-shadow:0 0 12px #ff942b; }
 #race-lap-flag { margin-inline-start:.6em; color:#ffe494; border-bottom:2px solid #d5a636; }
-/* El marcador acompanya el tauler fins al final de la zona de joc. */
+/* Marcador integrat al mateix tauler que les caselles. */
+#pyramid-rows { display:grid; gap:inherit; min-width:0; }
+#stage, body.marquez-theme #stage { padding-top:10px; }
 .play-scorebar {
-  position:sticky; top:env(safe-area-inset-top,0px); z-index:20;
   display:grid; grid-template-columns:minmax(0,1fr) auto auto;
-  align-items:center; gap:clamp(7px,2vw,20px); margin:0 0 8px; padding:8px 10px;
-  color:var(--ink); background:var(--paper); border:1px solid var(--line);
-  border-radius:12px; box-shadow:0 3px 9px #1112;
+  align-items:center; gap:clamp(7px,2vw,20px); margin:0 0 4px; padding:2px 6px 6px;
+  color:var(--ink);
 }
 .play-round { min-width:0; }
 .play-scorebar .play-round h2 { margin:0; font-size:clamp(14px,2vw,18px); line-height:1.15; }
@@ -2657,12 +2657,11 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
   max-width:100%; padding:6px 10px; border-radius:8px; background:#20382c;
   color:white; text-align:center; font-size:clamp(15px,2.4vw,22px); line-height:1.15;
 }
-body.marquez-theme .play-scorebar { background:#211d23; border-color:#67434b; color:#fff1e2; }
+body.marquez-theme .play-scorebar { color:#fff1e2; }
 body.marquez-theme .play-scorebar #points { color:#ffe19c; background:#962232; }
 body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 .play-area .lap-strip svg { height:30px; }
 .play-area #last-result { margin:8px 0 0; font-size:.88rem; }
-.play-area .cell { scroll-margin-block-start:5rem; }
 @media(max-width:420px) {
   .play-scorebar { padding:6px; gap:6px; }
   .play-scorebar #points { padding:6px; max-width:10ch; }
@@ -2769,18 +2768,6 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
     <div class="layout">
       <section class="card" aria-labelledby="puzzle-title">
         <div class="play-area">
-        <header class="play-scorebar">
-          <div class="play-round">
-            <h2 id="puzzle-title">Piràmide 1</h2>
-            <span id="score">0 resoltes</span>
-          </div>
-          <div class="play-time">
-            <small>Temps</small>
-            <strong id="elapsed" role="timer" aria-label="Temps transcorregut" aria-live="off">0:00</strong>
-          </div>
-          <strong id="points">0 punts totals</strong>
-        </header>
-
         <div class="clock" id="clock" hidden>
           <span>Temps fins que s’esborri un número</span>
           <strong id="countdown" role="timer" aria-live="off">0:30</strong>
@@ -2817,7 +2804,20 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
               id="stage"
               role="group"
               aria-labelledby="puzzle-title"
-            ></div>
+            >
+              <header class="play-scorebar">
+                <div class="play-round">
+                  <h2 id="puzzle-title">Piràmide 1</h2>
+                  <span id="score">0 resoltes</span>
+                </div>
+                <div class="play-time">
+                  <small>Temps</small>
+                  <strong id="elapsed" role="timer" aria-label="Temps transcorregut" aria-live="off">0:00</strong>
+                </div>
+                <strong id="points">0 punts totals</strong>
+              </header>
+              <div id="pyramid-rows"></div>
+            </div>
 
             <div class="mm93-smoke mm93-smoke-left" aria-hidden="true">
               <span></span><span></span><span></span>
@@ -3915,7 +3915,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 
   function renderPuzzle() {
     tiles = displayBoard(
-    stage,
+    get('pyramid-rows'),
     puzzle.rows,
     puzzle.clues,
     puzzle.decimal

@@ -2635,6 +2635,11 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
 .finish93-meter { height:6px; background:#59404a; border-radius:5px; overflow:hidden; }
 .finish93-meter i { display:block; height:100%; width:var(--fill); background:linear-gradient(90deg,#ff514b,#ffe280); }
 #finish93-breakdown { margin:12px 0 0; color:#ffe7c0; font-size:.94rem; }
+.award-chip,.award-spark { position:fixed; z-index:1002; pointer-events:none; }
+.award-chip { padding:.16em .5em; border:1px solid #ffc359; border-radius:1em; background:#301c22;
+  color:#ffe7a0; box-shadow:0 2px 12px #ff8e354a; font:italic 900 clamp(16px,3vw,26px)/1.2 system-ui; }
+.award-spark { width:10px;height:10px;border-radius:35%;background:#ffcf61;box-shadow:0 0 12px #ff942b; }
+#race-lap-flag { margin-inline-start:.6em; color:#ffe494; border-bottom:2px solid #d5a636; }
 </style>
 </head>
 
@@ -2742,7 +2747,7 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
         </div>
 
         <div class="lap-strip">
-          <strong id="race-lap">Volta 1</strong>
+          <div><strong id="race-lap">Volta 1</strong><small id="race-lap-flag" hidden></small></div>
           <svg viewBox="0 0 174 44" aria-hidden="true">
             <g transform="translate(75 36)">
               <path id="lap-route" d="M0 0 H-51 C-70 0 -68 -27 -50 -27 H-18 Q-11 -27 -5 -19 T13 -18 L37 -29 Q43 -32 56 -30 L76 -25 C96 -20 92 0 73 0 Z" fill="none" stroke="#76666d" stroke-width="5"/>
@@ -3100,7 +3105,7 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
       <div class="finish93-values">
         <div><small>Temps del repte</small><b id="finish93-clock"></b></div>
         <span aria-hidden="true">→</span>
-        <div><small>Bonus</small><b id="finish93-bonus"></b></div>
+        <div><small>Premi del repte</small><b id="finish93-bonus"></b></div>
       </div>
       <div class="finish93-meter"><i></i></div>
       <p id="finish93-breakdown"></p>
@@ -3533,54 +3538,143 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
 
   const celebration = get('bonus-celebration');
   const fixedBonus93 = 1093;
-  const countStartDelay = 430;
-  const countDuration = 1800;
-  const finishHold = 1050;
+  const finish93Duration = 4100;
   const formatBonus = new Intl.NumberFormat('ca', {useGrouping:true});
   let celebrationFrame = 0;
+
+  const awardFlights = new Set();
+
+  function showRaceScore(value) {
+    points.textContent = formatBonus.format(value) + ' punts totals';
+  }
 
   function stopCelebration() {
     cancelAnimationFrame(celebrationFrame);
     celebrationFrame = 0;
+    for (const flight of awardFlights) flight.cancel();
     celebration.hidden = true;
+    if (marquezEnabled || points.dataset.counting) showRaceScore(totalPoints);
+    delete points.dataset.counting;
   }
 
-  function celebrateSpecial93(seconds, ordinaryPoints) {
-    stopCelebration();
-    celebration.hidden = false;
-    const clockFace = get('finish93-clock');
-    const bonusFace = get('finish93-bonus');
+  function flyAward(text, from, to, duration, arc = 0) {
+    const chip = document.createElement('span');
+    if (!chip.animate) return;
+    chip.className = text ? 'award-chip' : 'award-spark';
+    chip.setAttribute('aria-hidden', 'true');
+    chip.textContent = text;
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const x = a.left + a.width / 2, y = a.top + a.height / 2;
+    const dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y;
+    chip.style.left = x + 'px';
+    chip.style.top = y + 'px';
+    document.body.append(chip);
+    const flight = chip.animate([
+      {transform:'translate(-50%, -50%) scale(.75)', opacity:0},
+      {transform:'translate(calc(-50% + ' + (dx*.25+arc) + 'px),calc(-50% + ' + (dy*.25-22-Math.abs(arc)/2) + 'px)) scale(1.12)',opacity:1,offset:.35},
+      {transform:'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(.65)',opacity:.1}
+    ], {duration, easing:'ease-in-out'});
+    awardFlights.add(flight);
+    flight.onfinish = flight.oncancel = () => { chip.remove(); awardFlights.delete(flight); };
+  }
+
+  function updateLapStrip() {
+    get('race-lap').textContent = 'Volta ' + (solved + 1);
+    const flag = get('race-lap-flag');
+    const milestone = Math.floor(solved / 5) * 5;
+    flag.hidden = milestone === 0;
+    flag.textContent = '⚑ ' + milestone + ' voltes';
+  }
+
+  function animateAward(seconds, ordinary, special) {
+    const earned = ordinary + (special ? fixedBonus93 + seconds : 0);
+    const before = totalPoints - earned;
+    const clockFace = get('finish93-clock'), bonusFace = get('finish93-bonus');
     const ticket = celebration.querySelector('.finish93-ticket');
     const breakdown = get('finish93-breakdown');
-    const started = performance.now();
-
-    function draw(converted, fraction) {
-      clockFace.textContent = formatTime(seconds - converted);
-      bonusFace.textContent = '+' + formatBonus.format(fixedBonus93 + converted);
-      ticket.style.setProperty('--fill', Math.round(fraction * 100) + '%');
+    const apex = stage.querySelector('.row .cell');
+    const rows = [...stage.querySelectorAll('.row')].reverse();
+    const compact = raceReducedMotion() || document.hidden;
+    function subtotal(n) {
+      bonusFace.textContent = '+' + formatBonus.format(n);
     }
-    function finish() {
-      draw(seconds, 1);
-      breakdown.textContent = formatBonus.format(fixedBonus93 + seconds) + ' de bonus + ' +
-        formatBonus.format(ordinaryPoints) + ' de joc = ' +
-        formatBonus.format(fixedBonus93 + seconds + ordinaryPoints) + ' punts';
+    function receipt() {
+      subtotal(earned);
+      clockFace.textContent = formatTime(0);
+      ticket.style.setProperty('--fill','100%');
+      breakdown.textContent = '1.093 de bonus + ' + formatBonus.format(seconds) + ' de temps + ' +
+        formatBonus.format(ordinary) + ' de joc';
     }
-    if (!seconds || raceReducedMotion()) {
-      finish();
+    if (compact) {
+      showRaceScore(totalPoints);
+      if (special && !document.hidden) {
+        celebration.hidden = false;
+        receipt();
+      }
       return;
     }
-    breakdown.textContent = 'Cada segon del repte suma 1 punt al bonus.';
-    draw(0, 0);
-    function tick(now) {
-      const fraction = Math.max(0, (now - started - countStartDelay) / countDuration);
-      if (fraction >= 1) {
-        finish();
-        return;
+    points.dataset.counting = 'true';
+    let launched = 0, converted = 0, lastTick = 0, paid = false, collected = false;
+    const start = performance.now();
+    function frame(now) {
+      const ms = now - start;
+      if (!special) {
+        // La diferència entre acumulats assigna tots els punts, inclòs l’arrodoniment.
+        while (launched < rows.length && ms >= launched * 95) {
+          const value = Math.floor(ordinary*(launched+1)/rows.length) - Math.floor(ordinary*launched/rows.length);
+          if (value) flyAward('+' + formatBonus.format(value), rows[launched], points, 290);
+          launched++;
+        }
+        const arrived = Math.min(rows.length, Math.max(0, Math.floor((ms-290)/95)+1));
+        showRaceScore(before + Math.floor(ordinary*arrived/rows.length));
+        if (arrived === rows.length) return;
+      } else {
+        if (!launched && ms >= 440) {
+          launched = 1;
+          celebration.hidden = false;
+          subtotal(0);
+          clockFace.textContent = formatTime(seconds);
+          ticket.style.setProperty('--fill','0%');
+          breakdown.textContent = 'Premi del cim';
+          flyAward('+1.093', apex, bonusFace, 480);
+          for (let n = -4; n <= 4; n++) flyAward('', apex, bonusFace, 480, n * 23);
+        }
+        if (ms >= 930 && !paid) {
+          paid = true;
+          subtotal(fixedBonus93);
+          breakdown.textContent = 'Cada segon suma un punt';
+        }
+        if (ms >= 1090 && (ms-lastTick >= 95 || ms >= 2590) && !collected) {
+          const progress = Math.min(1,(ms-1090)/1500);
+          const next = Math.floor(seconds * progress * progress);
+          if (next > converted) {
+            flyAward('+' + formatBonus.format(next-converted), clockFace, bonusFace, 230);
+            converted = next;
+          }
+          clockFace.textContent = formatTime(seconds-converted);
+          subtotal(fixedBonus93 + converted);
+          ticket.style.setProperty('--fill', Math.round(progress*100)+'%');
+          lastTick = ms;
+        }
+        if (!collected && ms >= 2700) {
+          collected = true;
+          receipt();
+          flyAward('+' + formatBonus.format(ordinary), breakdown, bonusFace, 320);
+        }
+        if (launched === 1 && ms >= 3220) {
+          launched = 2;
+          flyAward('+' + formatBonus.format(earned), bonusFace, points, 520);
+          celebration.hidden = true;
+        }
+        if (ms >= 3500) {
+          const progress = Math.min(1,(ms-3500)/380);
+          showRaceScore(before + Math.round(earned * progress));
+          if (progress === 1) return;
+        }
       }
-      draw(Math.floor(seconds * fraction), fraction);
-      celebrationFrame = requestAnimationFrame(tick);
+      celebrationFrame = requestAnimationFrame(frame);
     }
-    celebrationFrame = requestAnimationFrame(tick);
+    celebrationFrame = requestAnimationFrame(frame);
   }
 
   // EFECTES D’ENTRADA DEL BONUS
@@ -3709,9 +3803,9 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
     }, 1450);
   }
 
-  function traceWinningSums(earned) {
+  function traceWinningSums() {
     if (!marquezEnabled) return;
-    get('race-lap').textContent = 'Volta ' + (solved + 1);
+    updateLapStrip();
     if (raceReducedMotion() || document.hidden) return;
     get('lap-ride').beginElement?.();
     const box = specialShell.getBoundingClientRect();
@@ -3738,21 +3832,6 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
     specialShell.append(trails);
     raceLater(() => trails.remove(), 750);
 
-    const card = specialShell.closest('.card');
-    const bounds = card.getBoundingClientRect();
-    const top = stage.querySelector('.row .cell').getBoundingClientRect();
-    const dest = points.getBoundingClientRect();
-    const label = document.createElement('span');
-    label.className = 'race-earned';
-    label.setAttribute('aria-hidden','true');
-    label.textContent = '+' + earned.toLocaleString('ca');
-    const x = top.left + top.width / 2, y = top.top;
-    label.style.left = (x - bounds.left) + 'px';
-    label.style.top = (y - bounds.top) + 'px';
-    label.style.setProperty('--dx', (dest.left + dest.width / 2 - x) + 'px');
-    label.style.setProperty('--dy', (dest.top + dest.height / 2 - y) + 'px');
-    card.append(label);
-    raceLater(() => label.remove(), 1550);
   }
   function raceSolvedPulse(special) {
     if (!marquezEnabled || document.hidden || raceReducedMotion()) return;
@@ -3767,7 +3846,7 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) raceClearVisuals();
+    if (document.hidden) { raceClearVisuals(); stopCelebration(); }
   });
 
 
@@ -4009,7 +4088,7 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
       clock.hidden = true;
 
       totalPoints += earned;
-      points.textContent = totalPoints + ' punts totals';
+      if (!marquezEnabled) points.textContent = totalPoints + ' punts totals';
 
       lastResult.textContent =
       'Última piràmide · ' + result +
@@ -4040,16 +4119,14 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
       'success'
       );
 
-      traceWinningSums(earned);
+      traceWinningSums();
       raceSolvedPulse(special);
 
-      if (special) {
-        celebrateSpecial93(secondsBonus, ordinaryPoints);
-      }
+      if (marquezEnabled) animateAward(secondsBonus, ordinaryPoints, special);
 
       transition = setTimeout(() => {
         newPuzzle();
-      }, special ? countStartDelay + countDuration + finishHold : marquezEnabled ? 760 : 1500);
+      }, special ? finish93Duration : marquezEnabled ? 760 : 1500);
 
       return;
     }
@@ -4192,7 +4269,7 @@ body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd6
     marquezEnabled ? '#101012' : '#20382c';
 
     if (marquezEnabled) {
-      get('race-lap').textContent = 'Volta ' + (solved + 1);
+      updateLapStrip();
       nextSpecial93At = totalPoints + randomSpecial93Gap();
 
       announce(

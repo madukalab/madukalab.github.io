@@ -2678,6 +2678,12 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
   @keyframes reward-ring { from {opacity:.9;transform:scale(.95)} to {opacity:0;transform:scale(1.18)} }
   @keyframes reward-hit { 50% {transform:scale(1.13);color:#fff3c2;text-shadow:0 0 16px #fc9d22} }
 }
+.award-spark { background:linear-gradient(145deg,#fff 3%,hsl(var(--spark-hue,45) 96% 64%) 55%,hsl(var(--spark-hue,45) 83% 40%)); box-shadow:0 0 10px hsl(var(--spark-hue,45) 97% 65%); }
+.finish93-ticket[data-wave="1"] { --cascade:#ffc85b; }
+.finish93-ticket[data-wave="2"] { --cascade:#ff86ad; }
+.finish93-ticket[data-wave="3"] { --cascade:#74f1e0; }
+.finish93-ticket[data-wave] .finish93-meter i { background:linear-gradient(90deg,#ff875e,var(--cascade)); box-shadow:0 0 12px var(--cascade); }
+.finish93-ticket[data-wave] #finish93-bonus { color:var(--cascade); }
 </style>
 </head>
 
@@ -2801,7 +2807,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 
             <div>
               <strong>PIRÀMIDE 93 · +1093 punts extra</strong>
-              <span>Cada segon acumulat des de Comença suma 1 punt al bonus.</span>
+              <span>Resol-la abans de 1:33. Cada segon que sobri val 10 punts més.</span>
             </div>
           </div>
 
@@ -3140,7 +3146,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
     <div class="finish93-ticket">
       <strong>🏁 Piràmide 93 completada!</strong>
       <div class="finish93-values">
-        <div><small>Temps de partida</small><b id="finish93-clock"></b></div>
+        <div><small>Temps estalviat</small><b id="finish93-clock"></b></div>
         <span aria-hidden="true">→</span>
         <div><small>Premi del repte</small><b id="finish93-bonus"></b></div>
       </div>
@@ -3241,7 +3247,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
       <section class="info-section" aria-labelledby="info-marquez-title">
         <h3 id="info-marquez-title">4. Mode Marc Márquez · opcional</h3>
         <p>Activa’l per jugar amb ambient de cursa, moviment i efectes visuals, <strong>sense so</strong>. Prem Comença i espera el semàfor. Quan vegis «GAS!», començarà el temps. Cada piràmide resolta completa una volta al circuit. A mesura que acumules punts apareixen reptes sorpresa.</p>
-        <p>A la <strong>Piràmide 93</strong>, completa les sis caselles perquè el cim sigui 93. En resoldre-la reps els punts habituals i un bonus de <strong>1.093 punts més 1 punt per cada segon complet</strong> transcorregut des de l’inici de la partida. Cada nou repte 93 torna a comptar tot el temps acumulat.</p>
+        <p>A la <strong>Piràmide 93</strong>, completa les sis caselles perquè el cim sigui 93. En resoldre-la reps els punts habituals i un bonus de <strong>1.093 punts</strong>. Tens un objectiu de 93 segons per a aquesta piràmide: per cada segon que sobri, guanyes 10 punts més. Si trigues més, pots acabar-la igualment i cobrar els 1.093 punts.</p>
       </section>
 
       <section class="info-section" aria-labelledby="info-register-title">
@@ -3577,6 +3583,12 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 
   const celebration = get('bonus-celebration');
   const fixedBonus93 = 1093;
+  const sprintSeconds = 93;
+  const sprintRate = 10;
+
+  function sprintRemaining(duration) {
+    return Math.max(0, sprintSeconds - Math.floor(duration / 1000));
+  }
   const finish93Duration = 2350;
   const formatBonus = new Intl.NumberFormat('ca', {useGrouping:true});
   let celebrationFrame = 0;
@@ -3600,6 +3612,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
     const chip = document.createElement('span');
     if (!chip.animate) return;
     chip.className = text ? 'award-chip' : 'award-spark';
+    if (!text) chip.style.setProperty('--spark-hue', String((345 + arc * 1.7) % 360));
     chip.setAttribute('aria-hidden', 'true');
     chip.textContent = text;
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
@@ -3626,11 +3639,12 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
   }
 
   function animateAward(seconds, ordinary, special) {
-    const earned = ordinary + (special ? fixedBonus93 + seconds : 0);
+    const earned = ordinary + (special ? fixedBonus93 + seconds * sprintRate : 0);
     const before = totalPoints - earned;
     const clockFace = get('finish93-clock'), bonusFace = get('finish93-bonus');
     const ticket = celebration.querySelector('.finish93-ticket');
     const breakdown = get('finish93-breakdown');
+    delete ticket.dataset.wave;
     const apex = stage.querySelector('.row .cell');
     const rows = [...stage.querySelectorAll('.row')].reverse();
     const compact = raceReducedMotion() || document.hidden;
@@ -3641,7 +3655,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
       subtotal(earned);
       clockFace.textContent = formatTime(0);
       ticket.style.setProperty('--fill','100%');
-      breakdown.textContent = '1.093 de bonus + ' + formatBonus.format(seconds) + ' de temps de partida + ' +
+      breakdown.textContent = '1.093 de bonus + ' + formatBonus.format(seconds * sprintRate) + ' de rapidesa + ' +
         formatBonus.format(ordinary) + ' de joc';
     }
     if (compact) {
@@ -3681,17 +3695,25 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
         if (ms >= 450 && !paid) {
           paid = true;
           subtotal(fixedBonus93);
-          breakdown.textContent = 'Cada segon de partida suma un punt';
+          breakdown.textContent = seconds ? 'Cascada de rapidesa · 10 punts per segon' : 'Repte completat · bonus de 1.093 assegurat';
         }
         if (ms >= 500 && (ms-lastTick >= 80 || ms >= 1360) && !collected) {
           const progress = Math.min(1,(ms-500)/860);
           const next = Math.floor(seconds * progress * progress);
           if (next > converted) {
-            flyAward('+' + formatBonus.format(next-converted), clockFace, bonusFace, 145);
+            const wave = Math.min(3, 1 + Math.floor(progress * 3));
+            const waveNames = ['Arrencada!', 'En cadena!', 'A tota velocitat!'];
+            const previousWave = Number(ticket.dataset.wave || 0);
+            ticket.dataset.wave = String(wave);
+            if (wave !== previousWave) {
+              breakdown.textContent = waveNames[wave-1] + ' · 10 punts per segon';
+              for (const arc of [-44, 44]) flyAward('', clockFace, bonusFace, 175, arc * wave);
+            }
+            flyAward('+' + formatBonus.format((next-converted) * sprintRate), clockFace, bonusFace, 145);
             converted = next;
           }
           clockFace.textContent = formatTime(seconds-converted);
-          subtotal(fixedBonus93 + converted);
+          subtotal(fixedBonus93 + converted * sprintRate);
           ticket.style.setProperty('--fill', Math.round(progress*100)+'%');
           lastTick = ms;
         }
@@ -4000,7 +4022,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
     if (sessionStarted) {
       announce(
       special
-      ? 'Completa el repte del 93 i guanya 1.093 punts extra més 1 punt per segon de partida!'
+      ? 'Completa el repte del 93 i guanya 1.093 punts extra més 10 per cada segon que sobri dels 93!'
       : ''
       );
 
@@ -4110,8 +4132,8 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
       const time = formatTime(Math.floor(duration / 1000));
 
       const special = marquezEnabled && puzzle.special93;
-      const secondsBonus = special ? elapsedGameSeconds(finishedAt) : 0;
-      const bonus = special ? fixedBonus93 + secondsBonus : 0;
+      const remaining = special ? sprintRemaining(duration) : 0;
+      const bonus = special ? fixedBonus93 + remaining * sprintRate : 0;
       const ordinaryPoints = pointsFor(duration);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
@@ -4132,7 +4154,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 
       lastResult.textContent =
       'Última piràmide · ' + result +
-      (special ? ' · bonus de 1.093 + ' + secondsBonus + ' punts pel temps de partida' : '');
+      (special ? ' · bonus de 1.093 + ' + (remaining * sprintRate) + ' punts de rapidesa' : '');
 
       lastResult.hidden = false;
 
@@ -4162,7 +4184,7 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
       traceWinningSums();
       raceSolvedPulse(special);
 
-      if (marquezEnabled) animateAward(secondsBonus, ordinaryPoints, special);
+      if (marquezEnabled) animateAward(remaining, ordinaryPoints, special);
 
       transition = setTimeout(() => {
         newPuzzle();

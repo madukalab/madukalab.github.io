@@ -4129,6 +4129,7 @@ body.marquez-theme .pyramid-title-image {
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
   let schoolDisplayName = value => String(value || '');
+  let resolveSchoolRegistration = () => null;
 
   // Comparació amb l’última classificació carregada.
   let previousRankPositions = readPositionSnapshot('players');
@@ -4902,7 +4903,7 @@ document.addEventListener('visibilitychange', () => {
     .replace(/\s+/g, ' ');
 
     const otherSchool = get('entry-school-choice').value === '__other__';
-    const schoolTown = get('entry-school-town').value.normalize('NFKC').trim().replace(/\s+/g, ' ');
+    let schoolTown = get('entry-school-town').value.normalize('NFKC').trim().replace(/\s+/g, ' ');
 
     const grade = form
     .querySelector('input[name="grade"]:checked')
@@ -4921,7 +4922,16 @@ document.addEventListener('visibilitychange', () => {
       return;
     }
 
-    if (otherSchool) {
+    const existingSchool = otherSchool ? resolveSchoolRegistration(school, schoolTown) : null;
+    if (existingSchool) {
+      school = existingSchool.name;
+      schoolTown = existingSchool.town;
+      get('entry-school').value = school;
+      get('entry-school-town').value = schoolTown;
+      get('entry-school-choice').value = school;
+    }
+
+    if (otherSchool && !existingSchool) {
       const entryButton = form.querySelector('button[type="submit"]');
       const previousText = entryButton.textContent;
       entryButton.disabled = true;
@@ -5522,6 +5532,53 @@ document.addEventListener('visibilitychange', () => {
     [
       "Escola Sant Jordi · Pineda de mar"
     ]
+  ],
+  [
+    "Escola La Parellada · Santa Oliva",
+    [
+      "escola la parellada · escola la parellad",
+      "escola la parellada · Santa oliba",
+      "La Parellada · Santa Oliva",
+      "Escola La Parellada (Santa Oliva)"
+    ]
+  ],
+  [
+    "Escola Carrassumada · Torres de Segre",
+    [
+      "Carrassumada · Torres de Segre"
+    ]
+  ],
+  [
+    "Escola Joan Coromines · Mataró",
+    [
+      "Joan Coromines · Mataró"
+    ]
+  ],
+  [
+    "Escola Josep Maria Soler i Gené · Montbrió del Camp",
+    [
+      "Escola Josep M. Soler i Gené · Montbrió del Camp"
+    ]
+  ],
+  [
+    "Escola Guillem de Mont-rodon · Vic",
+    [
+      "Escolanguillem · Vic",
+      "Escola Guillem · Vic",
+      "Escola Guillem de Montrodon · Vic"
+    ]
+  ],
+  [
+    "Escola Tagamanent · La Garriga",
+    [
+      "Tagamanent · la Garriga"
+    ]
+  ],
+  [
+    "Escola Tarragona · Tarragona",
+    [
+      "Escola Tarragona"
+    ]
   ]
 ];
 
@@ -5594,6 +5651,13 @@ document.addEventListener('visibilitychange', () => {
     }
 
     schoolDisplayName = schoolOptionLabel;
+    resolveSchoolRegistration = (name, town) => {
+      const canonical = canonicalSchool(name + ' · ' + town, town);
+      if (hiddenSchools.has(schoolKey(canonical))) return null;
+      const known = schoolGroups.find(([label]) => label === canonical);
+      return known ? {name:canonical, town:schoolTowns[canonical] || town} : null;
+    };
+
 
     // Suma una sola millor puntuació per àlies i escola.
     // Si un àlies apareix amb dues variants de l’escola,
@@ -5621,7 +5685,6 @@ document.addEventListener('visibilitychange', () => {
       'hugito escola sant',
       'Es o',
       '5678',
-      'Escola tarragona',
 
     ].map(schoolKey)
     );
@@ -5781,6 +5844,13 @@ document.addEventListener('visibilitychange', () => {
 
 
     const schoolTowns = {
+      "Escola La Parellada · Santa Oliva": "Santa Oliva",
+      "Escola Carrassumada · Torres de Segre": "Torres de Segre",
+      "Escola Joan Coromines · Mataró": "Mataró",
+      "Escola Josep Maria Soler i Gené · Montbrió del Camp": "Montbrió del Camp",
+      "Escola Guillem de Mont-rodon · Vic": "Vic",
+      "Escola Tagamanent · La Garriga": "La Garriga",
+      "Escola Tarragona · Tarragona": "Tarragona",
       "Escola Antònia Simó i Arnó · Almacelles": "Almacelles",
       "Escola La Minerva · Calella": "Calella",
       "Escola Montserrat · Malgrat de Mar": "Malgrat de Mar",

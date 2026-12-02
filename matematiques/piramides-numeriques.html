@@ -2588,6 +2588,34 @@ body.marquez-theme .pyramid-title-image {
   margin-right: auto;
   text-align: center;
 }
+.lap-strip { display:none; }
+body.marquez-theme .lap-strip {
+  display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:4px 14px; margin:0 0 10px; background:#201c23; color:#ffe1a0;
+  border-radius:12px; font:italic 800 1rem system-ui;
+}
+.lap-strip svg { width:min(52%,174px); height:44px; }
+#race-launch-93:not([hidden]) { display:grid; place-items:center; background:#0b0b1044; }
+#race-launch-93 .race-launch-panel { position:relative; inset:auto; }
+#race-launch-93 .race-start-lights { display:flex; }
+body.marquez-theme .card:has(#stage) { position:relative; }
+body.marquez-theme .special-93-shell { isolation:isolate; }
+.special-93-shell .mm93-screen-effect, .special-93-shell .bonus-celebration,
+.special-93-shell #race-victory-flash, body.marquez-theme .special-93-shell .race-atmosphere {
+  position:absolute; inset:0; overflow:hidden; border-radius:inherit;
+}
+.special-93-shell .bonus-finish { width:min(88%,380px); }
+body.marquez-theme #stage.special-93 .row .cell { border-color:#db524f; }
+body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd66a; }
+.sum-trails { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+.sum-trails path { fill:none; stroke:#ffe5a0; stroke-width:3; stroke-linecap:round;
+  stroke-dasharray:1; filter:drop-shadow(0 0 4px #ff8c35); animation:sum-climb .34s ease-out both; }
+@keyframes sum-climb { from {opacity:0;stroke-dashoffset:1} 20% {opacity:1} to {opacity:0;stroke-dashoffset:0} }
+.race-earned { position:absolute; z-index:15; pointer-events:none; color:#ffe3a2;
+  font:italic 900 1.4rem system-ui; text-shadow:0 2px 3px #321;
+  animation:earned-flight 1s .4s ease-in-out both; }
+@keyframes earned-flight { from { opacity:0;transform:translate(-50%,0) } 18% { opacity:1 }
+  to {opacity:0;transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(.7)} }
 </style>
 </head>
 
@@ -2694,13 +2722,28 @@ body.marquez-theme .pyramid-title-image {
           <strong id="countdown" role="timer" aria-live="off">0:30</strong>
         </div>
 
+        <div class="lap-strip">
+          <strong id="race-lap">Volta 1</strong>
+          <svg viewBox="0 0 174 44" aria-hidden="true">
+            <g transform="translate(75 36)">
+              <path id="lap-route" d="M0 0 H-51 C-70 0 -68 -27 -50 -27 H-18 Q-11 -27 -5 -19 T13 -18 L37 -29 Q43 -32 56 -30 L76 -25 C96 -20 92 0 73 0 Z" fill="none" stroke="#76666d" stroke-width="5"/>
+              <path d="M-1 -6h3v3h-3zm3 3h3v3h-3zm-3 3h3v3h-3zm3 3h3v3h-3z" fill="#fff"/>
+              <g>
+                <circle cx="-5" cy="0" r="2.6" fill="#fff"/><circle cx="5" cy="0" r="2.6" fill="#fff"/>
+                <path d="M-6 -4h5l2 2 2-5h3l1 5 -5 3h-5z" fill="#ff4358"/>
+                <animateMotion id="lap-ride" dur="1.7s" begin="indefinite" rotate="auto"><mpath href="#lap-route"/></animateMotion>
+              </g>
+            </g>
+          </svg>
+        </div>
+
         <form id="puzzle" novalidate>
           <div id="special-93-notice" class="special-93-notice" hidden>
             <span class="special-93-number" aria-hidden="true">93</span>
 
             <div>
               <strong>PIRÀMIDE 93 · +1093 punts extra</strong>
-              <span>Completa les sis caselles del repte especial</span>
+              <span>Completa les sis caselles i guanya 1.093 punts extra</span>
             </div>
           </div>
 
@@ -3103,7 +3146,7 @@ body.marquez-theme .pyramid-title-image {
 
       <section class="info-section" aria-labelledby="info-start-title">
         <h3 id="info-start-title">1. Prepara’t i comença</h3>
-        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. A la pantalla de controls, prem <strong>Comença</strong>: el rellotge s’inicia en aquell moment.</p>
+        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. A la pantalla de controls, prem <strong>Comença</strong>. En mode Márquez, el rellotge arrenca quan el semàfor es posa verd.</p>
         <ul>
           <li><strong>Escriu el nombre que calgui</strong> a cada buit. Amb decimals, pots fer servir coma o punt: 2,5 o 2.5.</li>
           <li>Passa d’una casella a una altra amb les <strong>fletxes del teclat</strong>, amb Tab o clicant-hi.</li>
@@ -3135,7 +3178,7 @@ body.marquez-theme .pyramid-title-image {
 
       <section class="info-section" aria-labelledby="info-marquez-title">
         <h3 id="info-marquez-title">4. Mode Marc Márquez · opcional</h3>
-        <p>Activa’l per jugar amb ambient de cursa, moviment i efectes visuals, <strong>sense so</strong>. A mesura que acumules punts apareixen reptes sorpresa.</p>
+        <p>Activa’l per jugar amb ambient de cursa, moviment i efectes visuals, <strong>sense so</strong>. Prem Comença i espera el semàfor. Quan vegis «GAS!», començarà el temps. Cada piràmide resolta completa una volta al circuit. A mesura que acumules punts apareixen reptes sorpresa.</p>
         <p>A la <strong>Piràmide 93</strong>, completa les sis caselles perquè el cim sigui 93. En resoldre-la reps <strong>1093 punts extra</strong>, a més dels punts habituals.</p>
       </section>
 
@@ -3591,18 +3634,18 @@ body.marquez-theme .pyramid-title-image {
   }
 
 
-  // PRESENTACIÓ I EFECTES DEL MODE 93. Només decoració: no modifica punts ni rellotges.
+  // Sortida de cursa i efectes de volta.
   const raceLaunch = document.createElement('div');
   raceLaunch.id = 'race-launch-93';
   raceLaunch.hidden = true;
-  raceLaunch.setAttribute('aria-hidden', 'true');
-  raceLaunch.innerHTML = '<div class="race-launch-number">93</div><div class="race-launch-panel"><small>MODE MARC MÁRQUEZ</small><div class="race-start-lights"><i></i><i></i><i></i></div><strong class="race-launch-label">PREPARA’T</strong><span>Piràmides a tota velocitat</span></div>';
+  raceLaunch.setAttribute('role', 'status');
+  raceLaunch.innerHTML = '<div class="race-launch-panel"><small>MODE MARC MÁRQUEZ</small><div class="race-start-lights"><i></i><i></i><i></i></div><strong class="race-launch-label">PREPARA’T</strong></div>';
   document.body.append(raceLaunch);
   const raceFlash = document.createElement('div');
   raceFlash.id = 'race-victory-flash';
   raceFlash.hidden = true;
   raceFlash.setAttribute('aria-hidden', 'true');
-  document.body.append(raceFlash);
+  specialShell.append(raceFlash, specialEffect, celebration);
   const raceLaunchLights = [...raceLaunch.querySelectorAll('.race-start-lights i')];
   const raceLaunchLabel = raceLaunch.querySelector('.race-launch-label');
   const raceTimers = new Set();
@@ -3619,6 +3662,8 @@ body.marquez-theme .pyramid-title-image {
     return timer;
   }
   function raceClearVisuals() {
+    cancelRaceStart();
+    document.querySelectorAll('.sum-trails, .race-earned').forEach(el => el.remove());
     raceTimers.forEach(clearTimeout);
     raceTimers.clear();
     raceLaunch.hidden = true;
@@ -3627,25 +3672,84 @@ body.marquez-theme .pyramid-title-image {
     raceFlash.hidden = true;
     stage.classList.remove('race-solved-pulse', 'race-bonus-pulse', 'race-tower-wave');
   }
+  let waitingForLights = false;
+  function cancelRaceStart() {
+    if (!waitingForLights) return;
+    waitingForLights = false;
+    get('game-screen').inert = false;
+    startButton.disabled = false;
+    startButton.focus({preventScroll:true});
+  }
   function raceShowLaunch() {
     raceClearVisuals();
-    if (!marquezEnabled || document.hidden) return;
-    raceLaunchLabel.textContent = raceReducedMotion() ? 'MODE 93 ACTIVAT' : 'PREPARA’T';
+    waitingForLights = true;
+    startButton.disabled = true;
+    get('game-screen').inert = true;
+    raceLaunchLabel.textContent = 'PREPARA’T';
     raceLaunch.hidden = false;
     raceLaunch.classList.add('is-intro');
-    if (raceReducedMotion()) {
-      raceLater(() => { raceLaunch.hidden = true; }, 1000);
-      return;
-    }
     raceLaunchLights.forEach((light, index) => {
-      raceLater(() => light.classList.add('is-lit'), 180 + index * 360);
+      raceLater(() => light.classList.add('is-lit'), 140 + index * 400);
     });
     raceLater(() => {
-      if (!marquezEnabled) return;
+      if (document.hidden) {
+        raceClearVisuals();
+        return;
+      }
+      waitingForLights = false;
+      get('game-screen').inert = false;
+      startButton.disabled = false;
       raceLaunch.classList.add('is-go');
       raceLaunchLabel.textContent = 'GAS!';
-    }, 1400);
-    raceLater(() => { raceLaunch.hidden = true; }, 2300);
+      startSession();
+      raceLater(() => { raceLaunch.hidden = true; }, 380);
+    }, 1450);
+  }
+
+  function traceWinningSums(earned) {
+    if (!marquezEnabled) return;
+    get('race-lap').textContent = 'Volta ' + (solved + 1);
+    if (raceReducedMotion() || document.hidden) return;
+    get('lap-ride').beginElement?.();
+    const box = specialShell.getBoundingClientRect();
+    const centre = tile => {
+      const r = tile.element.getBoundingClientRect();
+      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const trails = document.createElementNS(ns, 'svg');
+    trails.setAttribute('class', 'sum-trails');
+    trails.setAttribute('aria-hidden', 'true');
+    for (const tile of tiles) {
+      if (!tile.floor) continue;
+      const end = centre(tile);
+      for (const child of tiles.filter(t => t.floor === tile.floor - 1 &&
+          (t.col === tile.col || t.col === tile.col + 1))) {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', 'M' + centre(child).join(' ') + ' L' + end.join(' '));
+        path.setAttribute('pathLength', '1');
+        path.style.animationDelay = ((tile.floor - 1) * 135) + 'ms';
+        trails.append(path);
+      }
+    }
+    specialShell.append(trails);
+    raceLater(() => trails.remove(), 750);
+
+    const card = specialShell.closest('.card');
+    const bounds = card.getBoundingClientRect();
+    const top = stage.querySelector('.row .cell').getBoundingClientRect();
+    const dest = points.getBoundingClientRect();
+    const label = document.createElement('span');
+    label.className = 'race-earned';
+    label.setAttribute('aria-hidden','true');
+    label.textContent = '+' + earned.toLocaleString('ca');
+    const x = top.left + top.width / 2, y = top.top;
+    label.style.left = (x - bounds.left) + 'px';
+    label.style.top = (y - bounds.top) + 'px';
+    label.style.setProperty('--dx', (dest.left + dest.width / 2 - x) + 'px');
+    label.style.setProperty('--dy', (dest.top + dest.height / 2 - y) + 'px');
+    card.append(label);
+    raceLater(() => label.remove(), 1550);
   }
   function raceSolvedPulse(special) {
     if (!marquezEnabled || document.hidden || raceReducedMotion()) return;
@@ -3931,6 +4035,7 @@ body.marquez-theme .pyramid-title-image {
       'success'
       );
 
+      traceWinningSums(earned);
       raceSolvedPulse(special);
 
       if (special) {
@@ -3939,7 +4044,7 @@ body.marquez-theme .pyramid-title-image {
 
       transition = setTimeout(() => {
         newPuzzle();
-      }, special ? 2600 : 1500);
+      }, special ? 2600 : marquezEnabled ? 760 : 1500);
 
       return;
     }
@@ -3971,8 +4076,12 @@ body.marquez-theme .pyramid-title-image {
   // CONTROLS DEL JOC
 
   startButton.addEventListener('click', () => {
-    if (!playerProfile || sessionStarted) return;
+    if (!playerProfile || sessionStarted || waitingForLights) return;
+    if (marquezEnabled) raceShowLaunch();
+    else startSession();
+  });
 
+  function startSession() {
     sessionStarted = true;
     puzzleStarted = true;
     qualifiesForTimedBonus = timed;
@@ -3993,8 +4102,9 @@ body.marquez-theme .pyramid-title-image {
 
     startClock();
     announce('');
+    document.dispatchEvent(new Event('pyramid-session-started'));
     focusFirstInput();
-  });
+  }
 
   stage.addEventListener('keydown', moveFocus);
 
@@ -4077,7 +4187,7 @@ body.marquez-theme .pyramid-title-image {
     marquezEnabled ? '#101012' : '#20382c';
 
     if (marquezEnabled) {
-      raceShowLaunch();
+      get('race-lap').textContent = 'Volta ' + (solved + 1);
       nextSpecial93At = totalPoints + randomSpecial93Gap();
 
       announce(
@@ -5029,7 +5139,7 @@ document.addEventListener('visibilitychange', () => {
     <div class="race-fog race-fog-right race-fog-second"></div>
     `;
 
-    document.body.prepend(atmosphere);
+    specialShell.prepend(atmosphere);
 
     let successTimer = null;
     let bonusTimer = null;
@@ -6515,11 +6625,7 @@ document.addEventListener('visibilitychange', () => {
 
     // El control original inicia la partida i el rellotge.
     // Després es retiren les instruccions.
-    beginButton.addEventListener('click', () => {
-      if (sessionStarted) {
-        closeGuide();
-      }
-    });
+    document.addEventListener('pyramid-session-started', closeGuide);
 
     // També cobreix el cas que les dades ja estiguin introduïdes.
     if (playerProfile && !sessionStarted) {
@@ -6692,4 +6798,5 @@ document.addEventListener('visibilitychange', () => {
   
 </body>
 </html>
+
 

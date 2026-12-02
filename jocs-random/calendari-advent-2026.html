@@ -483,6 +483,11 @@ dialog::backdrop { background:#091b1cb8; }
   dialog[open]::backdrop { animation:dim-paper-scene .35s ease-out; }
   @keyframes dim-paper-scene { from { background:transparent; } }
 }
+@media (min-width:981px) {
+  .calendar-heading { container-type:inline-size; }
+  .calendar-heading h1 { font-size:clamp(3.2rem,min(6.6vw,27cqw),7.8rem); }
+  #progress { font-size:clamp(1.15rem,1.52vw,1.5rem); }
+}
 </style>
 </head>
 <body>

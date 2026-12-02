@@ -488,6 +488,11 @@ dialog::backdrop { background:#091b1cb8; }
   .calendar-heading h1 { font-size:clamp(3.2rem,min(6.6vw,27cqw),7.8rem); }
   #progress { font-size:clamp(1.15rem,1.52vw,1.5rem); }
 }
+
+.advent-title-art { display:block; width:100%; height:auto; }
+@media (max-width:980px) {
+  .advent-title-art { width:min(65vw,260px); margin-inline:auto; }
+}
 </style>
 </head>
 <body>
@@ -496,7 +501,7 @@ dialog::backdrop { background:#091b1cb8; }
 <main>
 <section class="calendar-frame" aria-labelledby="calendar-title">
   <div class="calendar-heading">
-    <h1 id="calendar-title">Calendari d’Advent 2026</h1>
+    <h1 id="calendar-title"><img class="advent-title-art" src="./titol-advent-or.webp" width="840" height="771" alt="Calendari d’Advent 2026"></h1>
     <p id="progress" aria-live="polite"></p>
     <div id="star-chain" aria-hidden="true"></div>
   </div>

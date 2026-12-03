@@ -2435,18 +2435,18 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 .school-community-layout { display:contents; }
 .school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
 .rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
-.school-community-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
 .school-community-stats h2,.school-community-note { grid-column:1/-1; }
 .school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
-.school-community-metric { padding:12px 10px; border-radius:8px; background:rgba(127,127,127,.06); }
-.school-community-metric strong { display:block; font-size:clamp(22px,2.4vw,36px); line-height:1.1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.school-community-metric { padding:18px 16px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
+.school-community-metric strong { display:block; font-size:clamp(36px,4vw,60px); line-height:1.1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .school-community-metric:first-of-type strong { color:#25834b; }
-.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(18px,1.8vw,28px); }
+.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(28px,3.3vw,48px); }
 body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
 body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27a; }
-.school-community-metric span { display:block; font-size:12px; font-weight:700; margin-top:3px; }
+.school-community-metric span { display:block; font-size:15px; font-weight:700; margin-top:3px; }
 .school-community-note { font-size:11px; line-height:1.35; opacity:.75; margin:0; }
-@media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
+@media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { grid-template-columns:minmax(0,1fr); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
 
 .school-map-card { margin:0; }
 .school-map-heading { display:grid; justify-items:start; gap:12px; margin-bottom:18px; }
@@ -6235,13 +6235,13 @@ document.addEventListener('visibilitychange', () => {
     statsPanel.className = 'card school-community-stats';
     statsPanel.setAttribute('aria-labelledby','school-community-title');
     statsPanel.innerHTML = `
-      <h2 id="school-community-title">Les piràmides en xifres</h2>
-      <div class="school-community-metric"><strong id="community-players">—</strong><span>Jugadors registrats</span></div>
+      <h2 id="school-community-title">Piràmides numèriques en xifres</h2>
+      <div class="school-community-metric"><strong id="community-players">—</strong><span>Registres d’alumnes</span></div>
       <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
       <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
       <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
       <p class="school-community-note" id="community-updated" role="status">Esperant les puntuacions…</p>
-      <p class="school-community-note">Jugadors: àlies únics per escola, no necessàriament alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
+      <p class="school-community-note">Registres: àlies únics per escola, no necessàriament alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
     individualColumn.replaceWith(individual);
     layout.append(mapPanel, statsPanel);
     const communityAnimations = new Map();
@@ -6268,7 +6268,7 @@ document.addEventListener('visibilitychange', () => {
       <h2 id="milestone-title">🎉 Les piràmides superen els 1.000 registres!</h2>
       <p>Gràcies per jugar a les piràmides numèriques!</p>
       <div class="milestone-grid">
-        <div><strong id="milestone-players">—</strong><small>Jugadors registrats</small></div>
+        <div><strong id="milestone-players">—</strong><small>Registres d’alumnes</small></div>
         <div><strong id="milestone-points">—</strong><small>Punts acumulats</small></div>
         <div><strong id="milestone-schools">—</strong><small>Escoles</small></div>
         <div><strong id="milestone-towns">—</strong><small>Municipis</small></div>

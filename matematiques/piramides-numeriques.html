@@ -4517,7 +4517,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const rankingCacheKey = 'maduka:piramides:ranking-cache:v2';
   let rankingEntries = [];
   let schoolRankingEntries = [];
-  const isAdventGift = entry => /^(?:Advent26|Maduka1000)-[a-f0-9]{16}$/i.test(String(entry?.name || ''));
+  const isAdventGift = entry => /^(?:(?:Advent26|Maduka1000)-[a-f0-9]{16}|DailyGold-\d{4}-\d{2}-\d{2})$/i.test(String(entry?.name || ''));
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
   let schoolDisplayName = value => String(value || '');
@@ -4647,8 +4647,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (daily) {
         const reward = document.createElement('span');
         reward.className = 'daily-school-reward';
-        reward.title = 'Premi previst: 10.000 punts per a l’escola si manté el lideratge fins a mitjanit. Pendent d’activació.';
-        reward.innerHTML = '<b>+10.000</b><small>Premi escolar · properament</small>';
+        reward.title = dailyBestResult.rewardActive ? 'Si manté el lideratge fins a mitjanit, la seva escola rebrà 10.000 punts.' : 'Premi previst: 10.000 punts per a l’escola si manté el lideratge fins a mitjanit. Pendent d’activació.';
+        reward.innerHTML = dailyBestResult.rewardActive ? '<b>+10.000</b><small>Per a l’escola a mitjanit</small>' : '<b>+10.000</b><small>Premi escolar · properament</small>';
         result.append(points, reward);
       } else result.append(points, time);
       item.append(details, result);
@@ -5213,6 +5213,7 @@ function celebrateDailyLeader() {
   overlay.id='daily-leader-celebration';
   overlay.setAttribute('role','status');
   overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+10.000 punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
+  if (dailyBestResult?.rewardActive) overlay.querySelector('small').textContent = 'Per a la teva escola si mantens el lideratge fins a mitjanit';
   document.body.append(overlay);
   overlay.querySelector('button').addEventListener('click',()=>overlay.remove());
   setTimeout(()=>overlay.remove(),4000);

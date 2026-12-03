@@ -2413,19 +2413,20 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
   
 /* MAPA DE LES ESCOLES PARTICIPANTS */
 .individual-ranking-column { display:grid; gap:16px; min-width:0; }
-.school-community-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(112px,20%); gap:10px; align-items:start; }
+.school-community-layout { display:contents; }
 .school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
-.school-community-layout > .school-community-stats { padding:9px; border-radius:14px; }
-.school-community-stats { display:flex; flex-direction:column; gap:6px; }
-.school-community-stats h2 { margin:0 0 3px; font-size:14px; letter-spacing:-.3px; }
-.school-community-metric { padding:7px 5px; border-radius:8px; background:rgba(127,127,127,.06); }
-.school-community-metric strong { display:block; font-size:clamp(17px,1.7vw,28px); line-height:1.1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
+.school-community-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.school-community-stats h2,.school-community-note { grid-column:1/-1; }
+.school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
+.school-community-metric { padding:12px 10px; border-radius:8px; background:rgba(127,127,127,.06); }
+.school-community-metric strong { display:block; font-size:clamp(22px,2.4vw,36px); line-height:1.1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .school-community-metric:first-of-type strong { color:#25834b; }
-.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(14px,1.25vw,22px); }
+.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(18px,1.8vw,28px); }
 body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
 body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27a; }
-.school-community-metric span { display:block; font-size:10px; font-weight:700; margin-top:3px; }
-.school-community-note { font-size:9px; line-height:1.35; opacity:.75; margin:0; }
+.school-community-metric span { display:block; font-size:12px; font-weight:700; margin-top:3px; }
+.school-community-note { font-size:11px; line-height:1.35; opacity:.75; margin:0; }
 @media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
 
 .school-map-card { margin:0; }
@@ -6222,8 +6223,8 @@ document.addEventListener('visibilitychange', () => {
       <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
       <p class="school-community-note" id="community-updated" role="status">Esperant les puntuacions…</p>
       <p class="school-community-note">Jugadors: àlies únics per escola, no necessàriament alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
-    communityLayout.append(mapPanel, statsPanel);
-    individualColumn.append(individual, communityLayout);
+    individualColumn.replaceWith(individual);
+    layout.append(mapPanel, statsPanel);
     const communityAnimations = new Map();
     function updateCommunityNumber(id, target) {
       const node = get(id);

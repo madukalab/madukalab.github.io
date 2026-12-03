@@ -2752,6 +2752,20 @@ body:not(.marquez-theme) .award-chip { background:#234332; color:#fff5c9; border
 
 .normal-number-flight { min-width:1.6em; text-align:center; }
 body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; color:#20382c; border-color:#fff1b1; }
+
+.recent-participants-card .daily-best-result .recent-player-result { flex-wrap:nowrap; align-items:center; gap:5px; }
+.recent-participants-card .daily-best-result .recent-player-result > strong { font-size:clamp(13px,1.3vw,17px); white-space:nowrap; }
+.daily-school-reward { display:grid; text-align:center; background:#ead087; color:#67400b; border-radius:7px; padding:4px 6px; min-width:0; line-height:1.05; }
+.daily-school-reward b { font-size:19px; font-weight:900; animation:daily-reward-glow 3s infinite; }
+.daily-school-reward small { font-size:9px; font-weight:700; }
+@keyframes daily-reward-glow { 50% { text-shadow:0 0 10px #fff; } }
+#daily-leader-celebration { position:fixed; inset:0; z-index:99999; display:grid; place-items:center; background:#10251caa; padding:20px; }
+.daily-leader-message { display:grid; justify-items:center; gap:10px; text-align:center; padding:30px; border:2px solid #eac45c; border-radius:24px; background:#19372a; color:#fff; animation:daily-leader-pop .4s ease-out; }
+.daily-leader-message strong,.daily-leader-message b { color:#ffda75; font-size:clamp(24px,5vw,48px); font-weight:900; }
+.daily-leader-message p { margin:0; }
+.daily-crown { font-size:64px; }
+@keyframes daily-leader-pop { from { transform:scale(.75); opacity:0; } to { transform:scale(1); opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .daily-school-reward b,.daily-leader-message { animation:none; } }
 </style>
 </head>
 
@@ -4630,7 +4644,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         : 'Punts no disponibles';
       points.title = daily ? 'Puntuació més alta registrada avui, segons l’hora de Catalunya' : hasLastScore ? 'Puntuació de l’últim registre, no necessàriament el rècord'
         : 'Aquest registre antic no guarda els punts de l’última participació';
-      result.append(points, time);
+      if (daily) {
+        const reward = document.createElement('span');
+        reward.className = 'daily-school-reward';
+        reward.title = 'Premi previst: 10.000 punts per a l’escola si manté el lideratge fins a mitjanit. Pendent d’activació.';
+        reward.innerHTML = '<b>+10.000</b><small>Premi escolar · properament</small>';
+        result.append(points, reward);
+      } else result.append(points, time);
       item.append(details, result);
       list.append(item);
     }
@@ -5187,6 +5207,16 @@ function scheduleRegistrationRetry(delay = 15000 + Math.random() * 10000) {
   registrationRetryTimer = setTimeout(flushRegistrationQueue, delay);
 }
 
+function celebrateDailyLeader() {
+  document.getElementById('daily-leader-celebration')?.remove();
+  const overlay=document.createElement('div');
+  overlay.id='daily-leader-celebration';
+  overlay.setAttribute('role','status');
+  overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+10.000 punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
+  document.body.append(overlay);
+  overlay.querySelector('button').addEventListener('click',()=>overlay.remove());
+  setTimeout(()=>overlay.remove(),4000);
+}
 async function flushRegistrationQueue() {
   if (rankingBusy) return;
   const item = registrationQueue.find(entry => !entry.blocked);
@@ -5212,7 +5242,14 @@ async function flushRegistrationQueue() {
       registrationMessage = 'Connexió lenta · reintentant…';
       updateRegistrationButton();
     }});
+    const previousLeader = dailyBestResult;
     showRanking(data.entries, data.dailyBest);
+    const leader = dailyBestResult;
+    if (leader && leader.day === madridDayKey() &&
+        rankingPlayerKey(leader) === rankingPlayerKey(item.payload) &&
+        Number(leader.score) === Number(item.payload.score) &&
+        (!previousLeader || previousLeader.day !== leader.day || Number(previousLeader.score) < Number(leader.score)) &&
+        item.sessionId === registrationSessionId) celebrateDailyLeader();
     registrationQueue = registrationQueue.filter(entry => entry.id !== item.id);
     persistRegistrationQueue();
     if (item.sessionId === registrationSessionId && playerProfile &&

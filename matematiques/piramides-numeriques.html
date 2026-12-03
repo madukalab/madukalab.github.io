@@ -2413,6 +2413,21 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
   
 /* MAPA DE LES ESCOLES PARTICIPANTS */
 .individual-ranking-column { display:grid; gap:16px; min-width:0; }
+.school-community-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:12px; align-items:stretch; }
+.school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
+.school-community-stats { display:flex; flex-direction:column; gap:12px; }
+.school-community-stats h2 { margin:0; }
+.school-community-metric { padding:14px 10px; border-radius:14px; background:rgba(127,127,127,.08); }
+.school-community-metric strong { display:block; font-size:clamp(23px,3vw,42px); line-height:1.05; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.school-community-metric:first-of-type strong { color:#25834b; }
+.school-community-metric:nth-of-type(2) strong { color:#b77918; }
+body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
+body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27a; }
+.school-community-metric span { display:block; font-size:12px; font-weight:700; margin-top:5px; }
+.school-community-note { font-size:11px; opacity:.75; margin:0; }
+@media(max-width:1100px) and (min-width:761px) { .school-community-layout { grid-template-columns:1fr; } }
+@media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } }
+
 .school-map-card { margin:0; }
 .school-map-heading { display:grid; justify-items:start; gap:12px; margin-bottom:18px; }
 .school-map-heading p { color:var(--muted); margin:8px 0 0; line-height:1.5; }
@@ -6194,7 +6209,46 @@ document.addEventListener('visibilitychange', () => {
     const individualColumn = document.createElement('div');
     individualColumn.className = 'individual-ranking-column';
     individual.before(individualColumn);
-    individualColumn.append(individual, mapPanel);
+    const communityLayout = document.createElement('div');
+    communityLayout.className = 'school-community-layout';
+    const statsPanel = document.createElement('section');
+    statsPanel.className = 'card school-community-stats';
+    statsPanel.setAttribute('aria-labelledby','school-community-title');
+    statsPanel.innerHTML = `
+      <h2 id="school-community-title">La comunitat MADUKA</h2>
+      <div class="school-community-metric"><strong id="community-players">—</strong><span>Jugadors registrats</span></div>
+      <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
+      <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
+      <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
+      <p class="school-community-note" id="community-updated" role="status">Esperant les puntuacions…</p>
+      <p class="school-community-note">Jugadors: àlies únics per escola, no necessàriament alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
+    communityLayout.append(mapPanel, statsPanel);
+    individualColumn.append(individual, communityLayout);
+    const communityAnimations = new Map();
+    function updateCommunityNumber(id, target) {
+      const node = get(id);
+      const old = communityAnimations.get(id);
+      if (old?.target === target) return;
+      if (old?.frame) cancelAnimationFrame(old.frame);
+      const state = {target, value:old?.value || 0, frame:0};
+      communityAnimations.set(id,state);
+      const start = state.value, begin = performance.now();
+      const draw = now => {
+        const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1,(now-begin)/700);
+        state.value = Math.round(start+(target-start)*(1-Math.pow(1-progress,3)));
+        node.textContent = new Intl.NumberFormat('ca-ES',{useGrouping:true}).format(state.value);
+        if (progress < 1) state.frame = requestAnimationFrame(draw);
+      };
+      state.frame = requestAnimationFrame(draw);
+    }
+    function updateCommunityStats(schools) {
+      if (!rankingHasSnapshot) return;
+      updateCommunityNumber('community-players',schools.reduce((sum,s)=>sum+s.players,0));
+      updateCommunityNumber('community-points',schools.reduce((sum,s)=>sum+s.score,0));
+      updateCommunityNumber('community-schools',schools.length);
+      updateCommunityNumber('community-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);
+      get('community-updated').textContent = 'Actualitzat a les ' + new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'}) + ' · Actualització automàtica';
+    }
     const mapSurface = get('school-map-surface');
     const mapPopup = document.createElement('div');
     mapPopup.className = 'school-map-popup';
@@ -6510,6 +6564,7 @@ document.addEventListener('visibilitychange', () => {
       body.replaceChildren();
 
       const schools = calculateSchools(entries);
+      updateCommunityStats(schools);
       updateSchoolMap(schools);
       const currentSchoolPositions = new Map(schools.map((school, index) => [schoolKey(school.name), index + 1]));
 

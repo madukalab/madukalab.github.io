@@ -2742,6 +2742,14 @@ body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state=
  .play-scorebar #points { font-size:15px; padding:6px; }
 }
 
+
+/* Ajust final dels marges inferiors del joc. */
+.layout > .card { padding-bottom:16px; }
+.play-area #status { min-height:0; margin:8px 0 0; line-height:1.35; }
+.play-area #status:empty { margin:0; }
+.play-area #status[data-tone="success"] { margin-top:6px; }
+body:not(.marquez-theme) .award-chip { background:#234332; color:#fff5c9; border:2px solid #e8ba56; font-size:clamp(20px,3vw,34px); font-weight:900; box-shadow:0 4px 16px #28452c44; }
+
 </style>
 </head>
 
@@ -3697,6 +3705,32 @@ body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state=
     flag.textContent = '⚑ ' + milestone + ' voltes';
   }
 
+  function animateNormalAward(earned) {
+    if (raceReducedMotion() || document.hidden || !points.animate) { showRaceScore(totalPoints); return; }
+    cancelAnimationFrame(celebrationFrame);
+    const before = totalPoints - earned;
+    const target = totalPoints;
+    const origin = stage.querySelector('.row .cell') || stage;
+    points.dataset.counting = 'true';
+    showRaceScore(before);
+    flyAward('+' + formatBonus.format(earned), origin, points, 480, -22);
+    for (const arc of [-65,-35,0,35,65]) flyAward('', origin, points, 480, arc);
+    const start = performance.now();
+    let hit = false;
+    function frame(now) {
+      const ms = now - start;
+      if (ms >= 480 && !hit) {
+        hit = true;
+        points.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:280,easing:'ease-out'});
+      }
+      const t = Math.max(0,Math.min(1,(ms-480)/360));
+      showRaceScore(before + Math.round(earned*(1-Math.pow(1-t,3))));
+      if (t < 1) celebrationFrame = requestAnimationFrame(frame);
+      else { showRaceScore(target); delete points.dataset.counting; celebrationFrame=0; }
+    }
+    celebrationFrame=requestAnimationFrame(frame);
+  }
+
   function animateAward(seconds, ordinary, special) {
     const earned = ordinary + (special ? fixedBonus93 + seconds * sprintRate : 0);
     const before = totalPoints - earned;
@@ -4209,7 +4243,7 @@ body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state=
       clock.hidden = true;
 
       totalPoints += earned;
-      if (!marquezEnabled) points.textContent = totalPoints + ' punts totals';
+      if (!marquezEnabled) animateNormalAward(earned);
 
       lastResult.textContent =
       'Última piràmide · ' + result +

@@ -6488,12 +6488,12 @@ document.addEventListener('visibilitychange', () => {
       }
       giftButton.classList.add('is-open');
       giftButton.querySelector('.gift-icon').textContent='🎉';
-      giftCta.textContent = 'ENVIANT ELS PUNTS…';
-      giftStatus.textContent = 'Regal obert! Enviant els 10.000 punts a '+claim.school+'…';
+      giftCta.textContent = '🎉 +10.000 PUNTS!';
+      giftStatus.textContent = '+10.000 punts per a '+claim.school+'! Ja pots començar a jugar.';
       get('entry-form').querySelector('button[type="submit"]').disabled=false;
       const matches = e => String(e.name).toLowerCase()===claim.token.toLowerCase() && schoolKey(canonicalSchool(e.school))===schoolKey(claim.school) && Number(e.score)>=10000;
       if (!schoolRankingEntries.some(matches)) {
-        const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:claim.token,school:claim.school,schoolTown:claim.schoolTown,grade:claim.grade,score:10000})});
+        const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},keepalive:true,body:JSON.stringify({name:claim.token,school:claim.school,schoolTown:claim.schoolTown,grade:claim.grade,score:10000})});
         showRanking(data.entries,data.dailyBest);
         if (!data.entries.some(matches)) throw new Error('Regal no confirmat');
       }
@@ -6507,7 +6507,6 @@ document.addEventListener('visibilitychange', () => {
       if (giftTestMode || giftBusy) return;
       giftBusy=true; giftButton.disabled=true;
       const entryButton=get('entry-form').querySelector('button[type="submit"]');
-      entryButton.disabled=true;
       try {
         if (navigator.locks?.request) await navigator.locks.request(giftStorageKey,claimMilestoneGift);
         else await claimMilestoneGift();
@@ -6515,7 +6514,14 @@ document.addEventListener('visibilitychange', () => {
         giftButton.classList.remove('is-open');
         giftButton.querySelector('.gift-icon').textContent='🎁';
         giftCta.textContent='TORNA A CLICAR EL REGAL';
-        giftStatus.textContent='No s’ha pogut confirmar el regal. Torna-ho a provar.';
+        giftStatus.textContent='No s’han pogut registrar els punts. Torna a clicar el regal.';
+        if (!entryScreen.getClientRects().length || getComputedStyle(entryScreen).display === 'none') {
+          const notice = document.createElement('div');
+          notice.setAttribute('role','alert');
+          notice.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff1ce;color:#754700;padding:12px;border-radius:12px;box-shadow:0 3px 20px #0003;max-width:90vw';
+          notice.textContent='No s’han pogut registrar els punts del regal. ';
+          const retry=document.createElement('button'); retry.type='button'; retry.textContent='Reintenta'; retry.onclick=()=>{notice.remove();giftButton.click();}; notice.append(retry); document.body.append(notice);
+        }
       } finally {
         giftBusy=false; entryButton.disabled=false;
         try { giftButton.disabled=!!readGiftClaim()?.done; } catch { giftButton.disabled=true; }

@@ -6323,7 +6323,10 @@ document.addEventListener('visibilitychange', () => {
         claim = {token:'Maduka1000-'+Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join(''),school,schoolTown:schoolTowns[school] || '',grade,done:false};
         localStorage.setItem(giftStorageKey,JSON.stringify(claim));
       }
-      giftStatus.textContent = 'Registrant el regal per a '+claim.school+'…';
+      giftButton.classList.add('is-open');
+      giftButton.querySelector('.gift-icon').textContent='🎉';
+      giftStatus.textContent = 'Regal obert! Enviant els 10.000 punts a '+claim.school+'…';
+      get('entry-form').querySelector('button[type="submit"]').disabled=false;
       const matches = e => String(e.name).toLowerCase()===claim.token.toLowerCase() && schoolKey(canonicalSchool(e.school))===schoolKey(claim.school) && Number(e.score)>=10000;
       if (!schoolRankingEntries.some(matches)) {
         const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:claim.token,school:claim.school,schoolTown:claim.schoolTown,grade:claim.grade,score:10000})});
@@ -6345,6 +6348,8 @@ document.addEventListener('visibilitychange', () => {
         if (navigator.locks?.request) await navigator.locks.request(giftStorageKey,claimMilestoneGift);
         else await claimMilestoneGift();
       } catch {
+        giftButton.classList.remove('is-open');
+        giftButton.querySelector('.gift-icon').textContent='🎁';
         giftStatus.textContent='No s’ha pogut confirmar el regal. Torna-ho a provar.';
       } finally {
         giftBusy=false; entryButton.disabled=false;

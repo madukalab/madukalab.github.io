@@ -2774,6 +2774,10 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @keyframes gift-invite { 0%,65%,100% {transform:rotate(0)} 72% {transform:rotate(-8deg) scale(1.06)} 82% {transform:rotate(8deg) scale(1.06)} 92% {transform:rotate(-4deg)} }
 @keyframes gift-ready-glow { 50% {box-shadow:0 0 0 4px #e6b84980; background:#a96b10;} }
 @media(prefers-reduced-motion:reduce) { #milestone-gift .gift-cta,#milestone-gift .gift-icon {animation:none!important;} }
+.daily-school-reward { background:linear-gradient(125deg,#d9ad47,#fff0b0 48%,#e0b34e); border:1px solid #c59a39; border-radius:10px; padding:5px 8px; box-shadow:inset 0 1px 2px #fff9; gap:2px; }
+.daily-school-reward b { font-size:clamp(19px,2vw,24px); letter-spacing:-.6px; }
+.daily-school-reward small:first-child { font-size:9px; letter-spacing:.6px; font-weight:900; }
+.daily-school-reward small:last-child { font-size:9px; white-space:nowrap; }
 </style>
 </head>
 
@@ -4655,8 +4659,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (daily) {
         const reward = document.createElement('span');
         reward.className = 'daily-school-reward';
-        reward.title = dailyBestResult.rewardActive ? 'Si manté el lideratge fins a mitjanit, la seva escola rebrà 10.000 punts.' : 'Premi previst: 10.000 punts per a l’escola si manté el lideratge fins a mitjanit. Pendent d’activació.';
-        reward.innerHTML = dailyBestResult.rewardActive ? '<b>+10.000</b><small>Per a l’escola a mitjanit</small>' : '<b>+10.000</b><small>Premi escolar · properament</small>';
+        reward.title = dailyBestResult.rewardActive ? 'Premi escolar si manté el lideratge fins a mitjanit. Import segons el servidor.' : 'Premi pendent d’activació.';
+        reward.innerHTML = '<small>★ PREMI DEL DIA ★</small><b>+' + Number(dailyBestResult.rewardPoints || 10000).toLocaleString('ca-ES') + '</b><small>' + (dailyBestResult.rewardActive ? 'Punts per a l’escola' : 'Properament') + '</small>';
         result.append(points, reward);
       } else result.append(points, time);
       item.append(details, result);
@@ -5220,7 +5224,7 @@ function celebrateDailyLeader() {
   const overlay=document.createElement('div');
   overlay.id='daily-leader-celebration';
   overlay.setAttribute('role','status');
-  overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+10.000 punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
+  overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+'+Number(dailyBestResult?.rewardPoints || 10000).toLocaleString('ca-ES')+' punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
   if (dailyBestResult?.rewardActive) overlay.querySelector('small').textContent = 'Per a la teva escola si mantens el lideratge fins a mitjanit';
   document.body.append(overlay);
   overlay.querySelector('button').addEventListener('click',()=>overlay.remove());

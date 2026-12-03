@@ -6237,12 +6237,12 @@ document.addEventListener('visibilitychange', () => {
     statsPanel.setAttribute('aria-labelledby','school-community-title');
     statsPanel.innerHTML = `
       <h2 id="school-community-title">Piràmides numèriques en xifres</h2>
-      <div class="school-community-metric"><strong id="community-players">—</strong><span>Registres d’alumnes</span></div>
+      <div class="school-community-metric"><strong id="community-players">—</strong><span>Total de registres</span></div>
       <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
       <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
       <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
       <p class="school-community-note" id="community-updated" role="status">Esperant les puntuacions…</p>
-      <p class="school-community-note">Registres: àlies únics per escola, no necessàriament alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
+      <p class="school-community-note">Registres: totes les entrades amb puntuació, exclosos els regals; no equivalen necessàriament a alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
     individualColumn.replaceWith(individual);
     layout.append(mapPanel, statsPanel);
     const communityAnimations = new Map();
@@ -6269,7 +6269,7 @@ document.addEventListener('visibilitychange', () => {
       <h2 id="milestone-title">🎉 Les piràmides superen els 1.000 registres!</h2>
       <p>Gràcies per jugar a les piràmides numèriques!</p>
       <div class="milestone-grid">
-        <div><strong id="milestone-players">—</strong><small>Registres d’alumnes</small></div>
+        <div><strong id="milestone-players">—</strong><small>Total de registres</small></div>
         <div><strong id="milestone-points">—</strong><small>Punts acumulats</small></div>
         <div><strong id="milestone-schools">—</strong><small>Escoles</small></div>
         <div><strong id="milestone-towns">—</strong><small>Municipis</small></div>
@@ -6353,11 +6353,12 @@ document.addEventListener('visibilitychange', () => {
     });
     function updateCommunityStats(schools) {
       if (!rankingHasSnapshot) return;
-      updateCommunityNumber('community-players',schools.reduce((sum,s)=>sum+s.players,0));
+      const totalRecords = schoolRankingEntries.filter(entry => String(entry.name || '').trim() && Number.isSafeInteger(Number(entry.score)) && Number(entry.score)>0 && !isAdventGift(entry)).length;
+      updateCommunityNumber('community-players',totalRecords);
       updateCommunityNumber('community-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('community-schools',schools.length);
       updateCommunityNumber('community-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);
-      updateCommunityNumber('milestone-players',schools.reduce((sum,s)=>sum+s.players,0));
+      updateCommunityNumber('milestone-players',totalRecords);
       updateCommunityNumber('milestone-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('milestone-schools',schools.length);
       updateCommunityNumber('milestone-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);

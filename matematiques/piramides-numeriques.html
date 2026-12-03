@@ -6441,9 +6441,9 @@ document.addEventListener('visibilitychange', () => {
     }
     const giftCta = giftButton.querySelector('.gift-cta');
     function refreshGiftReady() {
-      const name = get('entry-name').value.trim();
-      const grade = get('entry-form').querySelector('input[name="grade"]:checked');
-      const choice = get('entry-school-choice').value;
+      const name = (get('entry-name')?.value || '').trim();
+      const grade = get('entry-form')?.querySelector('input[name="grade"]:checked');
+      const choice = get('entry-school-choice')?.value;
       giftButton.classList.toggle('gift-ready', giftTestMode || (!!name && name.length <= 30 && !!grade && !!choice && choice !== '__other__'));
     }
     get('entry-form').addEventListener('input',refreshGiftReady);

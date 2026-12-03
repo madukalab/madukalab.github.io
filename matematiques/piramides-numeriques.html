@@ -193,12 +193,13 @@ button:disabled {
 #entry-form { display: grid; gap: 12px; }
 #entry-screen { gap:18px; }
 #entry-screen > .entry-card { margin:auto 0; }
-.milestone-card { width:min(100%,360px); text-align:center; background:var(--paper); }
+.milestone-card { width:min(100%,460px); text-align:center; background:var(--paper); }
 .milestone-card h2 { font-size:29px; line-height:1.1; margin:0 0 8px; color:#b77918; }
 .milestone-card p { margin:8px 0; }
 .milestone-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:16px 0; }
 .milestone-grid div { background:rgba(127,127,127,.08); border-radius:12px; padding:10px 4px; }
-.milestone-grid strong { display:block; font-size:clamp(20px,2.4vw,30px); letter-spacing:-.05em; }
+.milestone-grid strong { display:block; font-variant-numeric:tabular-nums; white-space:nowrap; font-size:clamp(20px,2.4vw,30px); letter-spacing:-.05em; }
+.milestone-grid div:nth-child(2) strong { font-size:clamp(16px,2.1vw,28px); letter-spacing:-.045em; }
 .milestone-grid small { font-size:12px; }
 #milestone-gift { display:grid; justify-items:center; gap:5px; width:100%; padding:10px; border:0; border-radius:16px; background:#fff1ce; color:#754700; cursor:pointer; }
 #milestone-gift .gift-icon { font-size:68px; line-height:1.2; transition:transform .25s; }
@@ -207,7 +208,7 @@ button:disabled {
 #milestone-gift.is-open .gift-icon { animation:milestone-pop .7s ease-out; }
 @keyframes milestone-pop { 0%{transform:scale(.6) rotate(-15deg)} 45%{transform:scale(1.5) rotate(12deg)} 100%{transform:scale(1)} }
 #milestone-status { font-size:12px; min-height:2em; }
-@media(max-width:850px) { #entry-screen { flex-direction:column; justify-content:flex-start; } #entry-screen > .entry-card { margin:0; } }
+@media(max-width:1000px) { #entry-screen { flex-direction:column; justify-content:flex-start; } #entry-screen > .entry-card { margin:0; } }
 @media(prefers-reduced-motion:reduce) { #milestone-gift .gift-icon { animation:none!important; transition:none; } }
 
 

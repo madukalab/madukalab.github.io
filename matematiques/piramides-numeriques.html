@@ -2719,6 +2719,29 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 .finish93-ticket[data-wave="3"] { --cascade:#74f1e0; }
 .finish93-ticket[data-wave] .finish93-meter i { background:linear-gradient(90deg,#ff875e,var(--cascade)); box-shadow:0 0 12px var(--cascade); }
 .finish93-ticket[data-wave] #finish93-bonus { color:var(--cascade); }
+
+/* Tauler ampliat: aprofita l'altura del panell sense afegir contingut. */
+.layout > section[aria-labelledby="puzzle-title"] { display:flex; flex-direction:column; min-width:0; }
+.play-area { display:flex; flex-direction:column; flex:1; min-width:0; }
+#puzzle { display:flex; flex-direction:column; flex:1; min-width:0; }
+#special-93-shell { display:flex; flex-direction:column; flex:1; }
+#stage { flex:1; grid-template-rows:auto 1fr; gap:12px; }
+#pyramid-rows { align-content:center; padding:16px 0 22px; gap:8px; }
+#pyramid-rows .row { gap:8px; }
+#pyramid-rows .cell { width:min(112px,calc((100% - 32px)/5)); height:clamp(48px,7vw,86px); font-size:clamp(22px,3vw,34px); border-radius:12px; }
+body:not(.marquez-theme) #stage:not(.special-93) { background:radial-gradient(ellipse at top,#f4f7e8,#e3ebd5); }
+body:not(.marquez-theme) #stage:not(.special-93) .cell { box-shadow:0 3px 0 rgba(50,75,45,.10); }
+.play-scorebar #points { font-size:clamp(17px,2.7vw,30px); padding:10px 12px; }
+#puzzle .actions { width:100%; }
+#check { flex:1; min-height:48px; font-size:17px; }
+body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state="success"]):not([data-state="error"]):not([data-state="saving"]) { background:transparent; color:var(--ink); border:1px solid #a5b39e; }
+@media(max-width:600px) {
+ #pyramid-rows { padding:10px 0; gap:5px; }
+ #pyramid-rows .row { gap:5px; }
+ #pyramid-rows .cell { width:min(82px,calc((100% - 20px)/5)); height:clamp(40px,10vw,64px); font-size:clamp(18px,4.5vw,26px); }
+ .play-scorebar #points { font-size:15px; padding:6px; }
+}
+
 </style>
 </head>
 

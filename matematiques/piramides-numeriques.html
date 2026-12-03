@@ -2766,6 +2766,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .daily-crown { font-size:64px; }
 @keyframes daily-leader-pop { from { transform:scale(.75); opacity:0; } to { transform:scale(1); opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .daily-school-reward b,.daily-leader-message { animation:none; } }
+.milestone-redemptions { margin:8px 0 0; text-align:center; color:#79521b; font-size:14px; } .milestone-redemptions strong { font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 
@@ -6401,6 +6402,7 @@ document.addEventListener('visibilitychange', () => {
         <div><strong id="milestone-towns">—</strong><small>Municipis</small></div>
       </div>
       <button type="button" id="milestone-gift"><span class="gift-icon" aria-hidden="true">🎁</span><strong>+10.000 punts</strong><span>Obre el regal per a la teva escola!</span></button>
+      <p class="milestone-redemptions"><strong id="milestone-redemptions">—</strong> regals aprofitats</p>
       <p id="milestone-status" role="status">Omple les dades i selecciona la teva escola.</p>`;
     const entryScreen = get('entry-screen');
     const entryDialog = entryScreen.querySelector('[role="dialog"]');
@@ -6506,6 +6508,8 @@ document.addEventListener('visibilitychange', () => {
       updateCommunityNumber('community-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('community-schools',schools.length);
       updateCommunityNumber('community-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);
+      const redeemed = new Set(schoolRankingEntries.filter(entry => /^Maduka1000-[a-f0-9]{16}$/i.test(String(entry.name || '')) && Number(entry.score) === 10000).map(entry => String(entry.name).toLowerCase())).size;
+      updateCommunityNumber('milestone-redemptions',redeemed);
       updateCommunityNumber('milestone-players',totalRecords);
       updateCommunityNumber('milestone-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('milestone-schools',schools.length);

@@ -6287,38 +6287,68 @@ document.addEventListener('visibilitychange', () => {
     const giftButton = get('milestone-gift');
     const giftStatus = get('milestone-status');
     let giftBusy = false;
-    giftButton.addEventListener('click', async () => {
-      if (giftBusy) return;
-      const name = get('entry-name').value.normalize('NFKC').trim().replace(/\s+/g,' ');
-      const grade = get('entry-form').querySelector('input[name="grade"]:checked')?.value;
-      const choice = get('entry-school-choice').value;
-      if (!name || name.length>30 || !grade || !choice || choice==='__other__') {
-        giftStatus.textContent = 'Indica l’àlies, el curs i selecciona una escola del desplegable.';
-        return;
+    const giftStorageKey = 'maduka:piramides:milestone1000:device:v1';
+    function readGiftClaim() {
+      const raw = localStorage.getItem(giftStorageKey);
+      return raw ? JSON.parse(raw) : null;
+    }
+    function displayGiftClaim(claim) {
+      if (!claim?.done) return;
+      giftButton.disabled = true;
+      giftButton.classList.add('is-open');
+      giftButton.querySelector('.gift-icon').textContent = '✓';
+      giftStatus.textContent = 'Regal ja recollit en aquest navegador: +10.000 punts per a ' + claim.school + '.';
+    }
+    try { displayGiftClaim(readGiftClaim()); }
+    catch { giftButton.disabled = true; giftStatus.textContent = 'Cal permetre l’emmagatzematge local per recollir el regal.'; }
+    window.addEventListener('storage', event => {
+      if (event.key === giftStorageKey) {
+        try { displayGiftClaim(readGiftClaim()); } catch {}
       }
-      const school = canonicalSchool(choice);
-      const schoolTown = schoolTowns[school] || '';
-      giftBusy = true; giftButton.disabled = true;
-      const entryButton = get('entry-form').querySelector('button[type="submit"]');
-      entryButton.disabled = true;
-      giftStatus.textContent = 'Registrant el regal…';
-      try {
-        const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode('maduka1000:'+name.toLocaleLowerCase('ca')+':'+schoolKey(school)));
-        const token = 'Maduka1000-'+Array.from(new Uint8Array(bytes).slice(0,8),n=>n.toString(16).padStart(2,'0')).join('');
-        const matches = e => String(e.name).toLowerCase()===token.toLowerCase() && schoolKey(canonicalSchool(e.school))===schoolKey(school) && Number(e.score)>=10000;
-        if (schoolRankingEntries.some(matches)) {
-          giftStatus.textContent = 'Aquest àlies ja ha rebut el regal per a aquesta escola.';
+    });
+    async function claimMilestoneGift() {
+      let claim = readGiftClaim();
+      if (claim?.done) { displayGiftClaim(claim); return; }
+      if (!claim) {
+        const name = get('entry-name').value.normalize('NFKC').trim();
+        const grade = get('entry-form').querySelector('input[name="grade"]:checked')?.value;
+        const choice = get('entry-school-choice').value;
+        if (!name || name.length>30 || !grade || !choice || choice==='__other__') {
+          giftStatus.textContent = 'Indica l’àlies, el curs i selecciona una escola del desplegable.';
           return;
         }
-        const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:token,school,schoolTown,grade,score:10000})});
+        const school = canonicalSchool(choice);
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        claim = {token:'Maduka1000-'+Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join(''),school,schoolTown:schoolTowns[school] || '',grade,done:false};
+        localStorage.setItem(giftStorageKey,JSON.stringify(claim));
+      }
+      giftStatus.textContent = 'Registrant el regal per a '+claim.school+'…';
+      const matches = e => String(e.name).toLowerCase()===claim.token.toLowerCase() && schoolKey(canonicalSchool(e.school))===schoolKey(claim.school) && Number(e.score)>=10000;
+      if (!schoolRankingEntries.some(matches)) {
+        const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:claim.token,school:claim.school,schoolTown:claim.schoolTown,grade:claim.grade,score:10000})});
         showRanking(data.entries,data.dailyBest);
         if (!data.entries.some(matches)) throw new Error('Regal no confirmat');
-        giftButton.classList.add('is-open');
-        giftButton.querySelector('.gift-icon').textContent='🎉';
-        giftStatus.textContent = '+10.000 punts per a '+school+'!';
+      }
+      claim.done = true;
+      localStorage.setItem(giftStorageKey,JSON.stringify(claim));
+      displayGiftClaim(claim);
+      giftButton.querySelector('.gift-icon').textContent='🎉';
+      giftStatus.textContent = '+10.000 punts per a '+claim.school+'! Regal recollit.';
+    }
+    giftButton.addEventListener('click', async () => {
+      if (giftBusy) return;
+      giftBusy=true; giftButton.disabled=true;
+      const entryButton=get('entry-form').querySelector('button[type="submit"]');
+      entryButton.disabled=true;
+      try {
+        if (navigator.locks?.request) await navigator.locks.request(giftStorageKey,claimMilestoneGift);
+        else await claimMilestoneGift();
       } catch {
-        giftStatus.textContent = 'No s’ha pogut confirmar el regal. Torna-ho a provar.';
-      } finally { giftBusy=false; giftButton.disabled=false; entryButton.disabled=false; }
+        giftStatus.textContent='No s’ha pogut confirmar el regal. Torna-ho a provar.';
+      } finally {
+        giftBusy=false; entryButton.disabled=false;
+        try { giftButton.disabled=!!readGiftClaim()?.done; } catch { giftButton.disabled=true; }
+      }
     });
     function updateCommunityStats(schools) {
       if (!rankingHasSnapshot) return;

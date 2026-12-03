@@ -6241,8 +6241,8 @@ document.addEventListener('visibilitychange', () => {
       <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
       <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
       <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
-      <p class="school-community-note" id="community-updated" role="status">Esperant les puntuacions…</p>
-      <p class="school-community-note">Registres: totes les entrades amb puntuació, exclosos els regals; no equivalen necessàriament a alumnes diferents. Punts: totals del rànquing d’escoles.</p>`;
+      
+      `;
     individualColumn.replaceWith(individual);
     layout.append(mapPanel, statsPanel);
     const communityAnimations = new Map();
@@ -6362,7 +6362,8 @@ document.addEventListener('visibilitychange', () => {
       updateCommunityNumber('milestone-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('milestone-schools',schools.length);
       updateCommunityNumber('milestone-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);
-      get('community-updated').textContent = 'Actualitzat a les ' + new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'}) + ' · Actualització automàtica';
+
+
     }
     const mapSurface = get('school-map-surface');
     const mapPopup = document.createElement('div');

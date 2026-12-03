@@ -6287,6 +6287,23 @@ document.addEventListener('visibilitychange', () => {
     entryScreen.append(milestone);
     const giftButton = get('milestone-gift');
     const giftStatus = get('milestone-status');
+    const giftTestMode = new URLSearchParams(location.search).get('prova-regal') === '1';
+    if (giftTestMode) {
+      const testNotice = document.createElement('p');
+      testNotice.textContent = 'MODE DE PROVA DEL REGAL · No suma punts reals';
+      testNotice.style.cssText = 'font-weight:800;color:#754700;background:#fff1ce;padding:8px;border-radius:8px';
+      milestone.prepend(testNotice);
+      giftStatus.textContent = 'Clica el regal per simular l’obertura.';
+      giftButton.addEventListener('click', event => {
+        event.stopImmediatePropagation();
+        giftButton.classList.remove('is-open');
+        void giftButton.offsetWidth;
+        giftButton.classList.add('is-open');
+        giftButton.querySelector('.gift-icon').textContent = '🎉';
+        const choice = get('entry-school-choice')?.value;
+        giftStatus.textContent = '+10.000 punts simulats' + (choice && choice !== '__other__' ? ' per a '+choice : '') + '! Cap punt real registrat. Torna a clicar per repetir.';
+      }, true);
+    }
     let giftBusy = false;
     const giftStorageKey = 'maduka:piramides:milestone1000:device:v1';
     function readGiftClaim() {
@@ -6300,10 +6317,10 @@ document.addEventListener('visibilitychange', () => {
       giftButton.querySelector('.gift-icon').textContent = '✓';
       giftStatus.textContent = 'Regal ja recollit en aquest navegador: +10.000 punts per a ' + claim.school + '.';
     }
-    try { displayGiftClaim(readGiftClaim()); }
+    try { if (!giftTestMode) displayGiftClaim(readGiftClaim()); }
     catch { giftButton.disabled = true; giftStatus.textContent = 'Cal permetre l’emmagatzematge local per recollir el regal.'; }
     window.addEventListener('storage', event => {
-      if (event.key === giftStorageKey) {
+      if (!giftTestMode && event.key === giftStorageKey) {
         try { displayGiftClaim(readGiftClaim()); } catch {}
       }
     });
@@ -6340,7 +6357,7 @@ document.addEventListener('visibilitychange', () => {
       giftStatus.textContent = '+10.000 punts per a '+claim.school+'! Regal recollit.';
     }
     giftButton.addEventListener('click', async () => {
-      if (giftBusy) return;
+      if (giftTestMode || giftBusy) return;
       giftBusy=true; giftButton.disabled=true;
       const entryButton=get('entry-form').querySelector('button[type="submit"]');
       entryButton.disabled=true;

@@ -2436,16 +2436,16 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 .school-community-layout { display:contents; }
 .school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
 .rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
-.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)); gap:14px; align-self:stretch; container-type:inline-size; }
 .school-community-stats h2,.school-community-note { grid-column:1/-1; }
 .school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
-.school-community-metric { padding:18px 16px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
-.school-community-metric strong { display:block; font-size:clamp(36px,4vw,60px); line-height:1.1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.school-community-metric { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:22px 10px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
+.school-community-metric strong { display:block; font-size:clamp(48px,23cqi,100px); font-weight:900; line-height:1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .school-community-metric:first-of-type strong { color:#25834b; }
-.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(28px,3.3vw,48px); }
+.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(30px,13.8cqi,66px); }
 body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
 body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27a; }
-.school-community-metric span { display:block; font-size:15px; font-weight:700; margin-top:3px; }
+.school-community-metric span { display:block; font-size:clamp(14px,4.5cqi,20px); font-weight:700; margin-top:10px; }
 .school-community-note { font-size:11px; line-height:1.35; opacity:.75; margin:0; }
 @media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { grid-template-columns:minmax(0,1fr); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
 
@@ -6236,7 +6236,7 @@ document.addEventListener('visibilitychange', () => {
     statsPanel.className = 'card school-community-stats';
     statsPanel.setAttribute('aria-labelledby','school-community-title');
     statsPanel.innerHTML = `
-      <h2 id="school-community-title">Piràmides numèriques en xifres</h2>
+      <h2 id="school-community-title">El repte en xifres</h2>
       <div class="school-community-metric"><strong id="community-players">—</strong><span>Total de registres</span></div>
       <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
       <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>

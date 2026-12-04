@@ -2778,6 +2778,15 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .daily-school-reward b { font-size:clamp(19px,2vw,24px); letter-spacing:-.6px; }
 .daily-school-reward small:first-child { font-size:9px; letter-spacing:.6px; font-weight:900; }
 .daily-school-reward small:last-child { font-size:9px; white-space:nowrap; }
+ 
+#milestone-gift:not(:disabled) { background:linear-gradient(135deg,#fff5bb,#ffc44d,#ffeb9c); border:3px solid #e8a019; box-shadow:0 0 22px #ffb62988; padding:15px 10px; }
+#milestone-gift strong { font-size:clamp(34px,5vw,48px); font-weight:950; letter-spacing:-.05em; }
+#milestone-gift:not(:disabled) .gift-cta { background:#a63812; color:white; font-size:20px; padding:14px 8px; }
+.gift-entry-reminder { width:100%; padding:12px; margin:8px 0; border:2px solid #e9a323; border-radius:12px; background:#fff0b5; color:#754700; font-weight:900; cursor:pointer; }
+.gift-entry-reminder[hidden] {display:none!important;}
+#milestone-gift.gift-ready:not(:disabled) { animation:gift-halo 1.6s ease-in-out infinite; }
+@keyframes gift-halo {50%{box-shadow:0 0 30px 5px #ffb629bb;}}
+@media(prefers-reduced-motion:reduce){#milestone-gift{animation:none!important;}}
 </style>
 </head>
 
@@ -6425,17 +6434,18 @@ document.addEventListener('visibilitychange', () => {
     milestone.className = 'card entry-card milestone-card';
     milestone.setAttribute('aria-labelledby','milestone-title');
     milestone.innerHTML = `
-      <h2 id="milestone-title">🎉 Les piràmides numèriques superen els 1.000 registres!</h2>
+      <h2 id="milestone-title">🎉 Celebrem els 1.000 registres!</h2>
       
+      <button type="button" id="milestone-gift"><span class="gift-icon" aria-hidden="true">🎁</span><strong>+10.000 punts</strong><span>Un regal per a la teva escola!</span><span class="gift-cta">🎁 OBRE EL TEU REGAL!</span></button>
       <div class="milestone-grid">
         <div><strong id="milestone-players">—</strong><small>Total de registres</small></div>
         <div><strong id="milestone-points">—</strong><small>Punts acumulats</small></div>
         <div><strong id="milestone-schools">—</strong><small>Escoles</small></div>
         <div><strong id="milestone-towns">—</strong><small>Municipis</small></div>
       </div>
-      <button type="button" id="milestone-gift"><span class="gift-icon" aria-hidden="true">🎁</span><strong>+10.000 punts</strong><span>Un regal per a la teva escola!</span><span class="gift-cta">👆 CLICA I OBRE EL REGAL!</span></button>
+
       <p class="milestone-redemptions"><strong id="milestone-redemptions">—</strong> regals aprofitats</p>
-      <p id="milestone-status" role="status">1. Omple les dades i tria l’escola. 2. Clica el regal abans de començar!</p>`;
+      <p id="milestone-status" role="status">Omple les dades i obre el regal: suma 10.000 punts a la teva escola!</p>`;
     const entryScreen = get('entry-screen');
     const entryDialog = entryScreen.querySelector('[role="dialog"]');
     entryDialog.removeAttribute('role');
@@ -6444,7 +6454,7 @@ document.addEventListener('visibilitychange', () => {
     entryScreen.setAttribute('role','dialog');
     entryScreen.setAttribute('aria-modal','true');
     entryScreen.setAttribute('aria-labelledby','entry-title');
-    entryScreen.append(milestone);
+    entryScreen.prepend(milestone);
     const giftButton = get('milestone-gift');
     const giftStatus = get('milestone-status');
     const giftTestMode = new URLSearchParams(location.search).get('prova-regal') === '1';
@@ -6471,6 +6481,12 @@ document.addEventListener('visibilitychange', () => {
       const choice = get('entry-school-choice')?.value;
       giftButton.classList.toggle('gift-ready', giftTestMode || (!!name && name.length <= 30 && !!grade && !!choice && choice !== '__other__'));
     }
+    const giftReminder = document.createElement('button');
+    giftReminder.type = 'button';
+    giftReminder.className = 'gift-entry-reminder';
+    giftReminder.textContent = '🎁 Tens +10.000 punts de regal! Obre’l abans de jugar';
+    get('entry-form').querySelector('button[type="submit"]').before(giftReminder);
+    giftReminder.onclick = () => { giftButton.scrollIntoView({block:'center',behavior:'smooth'}); giftButton.click(); };
     get('entry-form').addEventListener('input',refreshGiftReady);
     get('entry-form').addEventListener('change',refreshGiftReady);
     refreshGiftReady();
@@ -6483,6 +6499,7 @@ document.addEventListener('visibilitychange', () => {
     function displayGiftClaim(claim) {
       if (!claim?.done) return;
       giftButton.disabled = true;
+      giftReminder.hidden = true;
       giftCta.textContent = '✓ REGAL RECOLLIT';
       giftButton.classList.add('is-open');
       giftButton.querySelector('.gift-icon').textContent = '✓';
@@ -6503,7 +6520,11 @@ document.addEventListener('visibilitychange', () => {
         const grade = get('entry-form').querySelector('input[name="grade"]:checked')?.value;
         const choice = get('entry-school-choice').value;
         if (!name || name.length>30 || !grade || !choice || choice==='__other__') {
-          giftStatus.textContent = 'Indica l’àlies, el curs i selecciona una escola del desplegable.';
+          giftStatus.textContent = 'Primer omple les dades del jugador. Després obre el regal!';
+          get('entry-form').scrollIntoView({block:'center',behavior:'smooth'});
+          if (!name || name.length>30) get('entry-name').focus();
+          else if (!grade) get('entry-form').querySelector('input[name="grade"]')?.focus();
+          else get('entry-school-choice')?.focus();
           return;
         }
         const school = canonicalSchool(choice);

@@ -2813,6 +2813,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .province-active .territory-row:last-child{border-bottom:0}
 .province-active .school-map-surface svg{height:100%;width:100%}
 @media(max-width:480px){.province-active.territory-active .territory-stage #territory-ranking{width:48%;padding:5px;right:5px;bottom:5px}.province-active .territory-row{font-size:9px;gap:3px}}
+
+.territory-active .territory-stage .school-map-surface{bottom:0}
+.territory-active .school-map-surface svg{height:100%;width:100%;touch-action:pan-y;cursor:default}
+.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking{top:auto;left:auto;right:9px;bottom:9px;width:min(48%,285px);max-height:42%;padding:10px 12px;background:var(--paper);box-shadow:0 3px 14px #0002;z-index:3;overflow:auto;scrollbar-gutter:auto}
+.territory-active #territory-ranking h3,.province-active #territory-ranking h3{font-size:13px}
+.territory-active .territory-row,.province-active .territory-row{grid-template-columns:19px minmax(0,1fr) auto;font-size:clamp(10px,1.3vw,14px);gap:5px;padding:6px 0}
+.territory-active .territory-row small{display:none}
+@media(max-width:480px){.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking{width:53%;padding:6px;right:5px;bottom:5px}.territory-active .territory-row,.province-active .territory-row{font-size:10px;gap:3px;padding:4px 0}}
 </style>
 </head>
 
@@ -6860,7 +6868,7 @@ document.addEventListener('visibilitychange', () => {
       const totals=territoryTotals(territoryMode);
       const heading=document.createElement('h3');heading.textContent=territoryMode==='county'?'🏆 Rànquing de comarques':'🏆 Rànquing de províncies';panel.append(heading);
       const list=document.createElement('div');panel.append(list);
-      totals.slice(0,territoryExpanded?totals.length:10).forEach((item,i)=>{
+      totals.forEach((item,i)=>{
         const row=document.createElement('div');row.className='territory-row';
         const rank=document.createElement('strong');rank.textContent=['🥇','🥈','🥉'][i]||String(i+1);
         const info=document.createElement('div');const label=document.createElement('strong');label.textContent=item.name;
@@ -6868,7 +6876,6 @@ document.addEventListener('visibilitychange', () => {
         const bar=document.createElement('div');bar.className='territory-bar';const fill=document.createElement('span');fill.style.width=(totals[0].score?item.score/totals[0].score*100:0)+'%';bar.append(fill);info.append(label,sub,bar);
         const score=document.createElement('strong');score.textContent=item.score.toLocaleString('ca-ES');row.append(rank,info,score);list.append(row);
       });
-      if(totals.length>10){const more=document.createElement('button');more.type='button';more.textContent=territoryExpanded?'Mostra menys':'Mostra totes les comarques ↓';more.onclick=()=>{territoryExpanded=!territoryExpanded;renderTerritoryRanking()};panel.append(more);}
     }
     mapPanel.querySelectorAll('[data-territory]').forEach(button=>button.addEventListener('click',()=>{
       territoryMode=button.dataset.territory;territoryExpanded=false;
@@ -6973,7 +6980,7 @@ document.addEventListener('visibilitychange', () => {
         });
         svg.append(marker);
       });
-      enableMapNavigation(svg);
+      if (territoryMode === 'schools') enableMapNavigation(svg);
       mapSurface.replaceChildren(svg, mapPopup, tooltip);
       get('school-map-status').textContent = '';
       if(pending.length) console.debug('MADUKA: centres pendents de geolocalització',pending);

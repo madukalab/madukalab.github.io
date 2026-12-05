@@ -2802,7 +2802,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .territory-stage #territory-ranking{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:12px;scrollbar-gutter:stable;}
 .territory-stage #territory-ranking h3{margin:0 0 8px;}
  .territory-active .territory-stage .school-map-surface{bottom:38%;}.territory-active .territory-stage .school-map-surface svg{height:100%;width:100%;}.territory-active .territory-stage #territory-ranking{top:64%;padding:7px 10px;border-radius:12px;}.territory-active #territory-ranking h3{font-size:13px;margin:0 0 3px}.territory-active .territory-row{padding:5px 0;gap:5px}.territory-active .territory-row small{display:inline;margin-left:5px;font-size:10px}.territory-active .territory-bar{height:4px}.territory-tooltip{position:absolute;bottom:5px;left:5px;right:5px;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:bold;pointer-events:none;z-index:5}
-.school-map-note:empty{display:none}</style>
+.school-map-note:empty{display:none}.territory-tooltip{bottom:auto;right:auto;width:max-content;max-width:calc(100% - 8px);padding:9px 12px;box-shadow:0 4px 16px #0003;display:grid;gap:3px}.territory-tooltip strong{font-size:15px}.territory-tooltip small{color:var(--muted);font-weight:normal}.territory-region{cursor:pointer}.territory-region:hover,.territory-region:focus{filter:brightness(1.13)}
+</style>
 </head>
 
 <body class="entry-open">
@@ -6914,25 +6915,34 @@ document.addEventListener('visibilitychange', () => {
       const tooltip=document.createElement('div');tooltip.className='territory-tooltip';tooltip.hidden=true;
       const palette=['#d9aa36','#a3afbf','#bd855b','#79a68a'];
       const activeCounties = new Set(mapGroups.map(group => group.county));
-      mapData.counties.features.forEach(feature => {
-        const path = mapElement('path', {
-          d:ringsFor(feature).map(ring => ring.map((point,index) => (index ? 'L' : 'M') + project(point).map(n=>n.toFixed(2)).join(',')).join('') + 'Z').join(''),
-          class:'school-map-county' + (activeCounties.has(feature.properties.name) ? ' is-active' : ''), 'fill-rule':'evenodd'
-        });
-        const title = mapElement('title');
-        const countyName=feature.properties.name;
-        const countyScore=territoryScores.get(countyName)||0;
-        title.textContent = countyName + (territoryMode==='county'?' · '+countyScore.toLocaleString('ca-ES')+' punts':'');
-        if(territoryMode==='county'&&countyScore){path.style.fill='hsl(105 42% '+(82-45*Math.sqrt(countyScore/maxCounty))+'%)';}
-        if(territoryMode!=='schools'){
-          const name=territoryMode==='county'?countyName:Object.keys(provinceCounties).find(p=>provinceCounties[p].includes(countyName));
-          const rank=territorial.findIndex(t=>t.name===name),item=territorial[rank];
-          if(territoryMode==='province'&&rank>=0)path.style.fill=palette[rank];
-          path.style.cursor='pointer';
-          const show=()=>{tooltip.textContent=(name||countyName)+' · '+(item?('#'+(rank+1)+' · '+item.score.toLocaleString('ca-ES')+' punts · '+item.schools+' escoles'):'Sense participació');tooltip.hidden=false;};
-          path.setAttribute('tabindex','0');path.addEventListener('pointerenter',show);path.addEventListener('pointerleave',()=>tooltip.hidden=true);path.addEventListener('focus',show);path.addEventListener('blur',()=>tooltip.hidden=true);path.addEventListener('click',show);
+      const features=territoryMode==='province'&&mapData.provinces?.features?.length===4?mapData.provinces.features:mapData.counties.features;
+      const actualProvinces=features===mapData.provinces?.features;
+      const regionName=f=>territoryMode==='province'&&!actualProvinces?Object.keys(provinceCounties).find(p=>provinceCounties[p].includes(f.properties.name)):f.properties.name;
+      const pathData=f=>ringsFor(f).map(ring=>ring.map((point,index)=>(index?'L':'M')+project(point).map(n=>n.toFixed(2)).join(',')).join('')+'Z').join('');
+      const regions=new Map();
+      features.forEach(f=>{const name=regionName(f);if(!name)return;if(!regions.has(name))regions.set(name,[]);regions.get(name).push(f);});
+      regions.forEach((parts,name)=>{
+        const rank=territorial.findIndex(t=>t.name===name),item=territorial[rank];
+        const path=mapElement('path',{d:parts.map(pathData).join(''),class:'school-map-county'+(activeCounties.has(name)?' is-active':''),'fill-rule':'evenodd'});
+        if(territoryMode==='province'){path.style.fill=palette[rank]||'#dbe5d1';path.style.stroke='none';}
+        if(territoryMode==='county'&&item?.score)path.style.fill='hsl(105 42% '+(82-45*Math.sqrt(item.score/maxCounty))+'%)';
+        if(territoryMode==='schools'){const title=mapElement('title');title.textContent=name;path.append(title);}
+        else{
+          path.classList.add('territory-region');path.setAttribute('tabindex','0');path.setAttribute('aria-label',name);
+          const show=e=>{
+            tooltip.replaceChildren();
+            const title=document.createElement('strong');title.textContent=name;
+            const detail=document.createElement('span');detail.textContent=item?.schools?'#'+(rank+1)+' · '+item.score.toLocaleString('ca-ES')+' punts':'Sense participació';
+            const schools=document.createElement('small');schools.textContent=(item?.schools||0)+' escoles participants';
+            tooltip.append(title,detail,schools);tooltip.hidden=false;
+            const rect=mapSurface.getBoundingClientRect(),p=path.getBoundingClientRect();
+            const x=(e.clientX??(p.left+p.width/2))-rect.left,y=(e.clientY??(p.top+p.height/2))-rect.top;
+            tooltip.style.left=Math.max(4,Math.min(rect.width-tooltip.offsetWidth-4,x+14))+'px';
+            tooltip.style.top=Math.max(4,Math.min(rect.height-tooltip.offsetHeight-4,y+14))+'px';
+          };
+          path.addEventListener('pointerenter',show);path.addEventListener('pointermove',show);path.addEventListener('pointerleave',()=>tooltip.hidden=true);path.addEventListener('focus',show);path.addEventListener('blur',()=>tooltip.hidden=true);path.addEventListener('click',show);
         }
-        path.append(title); svg.append(path);
+        svg.append(path);
       });
       mapGroups.forEach(group => {
         if(territoryMode!=='schools')return;

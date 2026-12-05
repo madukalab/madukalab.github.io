@@ -2796,6 +2796,11 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @media(prefers-reduced-motion:reduce){#milestone-gift:not(:disabled):not(.is-open),#milestone-gift:not(:disabled):not(.is-open) .gift-icon,#milestone-gift:not(:disabled):not(.is-open) .gift-cta{animation:none!important;}}
 
 .territory-tabs{display:flex;gap:5px;margin:0 0 12px;flex-wrap:wrap}.territory-tabs button,#territory-ranking button{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:800}.territory-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}#territory-ranking h3{margin:16px 0 8px}.territory-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(11px,1.5vw,14px)}.territory-row small{display:block;color:var(--muted);margin:3px 0}.territory-bar{height:6px;border-radius:8px;background:var(--line);overflow:hidden}.territory-bar span{display:block;height:100%;background:#79a06b;border-radius:8px}.territory-row:nth-child(1) .territory-bar span{background:#d6a52e}.territory-row:nth-child(2) .territory-bar span{background:#a3aab4}.territory-row:nth-child(3) .territory-bar span{background:#bc855b}#territory-ranking button{width:100%;margin-top:10px}.school-map-dot .map-pin{fill:var(--province-pin,#20382c)}
+
+.territory-stage{position:relative;aspect-ratio:600/560;width:100%;min-width:0;}
+.territory-stage .school-map-surface{position:absolute;inset:0;}
+.territory-stage #territory-ranking{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:12px;scrollbar-gutter:stable;}
+.territory-stage #territory-ranking h3{margin:0 0 8px;}
 </style>
 </head>
 
@@ -6398,8 +6403,8 @@ document.addEventListener('visibilitychange', () => {
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
       <div class="territory-tabs" role="group" aria-label="Classificació territorial"><button type="button" data-territory="schools" aria-pressed="true">Escoles</button><button type="button" data-territory="county" aria-pressed="false">Comarques</button><button type="button" data-territory="province" aria-pressed="false">Províncies</button></div>
-      <div class="school-map-surface" id="school-map-surface"></div>
-      <div id="territory-ranking" hidden></div>
+      <div class="territory-stage"><div class="school-map-surface" id="school-map-surface"></div>
+      <div id="territory-ranking" hidden></div></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
       <p class="school-map-note">Ubicació aproximada per municipi. Hi apareixen les escoles amb punts registrats.
       Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
@@ -6837,7 +6842,7 @@ document.addEventListener('visibilitychange', () => {
       return [...totals.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ca'));
     }
     function renderTerritoryRanking(){
-      const panel=get('territory-ranking');panel.hidden=territoryMode==='schools';panel.replaceChildren();
+      const panel=get('territory-ranking');panel.hidden=territoryMode==='schools';mapSurface.hidden=territoryMode!=='schools';panel.replaceChildren();
       if(panel.hidden)return;
       const totals=territoryTotals(territoryMode);
       const heading=document.createElement('h3');heading.textContent=territoryMode==='county'?'🏆 Rànquing de comarques':'🏆 Rànquing de províncies';panel.append(heading);
@@ -6899,6 +6904,7 @@ document.addEventListener('visibilitychange', () => {
         return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
       };
       renderTerritoryRanking();
+      if(territoryMode!=='schools'){closeMapPopup();return;}
       const territoryScores=new Map(territoryTotals('county').map(t=>[t.name,t.score]));
       const maxCounty=Math.max(1,...territoryScores.values());
       const activeCounties = new Set(mapGroups.map(group => group.county));

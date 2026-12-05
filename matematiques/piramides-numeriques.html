@@ -2804,6 +2804,15 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
  .territory-active .territory-stage .school-map-surface{bottom:38%;}.territory-active .territory-stage .school-map-surface svg{height:100%;width:100%;}.territory-active .territory-stage #territory-ranking{top:64%;padding:7px 10px;border-radius:12px;}.territory-active #territory-ranking h3{font-size:13px;margin:0 0 3px}.territory-active .territory-row{padding:5px 0;gap:5px}.territory-active .territory-row small{display:inline;margin-left:5px;font-size:10px}.territory-active .territory-bar{height:4px}.territory-tooltip{position:absolute;bottom:5px;left:5px;right:5px;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:bold;pointer-events:none;z-index:5}
 .school-map-note:empty{display:none}.territory-tooltip{bottom:auto;right:auto;width:max-content;max-width:calc(100% - 8px);padding:9px 12px;box-shadow:0 4px 16px #0003;display:grid;gap:3px}.territory-tooltip strong{font-size:15px}.territory-tooltip small{color:var(--muted);font-weight:normal}.territory-region{cursor:pointer}.territory-region:hover,.territory-region:focus{filter:brightness(1.13)}
 .territory-region:focus:not(:focus-visible){outline:none!important}.territory-region:focus-visible{outline:none!important;filter:brightness(1.18)}.territory-region{ -webkit-tap-highlight-color:transparent; }
+
+.province-active.territory-active .territory-stage .school-map-surface{bottom:0}
+.province-active.territory-active .territory-stage #territory-ranking{top:auto;left:auto;right:9px;bottom:9px;width:min(43%,245px);padding:8px 10px;background:var(--paper);box-shadow:0 3px 14px #0002;z-index:3;scrollbar-gutter:auto;overflow:visible}
+.province-active #territory-ranking h3{font-size:11px}
+.province-active .territory-row{grid-template-columns:16px minmax(0,1fr) auto;font-size:clamp(9px,1.1vw,12px);gap:4px;padding:4px 0}
+.province-active .territory-row small{display:none}
+.province-active .territory-row:last-child{border-bottom:0}
+.province-active .school-map-surface svg{height:100%;width:100%}
+@media(max-width:480px){.province-active.territory-active .territory-stage #territory-ranking{width:48%;padding:5px;right:5px;bottom:5px}.province-active .territory-row{font-size:9px;gap:3px}}
 </style>
 </head>
 
@@ -6906,6 +6915,7 @@ document.addEventListener('visibilitychange', () => {
       };
       renderTerritoryRanking();
       mapPanel.classList.toggle('territory-active',territoryMode!=='schools');
+      mapPanel.classList.toggle('province-active',territoryMode==='province');
       const territoryScores=new Map(territoryTotals('county').map(t=>[t.name,t.score]));
       const maxCounty=Math.max(1,...territoryScores.values());
       const provinceCounties={Lleida:['Alt Urgell','Alta Ribagorça','Garrigues','Noguera','Pallars Jussà','Pallars Sobirà',"Pla d'Urgell",'Segarra','Segrià','Solsonès','Urgell',"Val d'Aran"],Barcelona:['Alt Penedès','Anoia','Bages','Baix Llobregat','Barcelonès','Berguedà','Garraf','Maresme','Osona','Vallès Occidental','Vallès Oriental','Moianès','Lluçanès'],Tarragona:['Alt Camp','Baix Camp','Baix Ebre','Baix Penedès','Conca de Barberà','Montsià','Priorat',"Ribera d'Ebre",'Tarragonès','Terra Alta'],Girona:['Alt Empordà','Baix Empordà','Cerdanya','Garrotxa','Gironès',"Pla de l'Estany",'Ripollès','Selva']};

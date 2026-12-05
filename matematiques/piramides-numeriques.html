@@ -2794,6 +2794,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @keyframes gift-nonstop {0%,100%{transform:translateY(0) rotate(-10deg) scale(1.02)} 25%{transform:translateY(-9px) rotate(0) scale(1.12)} 50%{transform:translateY(0) rotate(10deg) scale(1.02)} 75%{transform:translateY(-9px) rotate(0) scale(1.12)}}
 @keyframes gift-cta-pulse {0%,100%{transform:scale(.97);box-shadow:0 0 0 0 #e87a2844} 50%{transform:scale(1.025);box-shadow:0 0 14px 3px #e87a2888}}
 @media(prefers-reduced-motion:reduce){#milestone-gift:not(:disabled):not(.is-open),#milestone-gift:not(:disabled):not(.is-open) .gift-icon,#milestone-gift:not(:disabled):not(.is-open) .gift-cta{animation:none!important;}}
+
+.territory-tabs{display:flex;gap:5px;margin:0 0 12px;flex-wrap:wrap}.territory-tabs button,#territory-ranking button{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:800}.territory-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}#territory-ranking h3{margin:16px 0 8px}.territory-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(11px,1.5vw,14px)}.territory-row small{display:block;color:var(--muted);margin:3px 0}.territory-bar{height:6px;border-radius:8px;background:var(--line);overflow:hidden}.territory-bar span{display:block;height:100%;background:#79a06b;border-radius:8px}.territory-row:nth-child(1) .territory-bar span{background:#d6a52e}.territory-row:nth-child(2) .territory-bar span{background:#a3aab4}.territory-row:nth-child(3) .territory-bar span{background:#bc855b}#territory-ranking button{width:100%;margin-top:10px}.school-map-dot .map-pin{fill:var(--province-pin,#20382c)}
 </style>
 </head>
 
@@ -6395,7 +6397,9 @@ document.addEventListener('visibilitychange', () => {
         </div>
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
+      <div class="territory-tabs" role="group" aria-label="Classificació territorial"><button type="button" data-territory="schools" aria-pressed="true">Escoles</button><button type="button" data-territory="county" aria-pressed="false">Comarques</button><button type="button" data-territory="province" aria-pressed="false">Províncies</button></div>
       <div class="school-map-surface" id="school-map-surface"></div>
+      <div id="territory-ranking" hidden></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
       <p class="school-map-note">Ubicació aproximada per municipi. Hi apareixen les escoles amb punts registrats.
       Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
@@ -6812,6 +6816,49 @@ document.addEventListener('visibilitychange', () => {
       positionMapPopup();
       if (openDialog) mapPopup.querySelector('button').focus({preventScroll:true});
     }
+    let territoryMode = 'schools';
+    let territoryExpanded = false;
+    const provinceTowns = {
+      Lleida: ['Sant Guim de Freixenet','Lleida','Aitona','Tremp','Guissona','Torres de Segre','Almacelles','Ivars d’Urgell','Torà','Les Borges Blanques','Juneda','Cervera','Ponts','Fondarella','Torregrossa','Albatàrrec','Artesa de Segre'],
+      Barcelona: ['Santa Coloma de Gramenet','El Prat de Llobregat',"Vallbona d'Anoia",'Vilanova i la Geltrú','Cornellà de Llobregat','Mataró','Vic','La Garriga','Calella','Malgrat de Mar','Pineda de Mar','Sant Vicenç de Montalt','Arenys de Mar','Santa Susanna','La Llagosta','Sitges','Òdena','Igualada'],
+      Tarragona: ['Santa Oliva','Montbrió del Camp','Tarragona','Pla de Santa Maria','Valls','Montblanc','Deltebre','La Ràpita','Amposta'],
+      Girona: ['Girona','Fornells de la Selva']
+    };
+    const provinceByTown = new Map(Object.entries(provinceTowns).flatMap(([province,towns])=>towns.map(t=>[mapTownKey(t),province])));
+    function territoryTotals(mode) {
+      const totals = new Map();
+      if(mode==='province') Object.keys(provinceTowns).forEach(name=>totals.set(name,{name,score:0,schools:0}));
+      mapGroups.forEach(group=>{
+        const name=mode==='county'?group.county:provinceByTown.get(group.key);
+        if(!name)return;
+        if(!totals.has(name))totals.set(name,{name,score:0,schools:0});
+        const item=totals.get(name);item.score+=group.schools.reduce((sum,s)=>sum+s.score,0);item.schools+=group.schools.length;
+      });
+      return [...totals.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ca'));
+    }
+    function renderTerritoryRanking(){
+      const panel=get('territory-ranking');panel.hidden=territoryMode==='schools';panel.replaceChildren();
+      if(panel.hidden)return;
+      const totals=territoryTotals(territoryMode);
+      const heading=document.createElement('h3');heading.textContent=territoryMode==='county'?'🏆 Rànquing de comarques':'🏆 Rànquing de províncies';panel.append(heading);
+      const list=document.createElement('div');panel.append(list);
+      totals.slice(0,territoryExpanded?totals.length:10).forEach((item,i)=>{
+        const row=document.createElement('div');row.className='territory-row';
+        const rank=document.createElement('strong');rank.textContent=['🥇','🥈','🥉'][i]||String(i+1);
+        const info=document.createElement('div');const label=document.createElement('strong');label.textContent=item.name;
+        const sub=document.createElement('small');sub.textContent=item.schools+' escoles';
+        const bar=document.createElement('div');bar.className='territory-bar';const fill=document.createElement('span');fill.style.width=(totals[0].score?item.score/totals[0].score*100:0)+'%';bar.append(fill);info.append(label,sub,bar);
+        const score=document.createElement('strong');score.textContent=item.score.toLocaleString('ca-ES');row.append(rank,info,score);list.append(row);
+      });
+      if(totals.length>10){const more=document.createElement('button');more.type='button';more.textContent=territoryExpanded?'Mostra menys':'Mostra totes les comarques ↓';more.onclick=()=>{territoryExpanded=!territoryExpanded;renderTerritoryRanking()};panel.append(more);}
+      const missing=mapSchools.filter(s=>s.score>0).length-totals.reduce((n,t)=>n+t.schools,0);
+      if(missing>0){const note=document.createElement('small');note.textContent=missing+' escoles pendents d’assignació territorial.';panel.append(note);}
+    }
+    mapPanel.querySelectorAll('[data-territory]').forEach(button=>button.addEventListener('click',()=>{
+      territoryMode=button.dataset.territory;territoryExpanded=false;
+      mapPanel.querySelectorAll('[data-territory]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      updateSchoolMap(mapSchools);
+    }));
     function updateSchoolMap(schools) {
       mapSchools = schools;
       if (!mapData) return;
@@ -6851,6 +6898,9 @@ document.addEventListener('visibilitychange', () => {
         const [x,y] = projectRaw(point);
         return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
       };
+      renderTerritoryRanking();
+      const territoryScores=new Map(territoryTotals('county').map(t=>[t.name,t.score]));
+      const maxCounty=Math.max(1,...territoryScores.values());
       const activeCounties = new Set(mapGroups.map(group => group.county));
       mapData.counties.features.forEach(feature => {
         const path = mapElement('path', {
@@ -6858,15 +6908,20 @@ document.addEventListener('visibilitychange', () => {
           class:'school-map-county' + (activeCounties.has(feature.properties.name) ? ' is-active' : ''), 'fill-rule':'evenodd'
         });
         const title = mapElement('title');
-        title.textContent = feature.properties.name;
+        const countyName=feature.properties.name;
+        const countyScore=territoryScores.get(countyName)||0;
+        title.textContent = countyName + (territoryMode==='county'?' · '+countyScore.toLocaleString('ca-ES')+' punts':'');
+        if(territoryMode==='county'&&countyScore){path.style.fill='hsl(105 42% '+(82-45*Math.sqrt(countyScore/maxCounty))+'%)';}
         path.append(title); svg.append(path);
       });
       mapGroups.forEach(group => {
+        if(territoryMode==='county')return;
         const [x,y] = project([group.town.lon, group.town.lat]);
         const marker = mapElement('g', {transform:'translate(' + x.toFixed(2) + ',' + y.toFixed(2) + ')',
           class:'school-map-dot', tabindex:'0', role:'button',
           'aria-label':group.name + ', ' + group.schools.length + ' escoles. Mostra les puntuacions.'});
         marker.dataset.town = group.key;
+        if(territoryMode==='province'){const color={Lleida:'#c49322',Barcelona:'#416fc2',Tarragona:'#c05e38',Girona:'#42865a'}[provinceByTown.get(group.key)];if(color)marker.style.setProperty('--province-pin',color);}
         marker.append(mapElement('circle', {r:7, class:'map-hit'}), mapElement('circle', {r:4, class:'map-pin'}));
         const title = mapElement('title'); title.textContent = group.name + ' · ' + group.county; marker.append(title);
         marker.addEventListener('click', event => {

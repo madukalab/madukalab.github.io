@@ -2823,7 +2823,11 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @media(max-width:480px){.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking{width:53%;padding:6px;right:5px;bottom:5px}.territory-active .territory-row,.province-active .territory-row{font-size:10px;gap:3px;padding:4px 0}}
 
 .territory-active:not(.province-active) .school-map-surface svg{position:absolute;left:0;top:0;width:100%;height:100%;transform:none;transform-origin:center}
-.territory-active:not(.province-active) .territory-stage #territory-ranking{max-height:25%;width:min(48%,285px);bottom:5px}
+.territory-active:not(.province-active) .territory-stage #territory-ranking{bottom:9px;max-height:42%;height:auto;overflow:hidden;display:flex;flex-direction:column}
+.territory-active:not(.province-active) #territory-ranking>div{max-height:calc(4 * 33px);overflow-y:auto;scrollbar-width:none;min-height:0}
+.territory-active:not(.province-active) #territory-ranking>div::-webkit-scrollbar{display:none}
+.territory-active:not(.province-active) #territory-ranking .territory-row{min-height:33px;box-sizing:border-box}
+@media(max-width:480px){.territory-active:not(.province-active) #territory-ranking>div{max-height:calc(4 * 27px)}.territory-active:not(.province-active) #territory-ranking .territory-row{min-height:27px}.territory-active:not(.province-active) .territory-stage #territory-ranking{bottom:5px}}
 </style>
 </head>
 

@@ -2802,7 +2802,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .territory-stage #territory-ranking{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:12px;scrollbar-gutter:stable;}
 .territory-stage #territory-ranking h3{margin:0 0 8px;}
  .territory-active .territory-stage .school-map-surface{bottom:38%;}.territory-active .territory-stage .school-map-surface svg{height:100%;width:100%;}.territory-active .territory-stage #territory-ranking{top:64%;padding:7px 10px;border-radius:12px;}.territory-active #territory-ranking h3{font-size:13px;margin:0 0 3px}.territory-active .territory-row{padding:5px 0;gap:5px}.territory-active .territory-row small{display:inline;margin-left:5px;font-size:10px}.territory-active .territory-bar{height:4px}.territory-tooltip{position:absolute;bottom:5px;left:5px;right:5px;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:bold;pointer-events:none;z-index:5}
-</style>
+.school-map-note:empty{display:none}</style>
 </head>
 
 <body class="entry-open">
@@ -6410,9 +6410,7 @@ document.addEventListener('visibilitychange', () => {
       <div class="territory-stage"><div class="school-map-surface" id="school-map-surface"></div>
       <div id="territory-ranking" hidden></div></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
-      <p class="school-map-note">Ubicació aproximada per municipi. Hi apareixen les escoles amb punts registrats.
-      Cartografia: <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Servei Meteorològic de Catalunya</a> ·
-      Coordenades municipals: <a href="https://www.idescat.cat/pub/?by=mun&amp;id=inddt&amp;n=4699" target="_blank" rel="noopener">Idescat</a>.</p>
+      <p class="school-map-note" style="font-size:10px;margin:4px 0 0;text-align:right">© <a href="https://www.meteo.cat/" target="_blank" rel="noopener">Meteocat</a> · <a href="https://www.idescat.cat/" target="_blank" rel="noopener">Idescat</a></p>
     `;
     // El mapa aprofita l’amplada de la columna del rànquing individual.
     const individualColumn = document.createElement('div');
@@ -6961,7 +6959,7 @@ document.addEventListener('visibilitychange', () => {
       mapSurface.replaceChildren(svg, mapPopup, tooltip);
       get('school-map-status').textContent = pending.length
         ? pending.length + (pending.length === 1 ? ' escola pendent d’ubicar: ' : ' escoles pendents d’ubicar: ') + pending.join(', ') + '.'
-        : 'Ubicació aproximada per municipi.';
+        : '';
       if (groups.has(mapSelected)) selectMapTown(mapSelected);
       else closeMapPopup();
     }

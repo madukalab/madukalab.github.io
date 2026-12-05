@@ -3398,7 +3398,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       <section class="info-section" aria-labelledby="info-register-title">
         <h3 id="info-register-title">5. Registra la puntuació</h3>
         <p>Prem el botó de registre <strong>sota el joc</strong>. Els punts s’envien amb l’àlies, el curs i l’escola que has indicat en entrar.</p>
-        <p>Al rànquing es conserva <strong>la millor partida de cada àlies i escola</strong>. Tornar a jugar no suma una partida a l’anterior: si superes el rècord, el substitueixes.</p>
+        <p>Al rànquing individual es conserva <strong>la millor partida de cada àlies i escola</strong>. Al rànquing d’escoles se sumen els punts de totes les partides registrades. Si continues una partida, només s’hi afegeixen els punts nous.</p>
         <p>Espera el missatge <strong>«Puntuació registrada!»</strong>. Si la connexió va lenta, pots continuar jugant: l’enviament queda pendent en aquest navegador i es reintenta automàticament. «Pendent» encara no vol dir «registrada».</p>
         <p>Per canviar d’alumne, confirma primer el registre i després recarrega la pàgina.</p>
       </section>
@@ -5142,7 +5142,7 @@ let registrationFeedback = '';
 let registrationFeedbackTimer = null;
 let registrationMessage = 'Registrant…';
 let registrationRetryTimer = null;
-const registrationSessionId = Date.now().toString(36) + Math.random().toString(36).slice(2);
+const registrationSessionId = globalThis.crypto?.randomUUID?.() || ('game-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2).padEnd(12,'0'));
 const registrationQueueKey = 'maduka:piramides:pending-scores:v1';
 let registrationQueue = readRegistrationQueue();
 
@@ -5251,13 +5251,15 @@ function registrationIdentity(payload) {
 }
 
 function queueRegistration(payload) {
+  payload = {...payload, sessionId:registrationSessionId};
   const key = registrationIdentity(payload);
-  const existing = registrationQueue.find(item => registrationIdentity(item.payload) === key);
-  // El servidor desa el rècord: un pendent inferior no substitueix un pendent superior.
+  const sameSession = item => item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === key;
+  const existing = registrationQueue.find(sameSession);
+  // Cada partida conserva la seva aportació màxima, independentment de les altres.
   if (existing && existing.payload.score > payload.score) { existing.blocked = false; persistRegistrationQueue(); return existing; }
   const item = {id:Date.now().toString(36) + Math.random().toString(36).slice(2),
     sessionId:registrationSessionId, payload:{...payload}, failures:0};
-  registrationQueue = registrationQueue.filter(previous => registrationIdentity(previous.payload) !== key);
+  registrationQueue = registrationQueue.filter(previous => !sameSession(previous));
   registrationQueue.push(item);
   persistRegistrationQueue();
   return item;
@@ -6207,7 +6209,7 @@ document.addEventListener('visibilitychange', () => {
 
       // El directori alimenta el selector; només les puntuacions creen files al rànquing.
       for (const entry of entries) {
-        const score = Number(entry.score);
+        const score = Number(entry.schoolScore ?? entry.score);
 
         const name = String(entry.name || '')
         .normalize('NFKC')

@@ -2803,6 +2803,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .territory-stage #territory-ranking h3{margin:0 0 8px;}
  .territory-active .territory-stage .school-map-surface{bottom:38%;}.territory-active .territory-stage .school-map-surface svg{height:100%;width:100%;}.territory-active .territory-stage #territory-ranking{top:64%;padding:7px 10px;border-radius:12px;}.territory-active #territory-ranking h3{font-size:13px;margin:0 0 3px}.territory-active .territory-row{padding:5px 0;gap:5px}.territory-active .territory-row small{display:inline;margin-left:5px;font-size:10px}.territory-active .territory-bar{height:4px}.territory-tooltip{position:absolute;bottom:5px;left:5px;right:5px;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:bold;pointer-events:none;z-index:5}
 .school-map-note:empty{display:none}.territory-tooltip{bottom:auto;right:auto;width:max-content;max-width:calc(100% - 8px);padding:9px 12px;box-shadow:0 4px 16px #0003;display:grid;gap:3px}.territory-tooltip strong{font-size:15px}.territory-tooltip small{color:var(--muted);font-weight:normal}.territory-region{cursor:pointer}.territory-region:hover,.territory-region:focus{filter:brightness(1.13)}
+.territory-region:focus:not(:focus-visible){outline:none!important}.territory-region:focus-visible{outline:none!important;filter:brightness(1.18)}.territory-region{ -webkit-tap-highlight-color:transparent; }
 </style>
 </head>
 
@@ -6893,8 +6894,7 @@ document.addEventListener('visibilitychange', () => {
         : 'Esperant les puntuacions…';
       const svg = mapElement('svg', {viewBox:'0 0 600 560', 'aria-label':'Mapa de Catalunya per comarques i Aran, amb els municipis de les escoles participants'});
       const title = mapElement('title');
-      title.textContent = 'Escoles participants a les piràmides numèriques';
-      svg.append(title);
+      if (territoryMode === 'schools') { title.textContent = 'Escoles participants a les piràmides numèriques'; svg.append(title); }
       const projectRaw = ([lon, lat]) => [lon * Math.PI / 180, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
       const ringsFor = feature => feature.geometry.type === 'Polygon'
         ? feature.geometry.coordinates : feature.geometry.coordinates.flat();

@@ -2787,6 +2787,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 #milestone-gift.gift-ready:not(:disabled) { animation:gift-halo 1.6s ease-in-out infinite; }
 @keyframes gift-halo {50%{box-shadow:0 0 30px 5px #ffb629bb;}}
 @media(prefers-reduced-motion:reduce){#milestone-gift{animation:none!important;}}
+
+#milestone-gift:not(:disabled):not(.is-open) .gift-icon {animation:gift-nonstop 1.15s ease-in-out infinite!important; transform-origin:50% 85%;}
+#milestone-gift:not(:disabled):not(.is-open) .gift-cta {animation:gift-cta-pulse 1.05s ease-in-out infinite!important;}
+#milestone-gift:not(:disabled):not(.is-open) {animation:gift-halo 1.3s ease-in-out infinite;}
+@keyframes gift-nonstop {0%,100%{transform:translateY(0) rotate(-10deg) scale(1.02)} 25%{transform:translateY(-9px) rotate(0) scale(1.12)} 50%{transform:translateY(0) rotate(10deg) scale(1.02)} 75%{transform:translateY(-9px) rotate(0) scale(1.12)}}
+@keyframes gift-cta-pulse {0%,100%{transform:scale(.97);box-shadow:0 0 0 0 #e87a2844} 50%{transform:scale(1.025);box-shadow:0 0 14px 3px #e87a2888}}
+@media(prefers-reduced-motion:reduce){#milestone-gift:not(:disabled):not(.is-open),#milestone-gift:not(:disabled):not(.is-open) .gift-icon,#milestone-gift:not(:disabled):not(.is-open) .gift-cta{animation:none!important;}}
 </style>
 </head>
 
@@ -6416,19 +6423,11 @@ document.addEventListener('visibilitychange', () => {
     const communityAnimations = new Map();
     function updateCommunityNumber(id, target) {
       const node = get(id);
+      if (!node) return;
       const old = communityAnimations.get(id);
-      if (old?.target === target) return;
       if (old?.frame) cancelAnimationFrame(old.frame);
-      const state = {target, value:old?.value || 0, frame:0};
-      communityAnimations.set(id,state);
-      const start = state.value, begin = performance.now();
-      const draw = now => {
-        const progress = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1,(now-begin)/700);
-        state.value = Math.round(start+(target-start)*(1-Math.pow(1-progress,3)));
-        node.textContent = new Intl.NumberFormat('ca-ES',{useGrouping:true}).format(state.value);
-        if (progress < 1) state.frame = requestAnimationFrame(draw);
-      };
-      state.frame = requestAnimationFrame(draw);
+      communityAnimations.set(id,{target,value:target,frame:0});
+      node.textContent = new Intl.NumberFormat('ca-ES',{useGrouping:true}).format(target);
     }
     const milestone = document.createElement('section');
     milestone.className = 'card entry-card milestone-card';
@@ -6455,6 +6454,15 @@ document.addEventListener('visibilitychange', () => {
     entryScreen.setAttribute('aria-modal','true');
     entryScreen.setAttribute('aria-labelledby','entry-title');
     entryScreen.prepend(milestone);
+    const communityCacheKey = 'maduka:piramides:community-stats:v1';
+    const communityStatIds = ['milestone-players','milestone-points','milestone-schools','milestone-towns','milestone-redemptions'];
+    try {
+      const cached = JSON.parse(localStorage.getItem(communityCacheKey) || 'null');
+      if (cached?.values) communityStatIds.forEach(id => {
+        if (Number.isSafeInteger(cached.values[id]) && cached.values[id]>=0) updateCommunityNumber(id,cached.values[id]);
+      });
+    } catch {}
+
     const giftButton = get('milestone-gift');
     const giftStatus = get('milestone-status');
     const giftTestMode = new URLSearchParams(location.search).get('prova-regal') === '1';
@@ -6586,6 +6594,10 @@ document.addEventListener('visibilitychange', () => {
       updateCommunityNumber('milestone-points',schools.reduce((sum,s)=>sum+s.score,0));
       updateCommunityNumber('milestone-schools',schools.length);
       updateCommunityNumber('milestone-towns',new Set(schools.map(s=>schoolTownKey(schoolTowns[s.name] || '')).filter(Boolean)).size);
+      try {
+        localStorage.setItem(communityCacheKey,JSON.stringify({values:Object.fromEntries(communityStatIds.map(id=>[id,communityAnimations.get(id)?.target])),savedAt:Date.now()}));
+      } catch {}
+
 
 
     }

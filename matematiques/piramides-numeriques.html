@@ -4587,7 +4587,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let rankingRefreshTimer = null;
   let rankingHasSnapshot = false;
   let rankingLastSynced = 0;
-  const rankingCacheKey = 'maduka:piramides:ranking-cache:v2';
+  const rankingCacheKey = 'maduka:piramides:ranking-cache:v3';
   let rankingEntries = [];
   let schoolRankingEntries = [];
   const isAdventGift = entry => /^(?:(?:Advent26|Maduka1000)-[a-f0-9]{16}|DailyGold-\d{4}-\d{2}-\d{2})$/i.test(String(entry?.name || ''));
@@ -4658,7 +4658,17 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     return value('year') + '-' + value('month') + '-' + value('day');
   }
 
+  function publicAliasAllowed(value) {
+    const raw = String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const words = raw.replace(/[^a-z0-9]+/g,' ').trim();
+    const compact = words.replace(/ /g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t');
+    return !!words && !/(?:^| )(?:puta|puto|mierda|merda|gilipollas|imbecil|idiota|fuck|shit|polla|cojones|penis|porno|sexe|sexo|cabron|cabr[oó]|maricon|marica)(?: |$)/.test(words) &&
+      !/(?:filldeputa|hijodeputa|gilipollas|fuckyou|putamadre|putamare|pornografia)/.test(compact) &&
+      !/\d{7,}/.test(raw) && !/@/.test(raw);
+  }
+
   function renderRecentPlayers(entries) {
+    entries = entries.filter(entry => publicAliasAllowed(entry.name));
     const list = get('recent-players-list');
     const message = get('recent-players-status');
     const oldCopy = get('recent-ticker-copy');
@@ -4676,7 +4686,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       .sort((a, b) => b.timestamp - a.timestamp || String(a.entry.name).localeCompare(String(b.entry.name), 'ca'))
       .slice(0, 10);
     const cards = recent.map(item => ({ ...item, daily: false }));
-    if (dailyBestResult && dailyBestResult.day === madridDayKey()) {
+    if (dailyBestResult && publicAliasAllowed(dailyBestResult.name) && dailyBestResult.day === madridDayKey()) {
       const timestamp = Date.parse(dailyBestResult.registeredAt);
       if (Number.isFinite(timestamp)) cards.unshift({
         entry: { ...dailyBestResult, lastScore: Number(dailyBestResult.score) },
@@ -4698,7 +4708,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       name.textContent = entry.name;
       name.title = String(entry.name);
       const school = document.createElement('span');
-      school.textContent = [entry.grade, entry.school].filter(Boolean).join(' · ');
+      school.textContent = [entry.grade, schoolDisplayName(entry.school)].filter(Boolean).join(' · ');
       school.title = school.textContent;
       const time = document.createElement('time');
       time.dateTime = new Date(timestamp).toISOString();
@@ -4904,7 +4914,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     try {
       const cached = JSON.parse(localStorage.getItem(rankingCacheKey) || 'null');
       if (!cached || !Array.isArray(cached.data?.entries) || !Number.isFinite(cached.savedAt) ||
-          Date.now() - cached.savedAt > 86400000) return;
+          Date.now() - cached.savedAt > 120000) return;
       const day = value => new Date(value).toLocaleDateString('ca-ES', {timeZone:'Europe/Madrid'});
       if (day(cached.savedAt) !== day(Date.now())) cached.data.dailyBest = null;
       if (Array.isArray(cached.data.schools)) applySchoolDirectory(cached.data.schools);
@@ -6506,11 +6516,11 @@ document.addEventListener('visibilitychange', () => {
     entryScreen.setAttribute('aria-modal','true');
     entryScreen.setAttribute('aria-labelledby','entry-title');
     entryScreen.prepend(milestone);
-    const communityCacheKey = 'maduka:piramides:community-stats:v1';
+    const communityCacheKey = 'maduka:piramides:community-stats:v2';
     const communityStatIds = ['milestone-players','milestone-points','milestone-schools','milestone-towns','milestone-redemptions'];
     try {
       const cached = JSON.parse(localStorage.getItem(communityCacheKey) || 'null');
-      if (cached?.values) communityStatIds.forEach(id => {
+      if (cached?.values && Number.isFinite(cached.savedAt) && Date.now()-cached.savedAt < 120000) communityStatIds.forEach(id => {
         if (Number.isSafeInteger(cached.values[id]) && cached.values[id]>=0) updateCommunityNumber(id,cached.values[id]);
       });
     } catch {}

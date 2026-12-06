@@ -1,0 +1,3488 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20382c">
+
+  <title>Piràmides numèriques · MADUKA</title>
+
+  <style>
+:root {
+  color-scheme: light;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color: #20382c;
+  background: #f7f5eb;
+  --ink: #20382c;
+  --muted: #506357;
+  --line: #dce0d0;
+  --paper: #fffdf6;
+  --given: #dce9c6;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+body.entry-open { overflow: hidden; }
+button, input, select { font: inherit; }
+button, summary { cursor: pointer; }
+
+:focus-visible {
+  outline: 3px solid #8553a5;
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(1040px, calc(100% - 36px));
+  margin: auto;
+}
+
+/* CAPÇALERA */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 30px 40px;
+  background: #f7f7f5;
+}
+
+.logo {
+  color: #1d1d1f;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+
+.site-back {
+  color: #555;
+  font-size: 16px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.site-header a:hover { opacity: .7; }
+
+/* DISTRIBUCIÓ */
+
+h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(38px, 7vw, 73px);
+  letter-spacing: -.07em;
+  line-height: 1;
+}
+
+.intro {
+  margin: 0 0 25px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(235px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+
+.card h2 { margin: 0; font-size: 20px; }
+
+.board-head, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.board-head {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.actions { margin-top: 15px; }
+
+.score {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #e9eddc;
+  font-size: 14px;
+}
+
+/* BOTONS I CAMPS */
+
+.primary, .mode {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.primary {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: white;
+}
+
+.mode {
+  border: 1px solid #aab9a2;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+
+.mode[aria-pressed="true"] {
+  border-color: #758e69;
+  background: #e3edd0;
+}
+
+button:disabled {
+  opacity: .65;
+  cursor: default;
+}
+
+.text-input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #aab9a2;
+  border-radius: 10px;
+  background: #fffefa;
+  color: var(--ink);
+}
+
+/* FINESTRA INICIAL */
+
+.entry-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(247, 245, 235, .35);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.entry-card {
+  flex-shrink: 0;
+  width: min(100%, 460px);
+  margin: auto;
+  padding: 28px;
+  border-color: #d0d9c6;
+  box-shadow: 0 24px 80px rgba(32, 56, 44, .18);
+}
+
+.entry-card h1 {
+  margin: 0 0 24px;
+  font-size: 38px;
+  letter-spacing: -.04em;
+}
+
+#entry-form { display: grid; gap: 12px; }
+#entry-screen { gap:18px; }
+#entry-screen > .entry-card { margin:auto 0; }
+.milestone-card { width:min(100%,460px); text-align:center; background:var(--paper); }
+.milestone-card h2 { font-size:29px; line-height:1.1; margin:0 0 8px; color:#b77918; }
+.milestone-card p { margin:8px 0; }
+.milestone-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:16px 0; }
+.milestone-grid div { background:rgba(127,127,127,.08); border-radius:12px; padding:10px 4px; }
+.milestone-grid strong { display:block; font-variant-numeric:tabular-nums; white-space:nowrap; font-size:clamp(20px,2.4vw,30px); letter-spacing:-.05em; }
+.milestone-grid div:nth-child(2) strong { font-size:clamp(16px,2.1vw,28px); letter-spacing:-.045em; }
+.milestone-grid small { font-size:12px; }
+#milestone-gift { display:grid; justify-items:center; gap:5px; width:100%; padding:10px; border:0; border-radius:16px; background:#fff1ce; color:#754700; cursor:pointer; }
+#milestone-gift .gift-icon { font-size:68px; line-height:1.2; transition:transform .25s; }
+#milestone-gift:hover:not(:disabled) .gift-icon { transform:rotate(-8deg) scale(1.13); }
+#milestone-gift strong { font-size:28px; }
+#milestone-gift.is-open .gift-icon { animation:milestone-pop .7s ease-out; }
+@keyframes milestone-pop { 0%{transform:scale(.6) rotate(-15deg)} 45%{transform:scale(1.5) rotate(12deg)} 100%{transform:scale(1)} }
+#milestone-status { font-size:12px; min-height:2em; }
+@media(max-width:1000px) { #entry-screen { flex-direction:column; justify-content:flex-start; } #entry-screen > .entry-card { margin:0; } }
+@media(prefers-reduced-motion:reduce) { #milestone-gift .gift-icon { animation:none!important; transition:none; } }
+
+
+#entry-form > label, .grade-field legend {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.grade-field {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+}
+
+.grade-field legend { margin-bottom: 10px; padding: 0; }
+
+.grade-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #aab9a2;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.grade-choice:has(input:checked) {
+  border-color: #6c895c;
+  background: #e3edd0;
+}
+
+.grade-choice input { margin: 0; accent-color: #527343; }
+#entry-status { margin: 0; color: #943828; font-size: 13px; }
+#entry-form .primary { margin-top: 4px; padding: 13px; }
+
+#player-summary {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* RELLOTGES */
+
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e9eddc;
+  font-size: 14px;
+}
+
+.elapsed-clock { justify-content: center; }
+
+.clock strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock[data-urgent="true"] {
+  background: #fae0d5;
+  color: #843627;
+}
+
+/* PIRÀMIDE */
+
+#start {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+  font-size: 17px;
+}
+
+.stage {
+  display: grid;
+  gap: 5px;
+  padding: 24px 8px;
+  border-radius: 15px;
+  background: radial-gradient(ellipse at top, #f4f7e8, #e9efdc);
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: min(82px, calc((100% - 15px) / 4));
+  height: clamp(40px, 9vw, 64px);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: clamp(18px, 4vw, 28px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.given {
+  border: 1px solid #acc094;
+  background: var(--given);
+}
+
+input.cell {
+  display: block;
+  min-width: 0;
+  padding: 0 3px;
+  border: 2px solid #83947d;
+  background: #fffefa;
+  text-align: center;
+}
+
+input.cell[aria-invalid="true"] {
+  border-color: #a14433;
+  background: #fff1e7;
+}
+
+input.cell.correct { border-color: #599344; background: #ecf6db; }
+input.cell.erased { border-color: #a85c25; background: #fff1d7; }
+
+/* MISSATGES */
+
+.status, aside p { color: var(--muted); line-height: 1.5; }
+.status { min-height: 2.8em; margin: 12px 0 0; }
+.status[data-tone="error"] { color: #943828; }
+
+.status[data-tone="success"] {
+  color: #316331;
+  font-weight: 800;
+}
+
+.help { font-size: 14px; }
+
+/* NIVELLS */
+
+.level-list { display: grid; gap: 8px; margin: 18px 0; }
+
+.level-option {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #d4ddcc;
+  border-radius: 13px;
+  background: var(--paper);
+  transition: background .18s, border-color .18s;
+}
+
+.level-option:hover {
+  background: #f0f4e7;
+  border-color: #94aa85;
+}
+
+.level-option[aria-pressed="true"] {
+  background: #e3edd0;
+  border-color: #6c895c;
+  box-shadow: inset 3px 0 0 #6c895c;
+}
+
+.level-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-heading strong { font-size: 16px; }
+
+.level-points {
+  color: #587149;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.level-description {
+  color: #61715d;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* OPCIONS VOLUNTÀRIES */
+
+.timed-toggle, .marquez-mode-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #d4ddcc;
+  border-radius: 13px;
+  background: var(--paper);
+}
+
+.timed-copy, .marquez-mode-copy { display: grid; gap: 5px; }
+.timed-copy strong, .marquez-mode-copy strong { font-size: 15px; }
+
+.timed-copy > span, .marquez-mode-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.switch-track {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 25px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #d5ddce;
+  transition: background .18s;
+}
+
+.switch-thumb {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #20382c26;
+  transition: transform .18s;
+}
+
+.timed-toggle[aria-pressed="true"] .switch-track {
+  background: #527343;
+}
+
+.timed-toggle[aria-pressed="true"] .switch-thumb {
+  transform: translateX(17px);
+}
+
+.marquez-mode-option { cursor: pointer; }
+
+.marquez-mode-option:has(input:checked) {
+  border-color: #c92a24;
+  background: #fff0ed;
+}
+
+#marquez-mode {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: #c92a24;
+}
+
+.sound-toggle {
+  width: 100%;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+/* INFORMACIÓ */
+
+aside details {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+aside details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 4px;
+  border-radius: 6px;
+  color: #354c3b;
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+}
+
+aside details > summary::-webkit-details-marker { display: none; }
+
+aside details > summary::after {
+  content: "+";
+  color: #708267;
+  font-size: 22px;
+  font-weight: 400;
+}
+
+aside details[open] > summary::after { content: "−"; }
+aside details > summary:hover { background: #f0f4e7; }
+
+aside details > p {
+  margin: 0 4px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.game-info {
+  padding: 0 4px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.game-info h3 {
+  margin: 18px 0 6px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.game-info h3:first-child { margin-top: 2px; }
+.game-info p { margin: 0 0 10px; }
+
+.game-info table {
+  width: 100%;
+  margin: 12px 0 18px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.game-info th, .game-info td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.game-info th { background: #edf2e4; color: var(--ink); }
+
+.game-info th:last-child, .game-info td:last-child {
+  text-align: right;
+}
+
+.example { display: grid; gap: 4px; margin: 12px 0 16px; }
+
+.example .cell {
+  width: 36px;
+  height: 27px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+/* CLASSIFICACIÓ */
+
+.ranking-panel {
+  --ranking-columns:
+  26px minmax(0, 1fr) 48px minmax(0, 1.5fr) 105px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.ranking-panel h2 { margin-bottom: 16px; }
+#ranking-form .primary { width: 100%; }
+#ranking-status { color: var(--muted); line-height: 1.5; }
+
+.ranking-head, #ranking-list li {
+  display: grid;
+  grid-template-columns: var(--ranking-columns);
+  align-items: center;
+  gap: 12px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.ranking-head {
+  margin-top: 20px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ranking-head span:nth-child(n+3) { text-align: center; }
+
+#ranking-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ranking;
+}
+
+#ranking-list li {
+  counter-increment: ranking;
+  padding-top: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+#ranking-list li::before {
+  content: attr(data-rank) ".";
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#ranking-list li strong {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#ranking-list li > div {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#ranking-list .ranking-grade {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#ranking-list .ranking-school { color: var(--muted); }
+
+#ranking-list .ranking-points {
+  color: var(--ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#ranking-list li[data-rank="1"] {
+  background: #fff4cf;
+  border-radius: 10px 10px 0 0;
+}
+
+#ranking-list li[data-rank="1"]::before {
+  content: "🥇";
+  font-size: 21px;
+}
+
+#ranking-list li[data-rank="2"] { background: #edf0f3; }
+
+#ranking-list li[data-rank="2"]::before {
+  content: "🥈";
+  font-size: 21px;
+}
+
+#ranking-list li[data-rank="3"] { background: #f5e7da; }
+
+#ranking-list li[data-rank="3"]::before {
+  content: "🥉";
+  font-size: 21px;
+}
+
+#ranking-list li[data-podium="true"] strong { font-weight: 900; }
+
+#ranking-more {
+  display: block;
+  margin: 16px auto 0;
+  text-align: center;
+}
+
+/* PIRÀMIDE ESPECIAL */
+
+.special-93-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #191919;
+  color: white;
+}
+
+.special-93-number {
+  color: #ff4438;
+  font-family: Arial, sans-serif;
+  font-size: 44px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -4px;
+}
+
+.special-93-notice > div { display: grid; gap: 5px; }
+.special-93-notice strong { font-size: 16px; }
+.special-93-notice > div > span { color: #ddd; font-size: 12px; }
+
+.special-93-shell { position: relative; isolation: isolate; }
+.special-93-shell .stage { position: relative; z-index: 1; }
+
+#stage.special-93 {
+  border: 2px solid #ff3b30;
+  background:
+  repeating-linear-gradient(
+  -35deg,
+  transparent 0 26px,
+  rgba(255, 255, 255, .05) 26px 30px
+  ),
+  linear-gradient(135deg, #292929, #101010);
+  box-shadow: 0 8px 25px rgba(170, 20, 20, .2);
+}
+
+#stage.special-93.is-arriving {
+  animation: mm93-shake .65s ease-out;
+}
+
+#stage.special-93 .given {
+  border-color: #e34a40;
+  background: #c92a24;
+  color: white;
+}
+
+#stage.special-93 input.cell {
+  border-color: #ff6559;
+  background: #fff8f4;
+  color: #202020;
+}
+
+#stage.special-93 input.cell:focus { outline-color: #ffb951; }
+
+#stage.special-93 input.cell[aria-invalid="true"] {
+  border-color: #ffab43;
+  background: #ffe1ce;
+}
+
+#stage.special-93 .row:first-child .cell {
+  border-color: white;
+  background: white;
+  color: #d62820;
+  font-style: italic;
+  box-shadow: 0 0 20px rgba(255, 70, 55, .5);
+}
+
+#stage.special-93.is-arriving .row:first-child .cell {
+  animation: mm93-pop .7s ease-out;
+}
+
+#stage.special-93.special-93-finished {
+  border-color: #f3c650;
+  box-shadow: 0 0 30px rgba(243, 198, 80, .4);
+}
+
+#stage.special-93 input.cell.correct {
+  border-color: #f3c650;
+  background: #fff0b5;
+  color: #202020;
+}
+
+/* FUM */
+
+.mm93-smoke {
+  display: none;
+  position: absolute;
+  bottom: 12px;
+  z-index: 2;
+  width: 45px;
+  height: 90px;
+  pointer-events: none;
+}
+
+.special-93-shell.is-smoking .mm93-smoke { display: block; }
+.mm93-smoke-left { left: 0; }
+.mm93-smoke-right { right: 0; }
+
+.mm93-smoke span {
+  position: absolute;
+  bottom: 0;
+  left: 5px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: radial-gradient(
+  circle,
+  rgba(230, 230, 230, .9),
+  rgba(160, 160, 160, .3) 55%,
+  transparent 75%
+  );
+  opacity: 0;
+  filter: blur(5px);
+  animation: mm93-smoke 1.5s ease-out 4;
+}
+
+.mm93-smoke span:nth-child(2) { animation-delay: .4s; }
+.mm93-smoke span:nth-child(3) { animation-delay: .8s; }
+
+/* MOTO QUE TRAVESSA LA PANTALLA */
+
+.mm93-screen-effect {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mm93-rider {
+  position: absolute;
+  top: 35%;
+  left: 0;
+  width: 310px;
+  height: 180px;
+  transform: translateX(-430px);
+}
+
+.mm93-screen-effect.is-running .mm93-rider {
+  animation: mm93-cross 2s cubic-bezier(.2, .6, .5, 1) forwards;
+}
+
+.mm93-bike-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 20px #f3293355);
+}
+
+.mm93-road-smoke {
+  position: absolute;
+  bottom: 5px;
+  left: -110px;
+  width: 210px;
+  height: 65px;
+  border-radius: 50%;
+  background: radial-gradient(
+  ellipse,
+  rgba(210, 210, 210, .85),
+  rgba(170, 170, 170, .25) 50%,
+  transparent 75%
+  );
+  filter: blur(10px);
+}
+
+.mm93-speed-line {
+  position: absolute;
+  top: 43%;
+  left: -60vw;
+  width: 55vw;
+  height: 3px;
+  background: linear-gradient(
+  90deg, transparent, rgba(235, 50, 40, .8)
+  );
+  opacity: 0;
+}
+
+.mm93-screen-effect.is-running .mm93-speed-line {
+  animation: mm93-speed .8s ease-out 2;
+}
+
+.mm93-screen-title {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 13px 24px;
+  border-radius: 14px;
+  background: rgba(20, 20, 20, .94);
+  color: white;
+  text-align: center;
+  opacity: 0;
+}
+
+.mm93-screen-title strong {
+  color: #ff4438;
+  font-size: clamp(32px, 7vw, 55px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.mm93-screen-title span {
+  font-size: clamp(12px, 3vw, 16px);
+  font-weight: 800;
+}
+
+.mm93-screen-effect.is-running .mm93-screen-title {
+  animation: mm93-title 2.6s ease-out forwards;
+}
+
+/* CELEBRACIÓ */
+
+.bonus-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 910;
+  pointer-events: none;
+}
+
+.bonus-finish {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: min(90vw, 430px);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 22px;
+  border: 2px solid #ffc85a;
+  border-radius: 18px;
+  background: #151315f5;
+  color: white;
+  box-shadow: 0 0 60px #f02b3655;
+  text-align: center;
+}
+
+.bonus-finish > span {
+  font-size: 54px;
+  animation: bonus-flag .6s ease-in-out 3 alternate;
+}
+
+.bonus-finish strong {
+  font-size: clamp(19px, 4vw, 28px);
+  font-style: italic;
+}
+
+.bonus-finish small {
+  color: #ffcf6a;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.bonus-flying-points {
+  position: absolute;
+  top: 35%;
+  left: calc(50% - 75px);
+  width: 150px;
+  color: #ffdc82;
+  text-align: center;
+  font-size: 38px;
+  font-weight: 900;
+  text-shadow: 0 3px 12px black;
+}
+
+.bonus-score-pop {
+  animation: bonus-score-pop .5s ease-out;
+}
+
+/* ANIMACIONS */
+
+@keyframes mm93-cross {
+  0% { transform: translateX(-430px) rotate(-8deg); }
+  40% { transform: translateX(38vw) rotate(0deg); }
+  100% { transform: translateX(calc(100vw + 430px)) rotate(4deg); }
+}
+
+@keyframes mm93-speed {
+  0% { opacity: 0; transform: translateX(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(170vw); }
+}
+
+@keyframes mm93-title {
+  0%, 12% {
+    opacity: 0;
+    transform: translate(-50%, 15px) scale(.9);
+  }
+  25%, 75% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+@keyframes mm93-shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-5px, 2px) rotate(-.6deg); }
+  30% { transform: translate(5px, -2px) rotate(.6deg); }
+  45% { transform: translate(-4px, 1px) rotate(-.4deg); }
+  60% { transform: translate(4px, -1px) rotate(.4deg); }
+  80% { transform: translate(-2px, 0); }
+}
+
+@keyframes mm93-pop {
+  0% { transform: scale(.85) rotate(-8deg); }
+  55% { transform: scale(1.15) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mm93-smoke {
+  0% { opacity: 0; transform: translateY(10px) scale(.4); }
+  20% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(-90px) scale(2.5); }
+}
+
+@keyframes bonus-flag {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+
+@keyframes bonus-score-pop {
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 25px #ffd36c;
+  }
+}
+
+footer {
+  padding: 18px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* TRANSFORMACIÓ COMPLETA DEL MODE MÁRQUEZ */
+
+body.marquez-theme {
+  color-scheme: dark;
+  --ink: #fff4ed;
+  --muted: #b9b4b5;
+  --line: #3c3033;
+  --paper: #181719;
+  --given: #3c282b;
+  color: var(--ink);
+  background-color: #101012;
+  background-image:
+  linear-gradient(#0a0a0c55, #0a0a0ca6),
+  url("/marquez-93.png");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body.marquez-theme :focus-visible { outline-color: #ffbb54; }
+
+body.marquez-theme .site-header {
+  position: relative;
+  background: #101012;
+  border-bottom: 3px solid #ed3038;
+  box-shadow: 0 8px 35px rgba(0, 0, 0, .3);
+}
+
+body.marquez-theme .site-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  width: 120px;
+  height: 12px;
+  background:
+  repeating-conic-gradient(#eee 0 25%, #161618 0 50%)
+  0 0 / 12px 12px;
+}
+
+body.marquez-theme .logo { color: #ff454c; font-style: italic; }
+body.marquez-theme .site-back { color: #e7dedd; }
+
+body.marquez-theme h1 {
+  color: #fff6ee;
+  font-style: italic;
+  text-shadow: 3px 3px 0 #8e2029;
+}
+
+body.marquez-theme .card {
+  border-color: #443033;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #211b1e, #151517);
+  box-shadow: 0 15px 40px rgba(0, 0, 0, .26);
+}
+
+body.marquez-theme .layout > .card:first-child {
+  border-top: 4px solid #ed3038;
+}
+
+body.marquez-theme .card h2 {
+  color: #fff4ed;
+  font-style: italic;
+}
+
+body.marquez-theme .score {
+  border: 1px solid #5e333a;
+  border-radius: 6px;
+  background: #2b1d22;
+  color: #ffe1db;
+  font-variant-numeric: tabular-nums;
+}
+
+body.marquez-theme #points {
+  border-color: #ed3038;
+  background: #c8202e;
+  color: white;
+  font-weight: 900;
+}
+
+body.marquez-theme .clock {
+  border: 1px solid #413237;
+  border-radius: 8px;
+  background: #0c0d0f;
+  color: #ded5d6;
+}
+
+body.marquez-theme .elapsed-clock strong {
+  color: #fff5e9;
+  font-family: "Courier New", monospace;
+  font-size: 30px;
+  letter-spacing: 2px;
+}
+
+body.marquez-theme .clock[data-urgent="true"] {
+  border-color: #ff5b52;
+  background: #4d1b21;
+  color: #ffd3b1;
+}
+
+body.marquez-theme .stage {
+  border: 1px solid #69313a;
+  border-radius: 12px;
+  background:
+  linear-gradient(
+  135deg,
+  transparent 65%,
+  rgba(225, 42, 49, .12) 65% 75%,
+  transparent 75%
+  ),
+  linear-gradient(150deg, #252024, #0e1013);
+}
+
+body.marquez-theme .given {
+  border-color: #8b3943;
+  background: #51272f;
+  color: #fff2ed;
+}
+
+body.marquez-theme input.cell {
+  border-color: #8e525a;
+  background: #17171a;
+  color: #fff9f2;
+}
+
+body.marquez-theme input.cell:focus {
+  border-color: #ffb95a;
+  background: #2b2021;
+}
+
+body.marquez-theme input.cell[aria-invalid="true"] {
+  border-color: #ff9464;
+  background: #56242a;
+  color: white;
+}
+
+body.marquez-theme input.cell.correct {
+  border-color: #a9d681;
+  background: #233e2b;
+  color: #e7ffce;
+}
+
+body.marquez-theme input.cell.erased {
+  border-color: #ffbc64;
+  background: #4a3020;
+  color: #ffe7c3;
+}
+
+body.marquez-theme .primary {
+  border-color: #ff5b58;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #ed3038, #b91829);
+  color: white;
+  box-shadow: 0 5px 14px rgba(175, 10, 30, .2);
+}
+
+body.marquez-theme .primary:hover:not(:disabled) {
+  background: #ff454c;
+}
+
+body.marquez-theme .mode,
+body.marquez-theme .timed-toggle,
+body.marquez-theme .marquez-mode-option {
+  border-color: #50353c;
+  border-radius: 9px;
+  background: #211a1f;
+  color: #fff4ed;
+}
+
+body.marquez-theme .level-option:hover {
+  border-color: #c9525e;
+  background: #35212a;
+}
+
+body.marquez-theme .level-option[aria-pressed="true"] {
+  border-color: #ff5059;
+  background: linear-gradient(120deg, #63232f, #312027);
+  box-shadow: inset 4px 0 0 #ff454c;
+}
+
+body.marquez-theme .level-description,
+body.marquez-theme .timed-copy > span,
+body.marquez-theme .marquez-mode-copy small {
+  color: #c6b8bd;
+}
+
+body.marquez-theme .level-points { color: #ffc390; }
+
+body.marquez-theme .marquez-mode-option:has(input:checked) {
+  border-color: #ff454c;
+  background: #4a202a;
+}
+
+body.marquez-theme .switch-track { background: #55434a; }
+
+body.marquez-theme .timed-toggle[aria-pressed="true"] .switch-track {
+  background: #ee3947;
+}
+
+body.marquez-theme aside details > summary { color: #f4e2e1; }
+body.marquez-theme aside details > summary::after { color: #ff8588; }
+body.marquez-theme aside details > summary:hover { background: #35212a; }
+body.marquez-theme .status[data-tone="success"] { color: #bce99d; }
+body.marquez-theme .status[data-tone="error"] { color: #ffad90; }
+
+body.marquez-theme .game-info th {
+  background: #38232c;
+  color: #fff4ed;
+}
+
+body.marquez-theme .text-input {
+  border-color: #76505b;
+  background: #111215;
+  color: #fff4ed;
+}
+
+body.marquez-theme .grade-choice { border-color: #76505b; }
+
+body.marquez-theme .grade-choice:has(input:checked) {
+  background: #572331;
+}
+
+body.marquez-theme #ranking-list li[data-rank="1"] { background: #46351d; }
+body.marquez-theme #ranking-list li[data-rank="2"] { background: #30343e; }
+body.marquez-theme #ranking-list li[data-rank="3"] { background: #452b23; }
+body.marquez-theme #ranking-list .ranking-points { color: #ffc49b; }
+
+body.marquez-theme footer {
+  margin-top: 24px;
+  border-top: 1px solid #563039;
+}
+
+/* CONTRAST DEL BONUS */
+
+body.marquez-theme #stage.special-93 {
+  border: 2px solid #ff3b30;
+  background:
+  repeating-linear-gradient(
+  -35deg,
+  transparent 0 26px,
+  rgba(255, 255, 255, .05) 26px 30px
+  ),
+  linear-gradient(135deg, #292929, #101010);
+}
+
+body.marquez-theme #stage.special-93 .given {
+  border-color: #e34a40;
+  background: #c92a24;
+  color: white;
+}
+
+body.marquez-theme #stage.special-93 input.cell {
+  border-color: #ff6559;
+  background: #fff8f4;
+  color: #202020;
+}
+
+body.marquez-theme #stage.special-93 .row:first-child .cell {
+  border-color: white;
+  background: white;
+  color: #d62820;
+}
+
+body.marquez-theme #stage.special-93 input.cell[aria-invalid="true"] {
+  border-color: #ffab43;
+  background: #ffe1ce;
+  color: #202020;
+}
+
+body.marquez-theme #stage.special-93 input.cell.correct {
+  border-color: #f3c650;
+  background: #fff0b5;
+  color: #202020;
+}
+
+body.marquez-theme #stage.special-93.special-93-finished {
+  border-color: #f3c650;
+}
+
+/* ADAPTACIÓ A MÒBIL */
+
+@media (max-width: 700px) {
+  .layout { grid-template-columns: 1fr; }
+  .card { padding: 15px; }
+  .entry-card { padding: 24px; }
+
+  body.marquez-theme {
+    background-position: 70% center;
+    background-attachment: scroll;
+  }
+
+  .mm93-rider { width: 250px; height: 145px; }
+}
+
+@media (max-width: 600px) {
+  .site-header { padding: 24px 20px; }
+  .site-back { font-size: 14px; }
+}
+
+@media (max-width: 480px) {
+  .ranking-panel {
+    --ranking-columns:
+    20px minmax(0, 1fr) 32px minmax(0, 1.2fr) 80px;
+  }
+
+  .ranking-head, #ranking-list li {
+    gap: 5px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .ranking-head { font-size: 10px; }
+
+  #ranking-list li strong, #ranking-list li > div {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-option, .switch-track, .switch-thumb {
+    transition: none;
+  }
+
+  #stage.special-93,
+  #stage.special-93 .row:first-child .cell,
+  .mm93-smoke span,
+  .mm93-screen-effect *,
+  .bonus-finish > span,
+  .bonus-score-pop {
+    animation: none !important;
+  }
+
+  .mm93-smoke { display: none !important; }
+}
+
+/* ==========================================
+AMBIENT DINÀMIC DEL MODE MARC MÁRQUEZ
+========================================== */
+
+.race-atmosphere {
+  display: none;
+}
+
+body.marquez-theme {
+  isolation: isolate;
+}
+
+body.marquez-theme .race-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* El joc queda per damunt dels efectes. */
+body.marquez-theme #game-screen,
+body.marquez-theme #site-header,
+body.marquez-theme #site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Resplendor vermella al fons. */
+.race-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background:
+  radial-gradient(
+  ellipse at 95% 45%,
+  rgba(255, 30, 45, .26),
+  transparent 45%
+  ),
+  radial-gradient(
+  ellipse at 0% 90%,
+  rgba(190, 15, 35, .16),
+  transparent 40%
+  );
+  animation: race-glow 7s ease-in-out infinite alternate;
+}
+
+/* Un 93 subtil que respira darrere dels panells. */
+.race-watermark {
+  position: absolute;
+  right: 2%;
+  top: 17%;
+  color: rgba(255, 255, 255, .055);
+  font-family: Arial, sans-serif;
+  font-size: clamp(160px, 33vw, 520px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.09em;
+  text-shadow: 0 0 45px rgba(255, 35, 50, .22);
+  animation: race-number-glow 6s ease-in-out infinite alternate;
+}
+
+/* Fum lleuger als laterals. */
+.race-fog {
+  position: absolute;
+  bottom: -170px;
+  width: clamp(140px, 24vw, 340px);
+  height: clamp(190px, 35vw, 420px);
+  border-radius: 50%;
+  background:
+  radial-gradient(
+  ellipse,
+  rgba(220, 220, 225, .19),
+  rgba(140, 140, 150, .07) 45%,
+  transparent 72%
+  );
+  filter: blur(20px);
+  opacity: 0;
+  animation: race-fog-rise 12s linear infinite;
+}
+
+.race-fog-left {
+  left: -80px;
+  --fog-drift: 45px;
+}
+
+.race-fog-right {
+  right: -80px;
+  --fog-drift: -45px;
+  animation-delay: -6s;
+}
+
+.race-fog-left.race-fog-second {
+  left: -30px;
+  animation-duration: 16s;
+  animation-delay: -8s;
+}
+
+.race-fog-right.race-fog-second {
+  right: -30px;
+  animation-duration: 15s;
+  animation-delay: -3s;
+}
+
+/* Línies de velocitat: només passen de tant en tant. */
+.race-streak {
+  position: absolute;
+  left: -70vw;
+  top: 24%;
+  width: 55vw;
+  height: 2px;
+  background:
+  linear-gradient(
+  90deg,
+  transparent,
+  rgba(255, 55, 65, .75),
+  rgba(255, 220, 210, .85)
+  );
+  box-shadow: 0 0 12px rgba(255, 40, 55, .45);
+  opacity: 0;
+  transform: rotate(-12deg);
+  animation: race-streak-pass 13s linear infinite;
+}
+
+.race-streak:nth-of-type(2) {
+  top: 61%;
+  width: 40vw;
+  animation-duration: 19s;
+  animation-delay: -7s;
+}
+
+.race-streak:nth-of-type(3) {
+  top: 83%;
+  width: 65vw;
+  animation-duration: 17s;
+  animation-delay: -11s;
+}
+
+/* Ressò de llum en resoldre una piràmide. */
+.race-atmosphere.race-success::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 5px solid rgba(255, 80, 75, .65);
+  box-shadow:
+  inset 0 0 65px rgba(255, 35, 50, .3),
+  inset 0 0 130px rgba(255, 35, 50, .12);
+  animation: race-success-light .65s ease-out forwards;
+}
+
+body.marquez-theme #points.race-points-hit {
+  animation: race-points-hit .55s ease-out;
+}
+
+/* Entrada més intensa del bonus. */
+body.marquez-theme .race-atmosphere.race-bonus-entry {
+  animation: race-bonus-light 1.1s ease-out;
+}
+
+body.marquez-theme .race-atmosphere.race-bonus-entry .race-fog {
+  background:
+  radial-gradient(
+  ellipse,
+  rgba(235, 235, 240, .34),
+  rgba(180, 90, 95, .12) 45%,
+  transparent 72%
+  );
+}
+
+body.marquez-theme #stage.special-93.is-arriving {
+  animation: mm93-shake .8s ease-out;
+}
+
+/* Pausa les effets quan la pestanya no és visible. */
+body.race-paused .race-atmosphere,
+body.race-paused .race-atmosphere *,
+body.race-paused .race-atmosphere::before,
+body.race-paused .race-atmosphere::after {
+  animation-play-state: paused !important;
+}
+
+@keyframes race-glow {
+  from {
+    opacity: .45;
+    transform: scale(1);
+  }
+  to {
+    opacity: .9;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes race-number-glow {
+  from {
+    opacity: .45;
+    text-shadow: 0 0 15px rgba(255, 35, 50, .1);
+  }
+  to {
+    opacity: 1;
+    text-shadow: 0 0 60px rgba(255, 35, 50, .4);
+  }
+}
+
+@keyframes race-fog-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 60px) scale(.7);
+  }
+  20% {
+    opacity: .65;
+  }
+  70% {
+    opacity: .3;
+  }
+  100% {
+    opacity: 0;
+    transform:
+    translate(var(--fog-drift), -65vh)
+    scale(1.65);
+  }
+}
+
+@keyframes race-streak-pass {
+  0%, 83% {
+    opacity: 0;
+    transform: translateX(0) rotate(-12deg);
+  }
+  85% {
+    opacity: .85;
+  }
+  94%, 100% {
+    opacity: 0;
+    transform: translateX(190vw) rotate(-12deg);
+  }
+}
+
+@keyframes race-success-light {
+  from { opacity: .85; }
+  to { opacity: 0; }
+}
+
+@keyframes race-points-hit {
+  0%, 100% { transform: scale(1); }
+  45% {
+    transform: scale(1.15);
+    box-shadow: 0 0 24px rgba(255, 190, 80, .65);
+  }
+}
+
+@keyframes race-bonus-light {
+  0%, 100% { filter: brightness(1); }
+  30% { filter: brightness(1.8); }
+}
+
+/* Menys cost gràfic en pantalles petites. */
+@media (max-width: 700px) {
+  .race-fog {
+    width: 170px;
+    height: 260px;
+    filter: blur(14px);
+  }
+
+  .race-fog-second {
+    display: none;
+  }
+}
+
+/* Respecta qui prefereix reduir les animacions. */
+@media (prefers-reduced-motion: reduce) {
+  body.marquez-theme .race-atmosphere {
+    display: none;
+  }
+
+  body.marquez-theme #points.race-points-hit {
+    animation: none;
+  }
+}
+
+/* Elimina les línies mòbils del fons. */
+.race-streak,
+.mm93-speed-line {
+  display: none !important;
+}
+
+/* El so acompanya la moto, sense botó. */
+#engine-sound {
+  display: none !important;
+}
+
+/* Moviment suau de les caselles en el mode Márquez. */
+body.marquez-theme #stage .cell {
+  animation: marquez-cell-float 3.2s ease-in-out infinite;
+}
+
+body.marquez-theme #stage .row:nth-child(2) .cell {
+  animation-delay: -.8s;
+}
+
+body.marquez-theme #stage .row:nth-child(3) .cell {
+  animation-delay: -1.6s;
+}
+
+body.marquez-theme #stage .row:nth-child(4) .cell {
+  animation-delay: -2.4s;
+}
+
+/* La casella queda quieta quan l’alumne hi escriu. */
+body.marquez-theme #stage input.cell:focus {
+  animation: none;
+  transform: none;
+}
+
+/* Manté els efectes d’entrada del bonus. */
+body.marquez-theme #stage.special-93.is-arriving
+.row:first-child .cell {
+  animation: mm93-pop .7s ease-out;
+}
+
+@keyframes marquez-cell-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.marquez-theme #stage .cell {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================
+CLASSIFICACIONS: INDIVIDUAL I ESCOLES
+========================================================== */
+#game-screen {
+  width: min(1140px, calc(100% - 32px));
+}
+.rankings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 16px;
+  align-items: start;
+  margin-top: 20px;
+}
+.rankings-layout > .card, .individual-ranking-column > .card {
+  --ranking-soft: #f3f6ef;
+  --ranking-accent: #527343;
+  --ranking-gold: #fff7dd;
+  --ranking-silver: #f0f3f6;
+  --ranking-bronze: #fbefe5;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgba(32, 56, 44, .045);
+}
+.rankings-layout h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  letter-spacing: -.6px;
+  line-height: 1.2;
+}
+.rankings-layout h2::before {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ranking-accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  line-height: 1.4;
+}
+#ranking-title::before { content: "REPTE INDIVIDUAL"; }
+#school-ranking-title::before { content: "REPTE COL·LECTIU"; }
+#school-ranking-title { font-size: 24px; }
+.school-ranking-intro, .school-ranking-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.school-ranking-intro { margin: 0 0 20px; }
+.rankings-layout .primary, .rankings-layout .mode {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+#ranking-form { margin-top: 0; }
+#ranking-refresh {
+  margin-top: 4px;
+  border-color: var(--line);
+  background: var(--ranking-soft);
+}
+#ranking-more {
+  margin: 18px auto 0;
+  padding: 11px 22px;
+  background: var(--ranking-soft);
+}
+#ranking-status:empty { display: none; }
+.rankings-layout .ranking-panel {
+  --ranking-columns: 30px minmax(0, 1.2fr) 40px minmax(0, 1.2fr) 100px;
+}
+.rankings-layout .ranking-head {
+  margin-top: 22px;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ranking-soft);
+  font-size: 11px;
+}
+#ranking-list { display: grid; gap: 6px; margin-top: 8px; }
+#ranking-list li {
+  min-height: 56px;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+#ranking-list li:hover {
+  border-color: var(--ranking-accent);
+  box-shadow: 0 3px 12px rgba(32, 56, 44, .07);
+}
+#ranking-list li::before { text-align: center; font-size: 12px; }
+#ranking-list li strong { font-size: 13px; line-height: 1.4; }
+#ranking-list li > div { font-size: 12px; }
+#ranking-list .ranking-grade { color: var(--ranking-accent); font-weight: 800; }
+#ranking-list .ranking-school { color: var(--muted); }
+#ranking-list .ranking-points {
+  justify-self: end;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+  text-align: right;
+  letter-spacing: -.3px;
+}
+#ranking-list li[data-rank="1"] {
+  border-color: #e9d59d;
+  border-radius: 11px;
+  background: var(--ranking-gold);
+  box-shadow: inset 3px 0 0 #c69b36;
+}
+#ranking-list li[data-rank="2"] {
+  border-color: #d9dfe5;
+  background: var(--ranking-silver);
+  box-shadow: inset 3px 0 0 #97a5b5;
+}
+#ranking-list li[data-rank="3"] {
+  border-color: #e8d1be;
+  background: var(--ranking-bronze);
+  box-shadow: inset 3px 0 0 #bc8862;
+}
+#ranking-list li[data-podium="true"]::before { font-size: 22px; }
+#ranking-list .ranking-movement {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+#ranking-list .ranking-movement.is-up { background: #e6f3e8; color: #24733c; }
+#ranking-list .ranking-movement.is-down { background: #fce9e7; color: #b13a32; }
+.school-ranking-scroll { min-width: 0; }
+#school-ranking .school-ranking-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+#school-ranking .school-ranking-table th {
+  padding: 12px 4px;
+  border: 0;
+  background: var(--ranking-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+#school-ranking .school-ranking-table th:first-child { border-radius: 10px 0 0 10px; }
+#school-ranking .school-ranking-table th:last-child { border-radius: 0 10px 10px 0; }
+#school-ranking .school-ranking-table td {
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#school-ranking .school-ranking-table th:nth-child(1),
+#school-ranking .school-ranking-table td:nth-child(1) { width: 12%; text-align: center; }
+#school-ranking .school-ranking-table th:nth-child(2),
+#school-ranking .school-ranking-table td:nth-child(2) { width: 40%; text-align: left; overflow-wrap: anywhere; }
+#school-ranking .school-ranking-table th:nth-child(3),
+#school-ranking .school-ranking-table td:nth-child(3) { width: 23%; text-align: left; overflow-wrap: anywhere; }
+#school-ranking .school-ranking-table th:nth-child(4),
+#school-ranking .school-ranking-table td:nth-child(4) { width: 25%; text-align: right; }
+#school-ranking .school-ranking-table td:first-child {
+  border-left: 1px solid var(--line);
+  border-radius: 12px 0 0 12px;
+}
+#school-ranking .school-ranking-table td:last-child {
+  border-right: 1px solid var(--line);
+  border-radius: 0 12px 12px 0;
+  font-weight: 900;
+}
+#school-ranking .school-ranking-table td:nth-child(2) { font-weight: 700; }
+#school-ranking .school-ranking-table td:nth-child(3) { color: var(--muted); font-size: 13px; }
+#school-ranking tbody tr:nth-child(1) td { background: var(--ranking-gold); border-color: #e9d59d; }
+#school-ranking tbody tr:nth-child(2) td { background: var(--ranking-silver); border-color: #d9dfe5; }
+#school-ranking tbody tr:nth-child(3) td { background: var(--ranking-bronze); border-color: #e8d1be; }
+#school-ranking tbody tr:nth-child(1) td:first-child { box-shadow: inset 3px 0 0 #c69b36; }
+#school-ranking tbody tr:nth-child(2) td:first-child { box-shadow: inset 3px 0 0 #97a5b5; }
+#school-ranking tbody tr:nth-child(3) td:first-child { box-shadow: inset 3px 0 0 #bc8862; }
+.school-position {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  min-height: 25px;
+  border-radius: 50%;
+  background: var(--ranking-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+#school-ranking tbody tr:nth-child(-n+3) .school-position { background: transparent; font-size: 24px; }
+.school-points-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.3px;
+  overflow-wrap: anywhere;
+}
+#school-ranking tbody tr:nth-child(1) .school-points-badge { border-color: #ddc580; color: #715215; }
+#school-ranking tbody tr:nth-child(2) .school-points-badge { border-color: #c8d0da; color: #4d6074; }
+#school-ranking tbody tr:nth-child(3) .school-points-badge { border-color: #dfbda3; color: #855432; }
+#entry-school-choice { width: 100%; }
+body.marquez-theme .rankings-layout > .card, body.marquez-theme .individual-ranking-column > .card {
+  --ranking-soft: #2b2229;
+  --ranking-accent: #ff8588;
+  --ranking-gold: #40331f;
+  --ranking-silver: #2c303a;
+  --ranking-bronze: #3d2923;
+}
+body.marquez-theme #ranking-list li,
+body.marquez-theme #school-ranking .school-ranking-table td { border-color: var(--line); }
+body.marquez-theme #ranking-list li[data-rank="1"] { background: var(--ranking-gold); }
+body.marquez-theme #ranking-list li[data-rank="2"] { background: var(--ranking-silver); }
+body.marquez-theme #ranking-list li[data-rank="3"] { background: var(--ranking-bronze); }
+body.marquez-theme #ranking-list .ranking-movement.is-up { background: #203e2b; color: #a8e5af; }
+body.marquez-theme #ranking-list .ranking-movement.is-down { background: #4c2428; color: #ffaaa3; }
+body.marquez-theme #school-ranking tbody tr:nth-child(1) .school-points-badge { color: #ffe1a0; }
+body.marquez-theme #school-ranking tbody tr:nth-child(2) .school-points-badge { color: #dce8f6; }
+body.marquez-theme #school-ranking tbody tr:nth-child(3) .school-points-badge { color: #ffd3b4; }
+@media (max-width: 1000px) {
+  .rankings-layout { grid-template-columns: minmax(0, 1fr); }
+  #school-ranking { width: min(100%, 440px); justify-self: center; }
+}
+@media (max-width: 480px) {
+  .rankings-layout > .card, .individual-ranking-column > .card { padding: 12px; }
+  .rankings-layout .ranking-panel { --ranking-columns: 22px minmax(0, 1fr) 28px minmax(0, 1fr) 78px; }
+  .rankings-layout .ranking-head, #ranking-list li { gap: 5px; padding-left: 5px; padding-right: 5px; }
+  #ranking-list li strong, #ranking-list li > div { font-size: 11px; }
+  #ranking-list .ranking-points { padding: 5px 3px; font-size: 10px; }
+  #school-ranking .school-ranking-table th { font-size: 10px; }
+  #school-ranking .school-ranking-table td { font-size: 12px; }
+  #school-ranking .school-ranking-table td:nth-child(3) { font-size: 11px; }
+  .school-points-badge { font-size: 12px; padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ranking-list li { transition: none; }
+}
+
+/* CONTROLS DINS DEL JOC */
+/* INSTRUCCIONS DINS DEL REQUADRE DE LA PIRÀMIDE */
+
+.special-93-shell.guide-waiting {
+  min-height: 430px;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.special-93-shell.guide-waiting .stage {
+  min-height: 430px;
+}
+
+.game-guide {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 15px;
+  background: rgba(25, 50, 40, .3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.game-guide-card {
+  width: min(100%, 370px);
+  padding: 22px;
+  border: 2px solid #a5b996;
+  border-radius: 17px;
+  background: #203e32;
+  color: #fff9e9;
+  box-shadow: 0 12px 0 rgba(15, 30, 23, .22);
+}
+
+.game-guide-card h2 {
+  margin: 0 0 16px;
+  color: #fff9e9;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.game-guide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 7px;
+  padding: 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .08);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.game-guide-row strong {
+  font-weight: 700;
+}
+
+.game-guide-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.game-guide-card kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid #a5b996;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: #172e25;
+  color: #fff4cd;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.game-guide-description {
+  margin: 0 0 16px;
+  color: #e0ead9;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.game-guide-note {
+  margin: 13px 0 0;
+  color: #cbd9c6;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+#game-guide-start #start {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  border: 2px solid #d6ba64;
+  border-radius: 9px;
+  background: #f5d985;
+  color: #21382c;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #b09243;
+}
+
+#game-guide-start #start:hover {
+  background: #ffe7a1;
+}
+
+#game-guide-start #start:focus-visible {
+  outline: 3px solid #fff4cd;
+  outline-offset: 4px;
+}
+
+/* Adaptació al mode Márquez. */
+body.marquez-theme .game-guide-card {
+  border-color: #e65a60;
+  background: #291b22;
+}
+
+body.marquez-theme .game-guide {
+  background: rgba(25, 10, 15, .3);
+}
+
+@media (max-width: 480px) {
+  .game-guide {
+    padding: 12px;
+  }
+
+  .game-guide-card {
+    padding: 18px;
+  }
+
+  .game-guide-row {
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+
+/* Només es difumina la piràmide sota la finestra de controls. */
+.special-93-shell.guide-waiting #stage {
+  filter: blur(4px);
+  opacity: .85;
+}
+
+/* Cercador del rànquing individual */
+.ranking-search { margin: 22px 0 14px; }
+.ranking-search label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.ranking-search input { font-size: 16px; }
+#ranking-search-status { margin: 8px 0 0; min-height: 1.4em; }
+#ranking-list li::before { content: attr(data-rank) "."; }
+
+/* Finestres d’ajuda i exemple */
+.support-trigger {
+  display: block; width: 100%; margin-top: 12px;
+  padding: 14px 16px; text-align: left; font-weight: 800;
+}
+.support-modal {
+  width: min(640px, calc(100% - 28px)); max-height: calc(100dvh - 32px);
+  margin: auto; padding: 0; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 22px;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 24px 80px rgba(0,0,0,.25);
+}
+.support-modal::backdrop {
+  background: rgba(24, 35, 29, .4);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+}
+.support-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; position: sticky; top: 0; z-index: 1;
+  padding: 20px 24px; border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.support-modal-header h2 { margin: 0; font-size: 24px; }
+.support-modal-close {
+  flex-shrink: 0; min-height: 44px; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink); font-weight: 700;
+}
+.support-modal-body { padding: 8px 24px 24px; line-height: 1.6; }
+.support-modal-body .game-info { margin: 0; }
+.support-modal-body .example { margin-top: 18px; }
+body.support-modal-open { overflow: hidden; }
+body.marquez-theme .support-modal,
+body.marquez-theme .support-modal-header,
+body.marquez-theme .support-modal-close { background: #211c24; color: #fff3e7; border-color: #5a4145; }
+body.marquez-theme .support-modal .game-info { color: #f4e5da; }
+@media(max-width:480px) {
+  .support-modal-header { padding: 16px; gap: 10px; }
+  .support-modal-header h2 { font-size: 21px; }
+  .support-modal-body { padding: 8px 16px 20px; }
+}
+
+/* Activitat recent i canvis reals de posició */
+.recent-players { margin: 16px 0 22px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.recent-players h3 { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+.recent-players-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.recent-players-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.recent-players-list li:last-child { border: 0; padding-bottom: 0; }
+.recent-player-data { display: grid; min-width: 0; gap: 3px; }
+.recent-player-data strong { font-size: 14px; overflow-wrap: anywhere; }
+.recent-player-data span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.recent-players time { flex-shrink: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.school-movement { display: inline-block; margin-left: 7px; padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+.school-movement.is-up { color: #24733c; background: #e6f3e8; }
+.school-movement.is-down { color: #b13a32; background: #fce9e7; }
+body.marquez-theme .recent-players { background: #211c24; border-color: #5a4145; }
+body.marquez-theme .recent-player-data span, body.marquez-theme .recent-players time { color: #d2c7be; }
+
+.recent-player-result { display: grid; gap: 4px; flex-shrink: 0; text-align: right; }
+.recent-player-result strong { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Cinta dels últims resultats, independent del rànquing. */
+.recent-participants-card { min-width: 0; margin: 22px 0 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
+.recent-ticker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.recent-ticker-heading h3 { margin: 0; font-size: 18px; }
+.recent-ticker-viewport { overflow: hidden; min-width: 0; border-radius: 12px; }
+#recent-ticker-track { display: flex; width: max-content; transform: translateX(0); }
+.recent-participants-card .recent-players-list { display: flex; flex: none; gap: 12px; list-style: none; margin: 0; padding: 0 12px 0 0; }
+.recent-participants-card .recent-players-list li { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 270px; width: 270px; min-width: 0; gap: 12px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: rgba(112,140,86,.045); }
+.recent-participants-card .recent-player-data { display: grid; gap: 5px; min-width: 0; }
+.recent-participants-card .recent-player-data strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; line-height: 1.25; }
+.recent-participants-card .recent-player-data span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.recent-participants-card .recent-player-result { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; text-align: left; }
+.recent-participants-card .recent-player-result strong { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.recent-participants-card time { font-size: 11px; white-space: nowrap; color: var(--muted); }
+.recent-participants-card #recent-players-status { margin: 8px 0 0; }
+.recent-participants-card #recent-players-status:empty { display: none; }
+.recent-ticker-viewport.is-moving #recent-ticker-track { animation: recent-ticker-slide var(--ticker-duration,60s) linear infinite; }
+.recent-participants-card:focus-within #recent-ticker-track { animation-play-state: paused; }
+@media(hover:hover) { .recent-participants-card:hover #recent-ticker-track { animation-play-state: paused; } }
+@keyframes recent-ticker-slide { to { transform: translateX(calc(-1 * var(--ticker-distance))); } }
+body.marquez-theme .recent-participants-card .recent-players-list li { background: #282027; border-color: #5a4145; }
+@media(max-width:480px) { .recent-participants-card { padding: 14px; } .recent-participants-card .recent-players-list li { flex-basis: 245px; width: 245px; } }
+@media(prefers-reduced-motion:reduce) {
+ .recent-ticker-viewport.is-moving #recent-ticker-track { animation: none; }
+ #recent-ticker-copy { display: none; }
+ .recent-ticker-viewport { overflow-x: auto; }
+}
+
+/* Marca del dia: targeta daurada dins de la cinta. */
+.recent-participants-card .recent-players-list li.daily-best-result {
+  background: linear-gradient(135deg, #fff7d6, #ffebad);
+  border: 2px solid #caa341; padding: 13px 15px;
+}
+.daily-best-label {
+  display: block; color: #795317; font-size: 11px; font-weight: 900;
+  letter-spacing: .035em; line-height: 1.3;
+}
+.recent-participants-card .daily-best-result .recent-player-result strong { color: #67400b; }
+body.marquez-theme .recent-participants-card .recent-players-list li.daily-best-result {
+  background: linear-gradient(135deg, #49320f, #30200b); border-color: #d8af48;
+}
+body.marquez-theme .daily-best-label,
+body.marquez-theme .recent-participants-card .daily-best-result .recent-player-result strong { color: #ffe29a; }
+
+/* Moviments visibles; es mantenen entre actualitzacions automàtiques. */
+#ranking-list .ranking-movement.is-up, .school-movement.is-up { color: #186336; background: #e0f1e5; }
+#ranking-list .ranking-movement.is-down, .school-movement.is-down { color: #a92c26; background: #fce3e0; }
+
+/* MODE 93: presentació de cursa silenciosa i efectes entre piràmides. */
+body.marquez-theme .board-head {
+  padding: 18px; border-radius: 18px; border: 1px solid #4c383d;
+  border-top: 5px solid #ef3543; color: #fff1e8;
+  background: repeating-linear-gradient(135deg,#ffffff03 0 2px,transparent 2px 7px),linear-gradient(125deg,#242229,#111116);
+  box-shadow: 0 12px 30px #0005,inset 0 1px 0 #fff1;
+}
+body.marquez-theme .board-head::before {
+  content: "MODE 93 · RACE CONTROL"; flex-basis: 100%; color: #fa7a75;
+  font-size: 11px; font-weight: 900; letter-spacing: .18em;
+}
+body.marquez-theme .board-head h2 { font-style: italic; color: #fff3e6; }
+body.marquez-theme .board-head .score { border: 1px solid #54414a; border-radius: 10px; background: #080a0e; color: #fff2e7; }
+body.marquez-theme .board-head #points { padding: 10px 14px; color: #ffce78; font-size: clamp(16px,3vw,23px); font-weight: 900; font-variant-numeric: tabular-nums; }
+body.marquez-theme .elapsed-clock { border: 1px solid #4c383d; background: #131419; padding: 12px 15px; gap: 15px; justify-content: space-between; }
+body.marquez-theme .elapsed-clock::before { content: "TEMPS DE CURSA"; color: #c4b2b7; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+body.marquez-theme #elapsed { font-size: 27px; color: #f7f3e9; }
+body.marquez-theme #stage { position: relative; z-index: 1; border: 1px solid #4c343c; box-shadow: inset 0 0 45px #cf183314,0 12px 30px #0004; }
+body.marquez-theme #stage .cell { animation: none !important; transform: none !important; }
+body.marquez-theme #stage input.cell:focus {
+  outline: 3px solid #ffd57c; outline-offset: 3px;
+  border-color: #ff514d; box-shadow: 0 0 0 5px #f72d3a1f,0 0 22px #f72d3a55;
+}
+body.marquez-theme #stage.special-93.is-arriving { animation: none; }
+body.marquez-theme #stage.race-solved-pulse { animation: race-solved-nudge .45s ease-out; }
+body.marquez-theme #stage.race-bonus-pulse { animation: race-solved-nudge .6s ease-out; box-shadow: 0 0 50px #ffc44c77; }
+#race-launch-93 { position: fixed; inset: 0; z-index: 905; overflow: hidden; pointer-events: none; }
+.race-launch-number {
+  position: absolute; right: -2vw; top: 4vh; color: #ed263933; font: italic 1000 clamp(170px,36vw,520px)/1 system-ui,sans-serif;
+  letter-spacing: -.12em; -webkit-text-stroke: 2px #ff465d88; filter: drop-shadow(0 0 35px #ea213b55);
+}
+.race-launch-panel {
+  position: absolute; right: 22px; bottom: 24px; display: grid; gap: 10px; width: min(320px,calc(100vw - 44px));
+  padding: 22px 26px; border: 1px solid #b34b54; border-left: 6px solid #ff3348; border-radius: 18px;
+  background: #101014f2; color: #fff2e6; box-shadow: 0 18px 65px #0008; text-align: center;
+}
+.race-launch-panel small { color: #ffaba4; font-size: 11px; font-weight: 900; letter-spacing: .15em; }
+.race-launch-panel > strong { font: italic 900 32px/1.1 system-ui,sans-serif; }
+.race-launch-panel > span { color: #cfbcc4; font-size: 12px; }
+.race-start-lights { display: flex; justify-content: center; gap: 16px; padding: 8px; }
+.race-start-lights i { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #58353c; background: #351b23; box-shadow: inset 0 3px 8px #0009; }
+.race-start-lights i.is-lit { background: #ff3246; border-color: #ff9a99; box-shadow: 0 0 22px #ff253b99; }
+#race-launch-93.is-go .race-start-lights i { background: #62ec9c; border-color: #bbffda; box-shadow: 0 0 20px #43f89588; }
+#race-launch-93.is-go .race-launch-label { color: #78ffaf; }
+#race-launch-93.is-intro .race-launch-panel { animation: race-launch-enter .28s ease-out both; }
+#race-victory-flash { position: fixed; inset: 0; z-index: 903; pointer-events: none; background: radial-gradient(ellipse,#ffdc8a55,transparent 75%); animation: race-gold-flash 1s ease-out both; }
+body.marquez-theme .mm93-rider { width: clamp(280px,44vw,590px); height: auto; aspect-ratio: 1.8; top: 30%; }
+body.marquez-theme .mm93-screen-effect.is-running .mm93-rider { animation: race-bike-pass 2.1s cubic-bezier(.22,.65,.5,1) both; }
+body.marquez-theme .mm93-bike-art { filter: drop-shadow(0 12px 8px #0009) drop-shadow(0 0 24px #ff263d66); }
+body.marquez-theme .mm93-road-smoke { width: 330px; height: 95px; left: -230px; bottom: -3px; filter: blur(15px); background: radial-gradient(ellipse,#e1dfe2c9,#a6a5b04d 45%,transparent 72%); }
+body.marquez-theme .mm93-screen-title { top: 68%; border: 1px solid #ffa755; box-shadow: 0 0 55px #e9293d66; background: #101014f5; }
+body.marquez-theme .mm93-screen-title span { color: #ffda91; font-weight: 900; letter-spacing: .08em; }
+body.marquez-theme .special-93-shell.is-smoking .mm93-smoke { filter: blur(15px); pointer-events: none; }
+body.marquez-theme .bonus-celebration::before,
+body.marquez-theme .bonus-celebration::after {
+  content: ""; position: absolute; top: -10%; bottom: -10%; width: min(18vw,170px); opacity: .65;
+  background: conic-gradient(#f9f4e7 25%,#111216 0 50%,#f9f4e7 0 75%,#111216 0) 0 0/48px 48px;
+  box-shadow: 0 0 50px #fccc6055; animation: race-checkered-enter .5s ease-out both;
+}
+body.marquez-theme .bonus-celebration::before { left: 0; transform: rotate(-9deg); }
+body.marquez-theme .bonus-celebration::after { right: 0; transform: rotate(9deg); }
+body.marquez-theme .bonus-finish { z-index: 1; border: 2px solid #ffd47b; border-radius: 22px; background: linear-gradient(130deg,#2c1b16fa,#121218fa); box-shadow: 0 0 100px #e9293d55,0 18px 80px #0009; }
+body.marquez-theme .bonus-finish > span { font-size: 70px; }
+body.marquez-theme .bonus-finish small { font-size: 30px; color: #ffe299; }
+body.marquez-theme .bonus-flying-points { z-index: 2; font-size: 48px; color: #ffe094; text-shadow: 0 0 25px #ff9700,0 3px 4px #000; }
+@keyframes race-launch-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes race-bike-pass { from { transform: translateX(-125%) rotate(-7deg); } 45% { transform: translateX(35vw) rotate(-2deg); } to { transform: translateX(calc(100vw + 110%)) rotate(4deg); } }
+@keyframes race-solved-nudge { 0%,100% { transform: translateX(0); } 22% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+@keyframes race-gold-flash { from { opacity: .9; } to { opacity: 0; } }
+@keyframes race-checkered-enter { from { opacity: 0; } to { opacity: .65; } }
+@media(max-width:480px) {
+  .race-launch-panel { right: 12px; bottom: 14px; padding: 16px; width: 250px; }
+  .race-launch-number { top: 10vh; font-size: 65vw; }
+  body.marquez-theme .board-head { padding: 13px; }
+  body.marquez-theme .bonus-finish { width: min(84vw,380px); }
+  body.marquez-theme .bonus-finish > span { font-size: 50px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #race-launch-93 *, #race-victory-flash,
+  body.marquez-theme #stage, body.marquez-theme .bonus-celebration::before,
+  body.marquez-theme .bonus-celebration::after, body.marquez-theme .mm93-rider { animation: none !important; }
+  .race-start-lights { display: none; }
+  .race-launch-number { opacity: .25; }
+}
+
+/* PIRÀMIDE DE COMPETICIÓ: aquest acabat només existeix en mode Márquez. */
+body.marquez-theme #stage {
+  position: relative; overflow: visible; isolation: isolate;
+  padding: 38px 14px 36px; gap: 11px;
+  border: 2px solid #77636c; border-top-color: #c7b7bc; border-bottom: 7px solid #09090e;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0,#f52b3f25,transparent 62%),
+    repeating-conic-gradient(#24232a 0 25%,#17171e 0 50%) 0 0/9px 9px;
+  box-shadow: inset 0 2px 0 #ffffff30,inset 0 -12px 22px #0008,0 15px 0 -8px #030409,0 20px 35px #0006;
+}
+body.marquez-theme #stage::before {
+  content: "93"; position: absolute; right: 14px; top: 2px;
+  font: italic 1000 65px/1 system-ui,sans-serif; letter-spacing: -.09em;
+  color: #fa42521c; pointer-events: none; z-index: -1;
+}
+body.marquez-theme #stage::after {
+  content: ""; position: absolute; bottom: 9px; left: 15px; right: 15px; height: 7px;
+  border-radius: 3px; opacity: .6; pointer-events: none;
+  background: conic-gradient(#e6e0d4 25%,#08090b 0 50%,#e6e0d4 0 75%,#08090b 0) 0 0/14px 14px;
+}
+body.marquez-theme #stage .row { position: relative; gap: 8px; }
+body.marquez-theme #stage .cell {
+  width: min(96px,calc((100% - 24px)/4)); height: clamp(52px,10vw,78px);
+  box-sizing: border-box; border: 2px solid #81747c; border-top-color: #d5c9ce;
+  border-bottom: 4px solid #09090d; border-radius: 14px;
+  font-family: "Arial Black",system-ui,sans-serif; font-weight: 900;
+  font-size: clamp(21px,4.5vw,32px); font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+  background: linear-gradient(145deg,#3a3741,#191b25 70%);
+  color: #fff7ee; text-shadow: 0 2px 2px #0009;
+  box-shadow: inset 1px 2px 0 #ffffff21,inset -2px -3px 0 #0004,0 5px 0 #05060b,0 8px 10px #0005;
+  transition: border-color .15s,box-shadow .15s,background-color .15s;
+  animation: none !important; transform: none !important;
+}
+body.marquez-theme #stage .cell.given {
+  border-color: #d54d56; border-top-color: #ffa39b; border-bottom-color: #6c0c1b;
+  color: #fff9ef;
+  background: linear-gradient(145deg,#fa6a61 0,#db2337 45%,#a10e29 100%);
+  box-shadow: inset 2px 2px 0 #ffc6b947,inset -2px -3px 0 #65051f55,0 5px 0 #650d22,0 8px 12px #0006;
+}
+body.marquez-theme #stage input.cell {
+  padding: 0 3px; caret-color: #ffe398;
+  background:
+    linear-gradient(135deg,#ffffff08,transparent 45%),
+    repeating-linear-gradient(135deg,#1c1f2a 0 3px,#151823 3px 6px);
+  color: #fff6e7;
+}
+body.marquez-theme #stage input.cell:focus {
+  outline: 3px solid #ffda83; outline-offset: 3px;
+  border-color: #ffe5a7; border-bottom-color: #9b681b;
+  background: linear-gradient(145deg,#3b3329,#171923);
+  box-shadow: inset 0 1px 0 #fff6cf33,0 5px 0 #563b19,0 0 0 6px #ffb83418,0 0 26px #ffc34e6b;
+}
+body.marquez-theme #stage input.cell.correct {
+  border-color: #8cdfae; border-bottom-color: #184d36;
+  background: linear-gradient(145deg,#285640,#12382a); color: #edfff1;
+  box-shadow: inset 0 2px 0 #bcffd12a,0 5px 0 #102c21,0 0 16px #61e29820;
+}
+body.marquez-theme #stage input.cell[aria-invalid="true"] {
+  border-color: #ff9b7a; border-bottom-color: #a42c26;
+  background: linear-gradient(145deg,#75312f,#3c2027); color: #fff1e6;
+}
+body.marquez-theme #stage input.cell.erased {
+  border-color: #ffbb62; background: linear-gradient(145deg,#4e3624,#242029); color: #ffefcc;
+}
+/* Especial 93: acabat daurat amb la mateixa mida i els mateixos controls. */
+body.marquez-theme #stage.special-93 {
+  border-color: #d2a94b; border-top-color: #ffe19d;
+  background:
+    radial-gradient(ellipse at 50% 0,#edb33433,transparent 70%),
+    repeating-conic-gradient(#282329 0 25%,#19171e 0 50%) 0 0/9px 9px;
+  box-shadow: inset 0 1px 0 #fff0b933,0 12px 0 -6px #4f2e0e,0 0 40px #dc9f352b;
+}
+body.marquez-theme #stage.special-93::before { color: #ffd97920; }
+body.marquez-theme #stage.special-93 .cell,
+body.marquez-theme #stage.special-93 .cell.given,
+body.marquez-theme #stage.special-93 input.cell {
+  border-color: #d8ab4f; border-top-color: #fff3bc; border-bottom-color: #90600e;
+  color: #34200d; caret-color: #6d3410; text-shadow: 0 1px 0 #fff3c19c;
+  background: linear-gradient(145deg,#fff8d5 0,#ffe29b 40%,#efb94c 100%);
+  box-shadow: inset 2px 2px 0 #ffffdf88,inset -2px -3px 0 #c389242e,0 5px 0 #805015,0 8px 12px #0006;
+}
+body.marquez-theme #stage.special-93 .row:first-child .cell {
+  font-size: clamp(27px,5.5vw,40px);
+  background: linear-gradient(145deg,#fff58f,#ffc928 60%,#eaa019);
+  border-top-color: #fffde1; box-shadow: inset 0 2px 0 #ffffb9,0 5px 0 #805015,0 0 25px #ffd23977;
+}
+body.marquez-theme #stage.special-93 input.cell:focus {
+  outline: 3px solid #fff1b2; outline-offset: 3px;
+  border-color: #fff9d5; background: linear-gradient(145deg,#fffbcf,#ffd66c);
+  box-shadow: 0 5px 0 #805015,0 0 0 6px #ffdd6522,0 0 30px #ffdd6577;
+}
+body.marquez-theme #stage.special-93 input.cell.correct {
+  color: #21412e; border-color: #bfe2a6;
+  background: linear-gradient(145deg,#ffffd8,#c7e6a0);
+}
+body.marquez-theme #stage.special-93 input.cell[aria-invalid="true"] {
+  border-color: #ff8265; border-bottom-color: #a55220;
+  background: linear-gradient(145deg,#ffe2b0,#ffad7e); color: #671c16;
+}
+/* Llum per pisos, de baix a dalt, només després de completar el repte. */
+body.marquez-theme #stage.race-tower-wave .row {
+  animation: race-floor-charge .48s ease-out both;
+}
+body.marquez-theme #stage.race-tower-wave .row:nth-child(4) { animation-delay: 0s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(3) { animation-delay: .14s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(2) { animation-delay: .28s; }
+body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .42s; }
+@keyframes race-floor-charge {
+  0%,100% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+  40% { filter: brightness(1.35) drop-shadow(0 0 9px #ffd47799); }
+}
+@media(max-width:480px) {
+  body.marquez-theme #stage { padding: 30px 10px 31px; gap: 10px; border-radius: 18px; }
+  body.marquez-theme #stage .row { gap: 6px; }
+  body.marquez-theme #stage .cell { width: min(96px,calc((100% - 18px)/4)); border-radius: 11px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.marquez-theme #stage .row { animation: none !important; filter: none !important; }
+  body.marquez-theme #stage .cell { transition: none; }
+}
+  
+/* MAPA DE LES ESCOLES PARTICIPANTS */
+.individual-ranking-column { display:grid; gap:16px; min-width:0; }
+.school-community-layout { display:contents; }
+.school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
+.rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
+.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)); gap:14px; align-self:stretch; container-type:inline-size; }
+.school-community-stats h2,.school-community-note { grid-column:1/-1; }
+.school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
+.school-community-metric { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:22px 10px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
+.school-community-metric strong { display:block; font-size:clamp(48px,23cqi,100px); font-weight:900; line-height:1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.school-community-metric:first-of-type strong { color:#25834b; }
+.school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(30px,13.8cqi,66px); }
+body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
+body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27a; }
+.school-community-metric span { display:block; font-size:clamp(14px,4.5cqi,20px); font-weight:700; margin-top:10px; }
+.school-community-note { font-size:11px; line-height:1.35; opacity:.75; margin:0; }
+@media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { grid-template-columns:minmax(0,1fr); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
+
+.school-map-card { margin:0; }
+.school-map-heading { display:grid; justify-items:start; gap:12px; margin-bottom:18px; }
+.school-map-heading p { color:var(--muted); margin:8px 0 0; line-height:1.5; }
+.school-map-count { display:inline-block; max-width:100%; line-height:1.5; padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
+.school-map-surface { position:relative; border:1px solid var(--line); border-radius:18px; background:radial-gradient(ellipse at center,#f0f5e6,#e6efee); overflow:hidden; }
+.school-map-surface svg { width:100%; height:auto; display:block; }
+.school-map-county { fill:#dbe5d1; stroke:#fffdf6; stroke-width:1.1; stroke-linejoin:round; }
+.school-map-county.is-active { fill:#a9c798; }
+.school-map-county:hover { fill:#c6d6ad; }
+.school-map-dot { cursor:pointer; outline:none; }
+.school-map-dot .map-hit { fill:transparent; }
+.school-map-dot .map-pin { fill:#20382c; stroke:#fffdf6; stroke-width:1.6; transition:fill .15s; }
+.school-map-dot:hover .map-pin,.school-map-dot:focus-visible .map-pin,.school-map-dot.is-selected .map-pin { fill:#c98c19; r:5; }
+.school-map-dot text { fill:white; font-size:9px; font-weight:bold; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
+.school-map-detail h3 { font-size:22px; margin:0 0 6px; }
+.school-map-detail p { color:var(--muted); margin:0 0 12px; }
+.school-map-school { padding:12px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.school-map-school strong { font-size:15px; }
+.school-map-school span { font-size:14px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.school-map-note { font-size:12px; color:var(--muted); line-height:1.6; margin:12px 0 0; }
+.school-map-note a { color:inherit; }
+body.marquez-theme .school-map-surface { background:radial-gradient(ellipse,#26303b,#13151c); }
+body.marquez-theme .school-map-county { fill:#37424e; stroke:#171b22; }
+body.marquez-theme .school-map-county.is-active { fill:#873d3d; }
+body.marquez-theme .school-map-dot .map-pin { fill:#df3939; }
+
+
+
+
+.school-map-popup {
+  position:absolute; z-index:5; width: min(300px, calc(100% - 16px));
+  max-height: min(300px, calc(100% - 16px)); overflow:auto;
+  padding:18px; border:1px solid var(--line); border-radius:16px;
+  background:var(--paper); color:var(--ink); box-shadow:0 8px 30px #0003;
+}
+.school-map-popup .school-map-detail h3 { padding-right:24px; font-size:19px; }
+.school-map-popup .school-map-detail p { font-size:13px; }
+.school-map-close { position:absolute; top:8px; right:8px; width:30px; height:30px; border:1px solid var(--line); border-radius:50%; background:var(--paper); color:var(--ink); font-size:22px; line-height:1; }
+.school-map-school { flex-wrap:wrap; padding:10px 0; gap:5px 12px; }
+.school-map-school strong { font-size:14px; }
+.school-map-school span { font-size:13px; }
+/* Desplaçament propi de la classificació individual. */
+.ranking-viewport {
+  max-height: 580px;
+  max-height: min(580px, 65vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #8ca17c var(--paper);
+  border-radius: 12px;
+}
+.ranking-viewport .ranking-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 0;
+  box-shadow: 0 2px 0 var(--line);
+}
+.ranking-viewport::-webkit-scrollbar { width: 10px; }
+.ranking-viewport::-webkit-scrollbar-track { background: var(--paper); }
+.ranking-viewport::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: #8ca17c;
+}
+body.marquez-theme .ranking-viewport { scrollbar-color: #b66b70 var(--paper); }
+body.marquez-theme .ranking-viewport::-webkit-scrollbar-thumb { background: #b66b70; }
+
+
+.school-map-surface svg { touch-action:none; cursor:grab; user-select:none; }
+.school-map-surface svg.is-dragging { cursor:grabbing; }
+
+/* Dues classificacions alineades, cadascuna amb desplaçament propi. */
+.rankings-layout .ranking-panel,
+#school-ranking {
+  height: min(780px, calc(65vh + 200px));
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+}
+.rankings-layout .ranking-panel > :not(.ranking-viewport),
+#school-ranking > :not(.school-ranking-scroll) { flex-shrink: 0; }
+.rankings-layout .ranking-viewport,
+#school-ranking .school-ranking-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-color: #8ca17c var(--paper);
+  border-radius: 12px;
+}
+#school-ranking .school-ranking-table { margin: 0; }
+#school-ranking .school-ranking-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 2px 0 var(--line);
+}
+#school-ranking .school-ranking-scroll::-webkit-scrollbar { width: 10px; }
+#school-ranking .school-ranking-scroll::-webkit-scrollbar-track { background: var(--paper); }
+#school-ranking .school-ranking-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: #8ca17c;
+}
+body.marquez-theme #school-ranking .school-ranking-scroll { scrollbar-color: #b66b70 var(--paper); }
+body.marquez-theme #school-ranking .school-ranking-scroll::-webkit-scrollbar-thumb { background: #b66b70; }
+
+
+/* Ajuda actualitzada i accés destacat a l’exemple. */
+.support-trigger.example-trigger {
+  min-height: 78px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  border-width: 2px;
+}
+.example-trigger-title { font-size: 19px; line-height: 1.3; font-weight: 900; }
+.example-trigger-description { font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--muted); }
+#info-dialog .game-info { font-size: 14px; padding: 12px 0 0; }
+#info-dialog .info-lead { color: var(--ink); font-size: 16px; }
+#info-dialog .info-section { padding: 16px 0 8px; border-bottom: 1px solid var(--line); }
+#info-dialog .info-section h3 { margin: 0 0 10px; font-size: 17px; }
+#info-dialog ul { padding-left: 21px; margin: 8px 0 12px; }
+#info-dialog li { margin-bottom: 8px; }
+#info-dialog .game-info table { font-size: 13px; }
+#info-dialog .game-info tbody th { background: transparent; font-weight: 700; }
+.info-highlight { padding: 12px 14px; border-radius: 12px; background: var(--given); color: var(--ink); line-height: 1.6; }
+.info-footnote { margin-top: 16px !important; color: var(--muted); font-size: 12px; }
+#example-dialog .example { gap: 7px; margin: 24px auto; }
+#example-dialog .example .row { gap: 7px; }
+#example-dialog .example .cell {
+  width: clamp(42px, 12vw, 64px);
+  height: clamp(38px, 10vw, 54px);
+  font-size: clamp(20px, 5vw, 28px);
+  border-radius: 10px;
+}
+.example-steps { padding-left: 23px; line-height: 1.7; }
+.example-steps li { padding-left: 3px; margin-bottom: 10px; }
+body.marquez-theme .info-highlight { background: #352833; color: #fff3e7; }
+
+/* Títol il·lustrat amb lettering propi i fons transparent. */
+#game-screen .pyramid-image-heading {
+  width: min(100%, 1040px);
+  aspect-ratio: 5 / 1;
+  margin: 18px auto 16px;
+  overflow: hidden;
+  line-height: 1;
+}
+.pyramid-title-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+}
+body.marquez-theme .pyramid-title-image {
+  filter: drop-shadow(0 3px 10px rgba(0,0,0,.35));
+}
+@media(max-width:500px) {
+  #game-screen .pyramid-image-heading { margin: 16px auto 12px; }
+}
+
+#game-screen > .intro {
+  max-width: 72ch;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+.lap-strip { display:none; }
+body.marquez-theme .lap-strip {
+  display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:4px 14px; margin:0 0 10px; background:#201c23; color:#ffe1a0;
+  border-radius:12px; font:italic 800 1rem system-ui;
+}
+.lap-strip svg { width:min(52%,174px); height:44px; }
+#race-launch-93:not([hidden]) { display:grid; place-items:center; background:#0b0b1044; }
+#race-launch-93 .race-launch-panel { position:relative; inset:auto; }
+#race-launch-93 .race-start-lights { display:flex; }
+body.marquez-theme .card:has(#stage) { position:relative; }
+body.marquez-theme .special-93-shell { isolation:isolate; }
+.special-93-shell .mm93-screen-effect, .special-93-shell .bonus-celebration,
+.special-93-shell #race-victory-flash, body.marquez-theme .special-93-shell .race-atmosphere {
+  position:absolute; inset:0; overflow:hidden; border-radius:inherit;
+}
+.special-93-shell .bonus-finish { width:min(88%,380px); }
+body.marquez-theme #stage.special-93 .row .cell { border-color:#db524f; }
+body.marquez-theme #stage.special-93 .row:first-child .cell { border-color:#ffd66a; }
+.sum-trails { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+.sum-trails path { fill:none; stroke:#ffe5a0; stroke-width:3; stroke-linecap:round;
+  stroke-dasharray:1; filter:drop-shadow(0 0 4px #ff8c35); animation:sum-climb .34s ease-out both; }
+@keyframes sum-climb { from {opacity:0;stroke-dashoffset:1} 20% {opacity:1} to {opacity:0;stroke-dashoffset:0} }
+.race-earned { position:absolute; z-index:15; pointer-events:none; color:#ffe3a2;
+  font:italic 900 1.4rem system-ui; text-shadow:0 2px 3px #321;
+  animation:earned-flight 1s .4s ease-in-out both; }
+@keyframes earned-flight { from { opacity:0;transform:translate(-50%,0) } 18% { opacity:1 }
+  to {opacity:0;transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(.7)} }
+#bonus-celebration:not([hidden]) {
+  position:fixed; inset:0; z-index:999; display:grid; place-items:center;
+  padding:12px; background:#0e0814a8; overflow:hidden;
+}
+.finish93-ticket {
+  --fill:0%; isolation:isolate; position:relative; z-index:2;
+  width:min(440px,100%); padding:22px; border:1px solid #ffc367; border-radius:20px;
+  background:linear-gradient(140deg,#421d23,#181219 65%); color:#fff1dc;
+  box-shadow:0 12px 54px #0009,0 0 34px #ff70304d; text-align:center;
+}
+.finish93-ticket > strong { font:italic 900 clamp(19px,5vw,29px)/1.2 system-ui; }
+.finish93-values { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; margin:18px 0 12px; }
+.finish93-values small,.finish93-values b { display:block; }
+.finish93-values small { color:#ecd7ba; }
+.finish93-values b { font:900 clamp(24px,6vw,42px)/1.3 system-ui; font-variant-numeric:tabular-nums; }
+#finish93-bonus { color:#ffd16e; }
+.finish93-meter { height:6px; background:#59404a; border-radius:5px; overflow:hidden; }
+.finish93-meter i { display:block; height:100%; width:var(--fill); background:linear-gradient(90deg,#ff514b,#ffe280); }
+#finish93-breakdown { margin:12px 0 0; color:#ffe7c0; font-size:.94rem; }
+.award-chip,.award-spark { position:fixed; z-index:1002; pointer-events:none; }
+.award-chip { padding:.16em .5em; border:1px solid #ffc359; border-radius:1em; background:#301c22;
+  color:#ffe7a0; box-shadow:0 2px 12px #ff8e354a; font:italic 900 clamp(16px,3vw,26px)/1.2 system-ui; }
+.award-spark { width:10px;height:10px;border-radius:35%;background:#ffcf61;box-shadow:0 0 12px #ff942b; }
+#race-lap-flag { margin-inline-start:.6em; color:#ffe494; border-bottom:2px solid #d5a636; }
+/* Marcador integrat al mateix tauler que les caselles. */
+#pyramid-rows { display:grid; gap:inherit; min-width:0; }
+#stage, body.marquez-theme #stage { padding-top:10px; }
+.play-scorebar {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center; gap:clamp(7px,2vw,20px); margin:0 0 4px; padding:2px 6px 6px;
+  color:var(--ink);
+}
+.play-round { min-width:0; }
+.play-scorebar .play-round h2 { margin:0; font-size:clamp(14px,2vw,18px); line-height:1.15; }
+.play-round span,.play-time small { font-size:12px; }
+.play-time { display:grid; justify-items:end; line-height:1.15; }
+.play-time strong,.play-scorebar #points { font-variant-numeric:tabular-nums; }
+.play-scorebar #points {
+  max-width:100%; padding:6px 10px; border-radius:8px; background:#20382c;
+  color:white; text-align:center; font-size:clamp(15px,2.4vw,22px); line-height:1.15;
+}
+body.marquez-theme .play-scorebar { color:#fff1e2; }
+body.marquez-theme .play-scorebar #points { color:#ffe19c; background:#962232; }
+body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
+.play-area .lap-strip svg { height:30px; }
+.play-area #last-result { margin:8px 0 0; font-size:.88rem; }
+@media(max-width:420px) {
+  .play-scorebar { padding:6px; gap:6px; }
+  .play-scorebar #points { padding:6px; max-width:10ch; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #bonus-celebration:not([hidden]) .finish93-ticket { animation:reward-impact .24s ease-out both; }
+  .finish93-ticket::after {
+    content:""; position:absolute; pointer-events:none; inset:-5px; border:3px solid #ffc542;
+    border-radius:inherit; animation:reward-ring .48s ease-out both;
+  }
+  #bonus-celebration:not([hidden]) #finish93-bonus { animation:reward-hit .22s 1.39s ease-out; }
+  @keyframes reward-impact { from {opacity:.3;transform:scale(.84) rotate(-2deg)} 75% {transform:scale(1.035)} to {opacity:1;transform:none} }
+  @keyframes reward-ring { from {opacity:.9;transform:scale(.95)} to {opacity:0;transform:scale(1.18)} }
+  @keyframes reward-hit { 50% {transform:scale(1.13);color:#fff3c2;text-shadow:0 0 16px #fc9d22} }
+}
+.award-spark { background:linear-gradient(145deg,#fff 3%,hsl(var(--spark-hue,45) 96% 64%) 55%,hsl(var(--spark-hue,45) 83% 40%)); box-shadow:0 0 10px hsl(var(--spark-hue,45) 97% 65%); }
+.finish93-ticket[data-wave="1"] { --cascade:#ffc85b; }
+.finish93-ticket[data-wave="2"] { --cascade:#ff86ad; }
+.finish93-ticket[data-wave="3"] { --cascade:#74f1e0; }
+.finish93-ticket[data-wave] .finish93-meter i { background:linear-gradient(90deg,#ff875e,var(--cascade)); box-shadow:0 0 12px var(--cascade); }
+.finish93-ticket[data-wave] #finish93-bonus { color:var(--cascade); }
+
+/* Tauler ampliat: aprofita l'altura del panell sense afegir contingut. */
+.layout > section[aria-labelledby="puzzle-title"] { display:flex; flex-direction:column; min-width:0; }
+.play-area { display:flex; flex-direction:column; flex:1; min-width:0; }
+#puzzle { display:flex; flex-direction:column; flex:1; min-width:0; }
+#special-93-shell { display:flex; flex-direction:column; flex:1; }
+#stage { flex:1; grid-template-rows:auto 1fr; gap:12px; }
+#pyramid-rows { align-content:center; padding:16px 0 22px; gap:8px; }
+#pyramid-rows .row { gap:8px; }
+#pyramid-rows .cell { width:min(112px,calc((100% - 32px)/5)); height:clamp(48px,7vw,86px); font-size:clamp(22px,3vw,34px); border-radius:12px; }
+body:not(.marquez-theme) #stage:not(.special-93) { background:radial-gradient(ellipse at top,#f4f7e8,#e3ebd5); }
+body:not(.marquez-theme) #stage:not(.special-93) .cell { box-shadow:0 3px 0 rgba(50,75,45,.10); }
+.play-scorebar #points { font-size:clamp(17px,2.7vw,30px); padding:10px 12px; }
+#puzzle .actions { width:100%; }
+#check { flex:1; min-height:48px; font-size:17px; }
+body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state="success"]):not([data-state="error"]):not([data-state="saving"]) { background:transparent; color:var(--ink); border:1px solid #a5b39e; }
+@media(max-width:600px) {
+ #pyramid-rows { padding:10px 0; gap:5px; }
+ #pyramid-rows .row { gap:5px; }
+ #pyramid-rows .cell { width:min(82px,calc((100% - 20px)/5)); height:clamp(40px,10vw,64px); font-size:clamp(18px,4.5vw,26px); }
+ .play-scorebar #points { font-size:15px; padding:6px; }
+}
+
+
+/* Ajust final dels marges inferiors del joc. */
+.layout > .card { padding-bottom:16px; }
+.play-area #status { min-height:0; margin:8px 0 0; line-height:1.35; }
+.play-area #status:empty { margin:0; }
+.play-area #status[data-tone="success"] { margin-top:6px; }
+body:not(.marquez-theme) .award-chip { background:#234332; color:#fff5c9; border:2px solid #e8ba56; font-size:clamp(20px,3vw,34px); font-weight:900; box-shadow:0 4px 16px #28452c44; }
+
+.normal-number-flight { min-width:1.6em; text-align:center; }
+body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; color:#20382c; border-color:#fff1b1; }
+
+.recent-participants-card .daily-best-result .recent-player-result { flex-wrap:nowrap; align-items:center; gap:5px; }
+.recent-participants-card .daily-best-result .recent-player-result > strong { font-size:clamp(13px,1.3vw,17px); white-space:nowrap; }
+.daily-school-reward { display:grid; text-align:center; background:#ead087; color:#67400b; border-radius:7px; padding:4px 6px; min-width:0; line-height:1.05; }
+.daily-school-reward b { font-size:19px; font-weight:900; animation:daily-reward-glow 3s infinite; }
+.daily-school-reward small { font-size:9px; font-weight:700; }
+@keyframes daily-reward-glow { 50% { text-shadow:0 0 10px #fff; } }
+#daily-leader-celebration { position:fixed; inset:0; z-index:99999; display:grid; place-items:center; background:#10251caa; padding:20px; }
+.daily-leader-message { display:grid; justify-items:center; gap:10px; text-align:center; padding:30px; border:2px solid #eac45c; border-radius:24px; background:#19372a; color:#fff; animation:daily-leader-pop .4s ease-out; }
+.daily-leader-message strong,.daily-leader-message b { color:#ffda75; font-size:clamp(24px,5vw,48px); font-weight:900; }
+.daily-leader-message p { margin:0; }
+.daily-crown { font-size:64px; }
+@keyframes daily-leader-pop { from { transform:scale(.75); opacity:0; } to { transform:scale(1); opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .daily-school-reward b,.daily-leader-message { animation:none; } }
+.milestone-redemptions { margin:8px 0 0; text-align:center; color:#79521b; font-size:14px; } .milestone-redemptions strong { font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; }
+#milestone-gift .gift-cta { display:block; width:100%; box-sizing:border-box; padding:10px 6px; border-radius:10px; background:#925b0c; color:#fff; font-size:clamp(14px,2vw,18px); font-weight:900; text-align:center; }
+#milestone-gift:not(:disabled):not(.is-open) .gift-icon { animation:gift-invite 2.8s infinite; }
+#milestone-gift.gift-ready:not(:disabled):not(.is-open) .gift-cta { animation:gift-ready-glow 1.5s infinite; }
+#milestone-gift:disabled .gift-cta { background:#e4d3a8; color:#604b25; }
+@keyframes gift-invite { 0%,65%,100% {transform:rotate(0)} 72% {transform:rotate(-8deg) scale(1.06)} 82% {transform:rotate(8deg) scale(1.06)} 92% {transform:rotate(-4deg)} }
+@keyframes gift-ready-glow { 50% {box-shadow:0 0 0 4px #e6b84980; background:#a96b10;} }
+@media(prefers-reduced-motion:reduce) { #milestone-gift .gift-cta,#milestone-gift .gift-icon {animation:none!important;} }
+.daily-school-reward { background:linear-gradient(125deg,#d9ad47,#fff0b0 48%,#e0b34e); border:1px solid #c59a39; border-radius:10px; padding:5px 8px; box-shadow:inset 0 1px 2px #fff9; gap:2px; }
+.daily-school-reward b { font-size:clamp(19px,2vw,24px); letter-spacing:-.6px; }
+.daily-school-reward small:first-child { font-size:9px; letter-spacing:.6px; font-weight:900; }
+.daily-school-reward small:last-child { font-size:9px; white-space:nowrap; }
+ 
+#milestone-gift:not(:disabled) { background:linear-gradient(135deg,#fff5bb,#ffc44d,#ffeb9c); border:3px solid #e8a019; box-shadow:0 0 22px #ffb62988; padding:15px 10px; }
+#milestone-gift strong { font-size:clamp(34px,5vw,48px); font-weight:950; letter-spacing:-.05em; }
+#milestone-gift:not(:disabled) .gift-cta { background:#a63812; color:white; font-size:20px; padding:14px 8px; }
+.gift-entry-reminder { width:100%; padding:12px; margin:8px 0; border:2px solid #e9a323; border-radius:12px; background:#fff0b5; color:#754700; font-weight:900; cursor:pointer; }
+.gift-entry-reminder[hidden] {display:none!important;}
+#milestone-gift.gift-ready:not(:disabled) { animation:gift-halo 1.6s ease-in-out infinite; }
+@keyframes gift-halo {50%{box-shadow:0 0 30px 5px #ffb629bb;}}
+@media(prefers-reduced-motion:reduce){#milestone-gift{animation:none!important;}}
+
+#milestone-gift:not(:disabled):not(.is-open) .gift-icon {animation:gift-nonstop 1.15s ease-in-out infinite!important; transform-origin:50% 85%;}
+#milestone-gift:not(:disabled):not(.is-open) .gift-cta {animation:gift-cta-pulse 1.05s ease-in-out infinite!important;}
+#milestone-gift:not(:disabled):not(.is-open) {animation:gift-halo 1.3s ease-in-out infinite;}
+@keyframes gift-nonstop {0%,100%{transform:translateY(0) rotate(-10deg) scale(1.02)} 25%{transform:translateY(-9px) rotate(0) scale(1.12)} 50%{transform:translateY(0) rotate(10deg) scale(1.02)} 75%{transform:translateY(-9px) rotate(0) scale(1.12)}}
+@keyframes gift-cta-pulse {0%,100%{transform:scale(.97);box-shadow:0 0 0 0 #e87a2844} 50%{transform:scale(1.025);box-shadow:0 0 14px 3px #e87a2888}}
+@media(prefers-reduced-motion:reduce){#milestone-gift:not(:disabled):not(.is-open),#milestone-gift:not(:disabled):not(.is-open) .gift-icon,#milestone-gift:not(:disabled):not(.is-open) .gift-cta{animation:none!important;}}
+
+.territory-tabs{display:flex;gap:5px;margin:0 0 12px;flex-wrap:wrap}.territory-tabs button,#territory-ranking button{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:800}.territory-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}#territory-ranking h3{margin:16px 0 8px}.territory-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(11px,1.5vw,14px)}.territory-row small{display:block;color:var(--muted);margin:3px 0}.territory-bar{height:6px;border-radius:8px;background:var(--line);overflow:hidden}.territory-bar span{display:block;height:100%;background:#79a06b;border-radius:8px}.territory-row:nth-child(1) .territory-bar span{background:#d6a52e}.territory-row:nth-child(2) .territory-bar span{background:#a3aab4}.territory-row:nth-child(3) .territory-bar span{background:#bc855b}#territory-ranking button{width:100%;margin-top:10px}.school-map-dot .map-pin{fill:var(--province-pin,#20382c)}
+
+.territory-stage{position:relative;aspect-ratio:600/560;width:100%;min-width:0;}
+.territory-stage .school-map-surface{position:absolute;inset:0;}
+.territory-stage #territory-ranking{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:12px;scrollbar-gutter:stable;}
+.territory-stage #territory-ranking h3{margin:0 0 8px;}
+ .territory-active .territory-stage .school-map-surface{bottom:38%;}.territory-active .territory-stage .school-map-surface svg{height:100%;width:100%;}.territory-active .territory-stage #territory-ranking{top:64%;padding:7px 10px;border-radius:12px;}.territory-active #territory-ranking h3{font-size:13px;margin:0 0 3px}.territory-active .territory-row{padding:5px 0;gap:5px}.territory-active .territory-row small{display:inline;margin-left:5px;font-size:10px}.territory-active .territory-bar{height:4px}.territory-tooltip{position:absolute;bottom:5px;left:5px;right:5px;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:bold;pointer-events:none;z-index:5}
+.school-map-note:empty{display:none}.territory-tooltip{bottom:auto;right:auto;width:max-content;max-width:calc(100% - 8px);padding:9px 12px;box-shadow:0 4px 16px #0003;display:grid;gap:3px}.territory-tooltip strong{font-size:15px}.territory-tooltip small{color:var(--muted);font-weight:normal}.territory-region{cursor:pointer}.territory-region:hover,.territory-region:focus{filter:brightness(1.13)}
+.territory-region:focus:not(:focus-visible){outline:none!important}.territory-region:focus-visible{outline:none!important;filter:brightness(1.18)}.territory-region{ -webkit-tap-highlight-color:transparent; }
+
+.province-active.territory-active .territory-stage .school-map-surface{bottom:0}
+.province-active.territory-active .territory-stage #territory-ranking{top:auto;left:auto;right:9px;bottom:9px;width:min(43%,245px);padding:8px 10px;background:var(--paper);box-shadow:0 3px 14px #0002;z-index:3;scrollbar-gutter:auto;overflow:visible}
+.province-active #territory-ranking h3{font-size:11px}
+.province-active .territory-row{grid-template-columns:16px minmax(0,1fr) auto;font-size:clamp(9px,1.1vw,12px);gap:4px;padding:4px 0}
+.province-active .territory-row small{display:none}
+.province-active .territory-row:last-child{border-bottom:0}
+.province-active .school-map-surface svg{height:100%;width:100%}
+@media(max-width:480px){.province-active.territory-active .territory-stage #territory-ranking{width:48%;padding:5px;right:5px;bottom:5px}.province-active .territory-row{font-size:9px;gap:3px}}
+
+.territory-active .territory-stage .school-map-surface{bottom:0}
+.territory-active .school-map-surface svg{height:100%;width:100%;touch-action:pan-y;cursor:default}
+.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking{top:auto;left:auto;right:9px;bottom:9px;width:min(48%,285px);max-height:42%;padding:10px 12px;background:var(--paper);box-shadow:0 3px 14px #0002;z-index:3;overflow:auto;scrollbar-gutter:auto}
+.territory-active #territory-ranking h3,.province-active #territory-ranking h3{font-size:13px}
+.territory-active .territory-row,.province-active .territory-row{grid-template-columns:19px minmax(0,1fr) auto;font-size:clamp(10px,1.3vw,14px);gap:5px;padding:6px 0}
+.territory-active .territory-row small{display:none}
+@media(max-width:480px){.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking{width:53%;padding:6px;right:5px;bottom:5px}.territory-active .territory-row,.province-active .territory-row{font-size:10px;gap:3px;padding:4px 0}}
+
+.territory-active:not(.province-active) .school-map-surface svg{position:absolute;left:0;top:0;width:100%;height:100%;transform:none;transform-origin:center}
+.territory-active:not(.province-active) .territory-stage #territory-ranking{bottom:9px;max-height:42%;height:auto;overflow:hidden;display:flex;flex-direction:column}
+.territory-active:not(.province-active) #territory-ranking>div{max-height:calc(4 * 33px);overflow-y:auto;scrollbar-width:none;min-height:0}
+.territory-active:not(.province-active) #territory-ranking>div::-webkit-scrollbar{display:none}
+.territory-active:not(.province-active) #territory-ranking .territory-row{min-height:33px;box-sizing:border-box}
+@media(max-width:480px){.territory-active:not(.province-active) #territory-ranking>div{max-height:calc(4 * 27px)}.territory-active:not(.province-active) #territory-ranking .territory-row{min-height:27px}.territory-active:not(.province-active) .territory-stage #territory-ranking{bottom:5px}}
+
+@media(max-width:700px){
+.territory-active .territory-stage{aspect-ratio:auto;display:flex;flex-direction:column;gap:14px}
+.territory-active .territory-stage .school-map-surface{position:relative;inset:auto;aspect-ratio:600/560;width:100%;min-width:0}
+.territory-active .territory-stage .school-map-surface svg{position:absolute;inset:0;width:100%;height:100%}
+.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking,.territory-active:not(.province-active) .territory-stage #territory-ranking{position:relative;inset:auto;width:100%;max-height:none;box-sizing:border-box;padding:12px;box-shadow:none}
+.territory-active .territory-row,.province-active .territory-row{font-size:12px;gap:8px;padding:7px 0}
+.territory-active:not(.province-active) #territory-ranking>div{max-height:160px;overflow-y:auto;scrollbar-width:auto}
+.territory-active:not(.province-active) #territory-ranking>div::-webkit-scrollbar{display:initial}
+.territory-tabs button{min-height:44px}
+}
+</style>
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; connect-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"><meta name="robots" content="noindex,nofollow"><style>#entry-screen,#milestone-card,dialog{display:none!important}#game-screen{display:block!important;visibility:visible!important;filter:none!important;opacity:1!important}body{overflow:auto!important}.weekly-preview{grid-column:1/-1;margin:20px auto;width:min(100%,760px);box-sizing:border-box;padding:24px;text-align:center;background:linear-gradient(145deg,#fff9e7,#fff);color:#34280e;border:1px solid #e8cf8b;border-radius:22px}.weekly-preview h2{font-size:clamp(23px,4vw,34px);margin:8px 0}.weekly-tag{font-size:11px;letter-spacing:1.5px;font-weight:800;color:#936a15}.weekly-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:20px 0}.weekly-place{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}.weekly-medal{font-size:36px}.weekly-place small{font-size:11px}.weekly-step{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px 12px 4px 4px;min-height:90px;background:linear-gradient(#e2e7ed,#a9b5c5);padding:8px 2px;box-sizing:border-box}.weekly-step b{font-size:28px}.weekly-step strong{font-size:clamp(15px,3vw,25px)}.place-1 .weekly-step{min-height:128px;background:linear-gradient(#ffe69a,#e8b63c)}.place-3 .weekly-step{min-height:72px;background:linear-gradient(#f2c7a6,#cc946c)}@media(max-width:480px){.weekly-preview{padding:12px}.weekly-podium{gap:4px}.weekly-medal{font-size:28px}.weekly-place>b{font-size:13px}}</style></head>
+
+<body>
+  <header class="site-header" id="site-header" inert>
+    <a class="logo" href="https://madukalab.github.io/matematiques/">
+      MADUKA
+    </a>
+
+    <a class="site-back" href="https://madukalab.github.io/matematiques/">
+      ← Matemàtiques
+    </a>
+  </header>
+
+  <!-- ENTRADA AL JOC -->
+
+  <div id="entry-screen" class="entry-overlay">
+    <section
+      class="card entry-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="entry-title"
+    >
+      <h1 id="entry-title">Qui jugarà?</h1>
+
+      <form id="entry-form">
+        <label for="entry-name">Àlies</label>
+        <input
+          class="text-input"
+          id="entry-name"
+          type="text"
+          maxlength="30"
+          autocomplete="off"
+          required
+        >
+
+        <fieldset class="grade-field">
+          <legend>Classe</legend>
+
+          <label class="grade-choice">
+            <input type="radio" name="grade" value="5è" required>
+            <span>5è</span>
+          </label>
+
+          <label class="grade-choice">
+            <input type="radio" name="grade" value="6è" required>
+            <span>6è</span>
+          </label>
+        </fieldset>
+
+        <label for="entry-school">Escola</label>
+        <input
+          class="text-input"
+          id="entry-school"
+          type="text"
+          maxlength="80"
+          autocomplete="organization"
+          required
+        >
+
+        <p id="entry-status" role="status"></p>
+
+        <button class="primary" type="submit">Entra al joc</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- JOC -->
+
+  <main id="game-screen" class="wrap">
+    <p id="player-summary"></p>
+
+    <h1 class="pyramid-image-heading">
+      <img class="pyramid-title-image" src="./assets/piramides-title-juvenil.png?v=1"
+        alt="Piràmides numèriques" width="2172" height="724" fetchpriority="high" decoding="async">
+    </h1>
+
+    <p class="intro">
+      Cada casella és la suma de les dues que té just a sota.
+      Omple tots els buits per passar a una piràmide nova.
+    </p>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="puzzle-title">
+        <div class="play-area">
+        <div class="clock" id="clock" hidden>
+          <span>Temps fins que s’esborri un número</span>
+          <strong id="countdown" role="timer" aria-live="off">0:30</strong>
+        </div>
+
+        <div class="lap-strip">
+          <div><strong id="race-lap">Volta 1</strong><small id="race-lap-flag" hidden></small></div>
+          <svg viewBox="0 0 174 44" aria-hidden="true">
+            <g transform="translate(75 36)">
+              <path id="lap-route" d="M0 0 H-51 C-70 0 -68 -27 -50 -27 H-18 Q-11 -27 -5 -19 T13 -18 L37 -29 Q43 -32 56 -30 L76 -25 C96 -20 92 0 73 0 Z" fill="none" stroke="#76666d" stroke-width="5"/>
+              <path d="M-1 -6h3v3h-3zm3 3h3v3h-3zm-3 3h3v3h-3zm3 3h3v3h-3z" fill="#fff"/>
+              <g>
+                <circle cx="-5" cy="0" r="2.6" fill="#fff"/><circle cx="5" cy="0" r="2.6" fill="#fff"/>
+                <path d="M-6 -4h5l2 2 2-5h3l1 5 -5 3h-5z" fill="#ff4358"/>
+                <animateMotion id="lap-ride" dur="1.7s" begin="indefinite" rotate="auto"><mpath href="#lap-route"/></animateMotion>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <form id="puzzle" novalidate>
+          <div id="special-93-notice" class="special-93-notice" hidden>
+            <span class="special-93-number" aria-hidden="true">93</span>
+
+            <div>
+              <strong>PIRÀMIDE 93 · +1093 punts extra</strong>
+              <span>Resol-la abans de 1:33. Cada segon que sobri val 10 punts més.</span>
+            </div>
+          </div>
+
+          <div id="special-93-shell" class="special-93-shell">
+            <div
+              class="stage"
+              id="stage"
+              role="group"
+              aria-labelledby="puzzle-title"
+            >
+              <header class="play-scorebar">
+                <div class="play-round">
+                  <h2 id="puzzle-title">Piràmide 1</h2>
+                  <span id="score">0 resoltes</span>
+                </div>
+                <div class="play-time">
+                  <small>Temps</small>
+                  <strong id="elapsed" role="timer" aria-label="Temps transcorregut" aria-live="off">0:00</strong>
+                </div>
+                <strong id="points">0 punts totals</strong>
+              </header>
+              <div id="pyramid-rows"></div>
+            </div>
+
+            <div class="mm93-smoke mm93-smoke-left" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+
+            <div class="mm93-smoke mm93-smoke-right" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <p class="help" id="last-result" hidden></p>
+
+          <button class="primary" type="button" id="start">
+            Comença
+          </button>
+
+          <div class="actions">
+            <button class="primary" type="submit" id="check" disabled>
+              Comprova
+            </button>
+
+            <button class="mode" type="button" id="restart" hidden>
+              Reinicia la piràmide
+            </button>
+          </div>
+        </form>
+
+        <p class="status" id="status" role="status"></p>
+        </div>
+
+        <section class="card weekly-preview"><div class="weekly-tag">NOVETAT · PROVA VISUAL</div><h2>🏆 Podi setmanal</h2><p>Del 7 al 13 de desembre · 6 dies i 14 h restants</p><div class="weekly-podium"><div class="weekly-place place-2"><div class="weekly-medal">🥈</div><b>SuperMAT</b><small>La Bassa</small><strong>84.250</strong><small>punts acumulats</small><div class="weekly-step"><b>2</b><strong>+50.000</strong><small>per a l’escola</small></div></div><div class="weekly-place place-1"><div class="weekly-medal">🥇</div><b>Crac93</b><small>Manuel Ortiz</small><strong>126.800</strong><small>punts acumulats</small><div class="weekly-step"><b>1</b><strong>+100.000</strong><small>per a l’escola</small></div></div><div class="weekly-place place-3"><div class="weekly-medal">🥉</div><b>Fibonacci</b><small>Minyons d’Urgell</small><strong>72.150</strong><small>punts acumulats</small><div class="weekly-step"><b>3</b><strong>+25.000</strong><small>per a l’escola</small></div></div></div><p><b>175.000 punts en premis cada setmana!</b><br>Juga i suma punts per a la teva escola.</p><small>Dades fictícies · cap premi real</small></section><section class="ranking-panel" aria-labelledby="ranking-title">
+          <h2 id="ranking-title">Classificació</h2>
+
+          <section class="recent-players" aria-labelledby="recent-players-title">
+            <h3 id="recent-players-title">Últims 3 jugadors que han registrat puntuació</h3>
+            <ol id="recent-players-list" class="recent-players-list"></ol>
+            <p id="recent-players-status" class="help" role="status">Carregant els últims registres…</p>
+          </section>
+
+          <form id="ranking-form" class="actions">
+            <button class="primary" type="submit">
+              Registra la puntuació
+            </button>
+          </form>
+
+          <p class="help" id="ranking-status" role="status"></p>
+
+          <button class="mode" type="button" id="ranking-refresh">
+            Actualitza el rànquing
+          </button>
+
+          <div class="ranking-search">
+            <label for="ranking-search">Busca el teu àlies</label>
+            <input
+              class="text-input"
+              id="ranking-search"
+              type="search"
+              placeholder="Escriu el teu àlies…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-controls="ranking-list"
+              aria-describedby="ranking-search-status"
+            >
+            <p id="ranking-search-status" class="help" role="status" aria-live="polite"></p>
+          </div>
+
+          <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
+            <div class="ranking-head" aria-hidden="true">
+              <span>Pos.</span>
+              <span>Alumne</span>
+              <span>Classe</span>
+              <span>Escola</span>
+              <span>Punts</span>
+            </div>
+            <ol id="ranking-list"></ol>
+          </div>
+
+        </section>
+      </section>
+
+      <aside class="card" aria-labelledby="mode-title">
+        <h2 id="mode-title">Quin repte vols?</h2>
+
+        <div
+          class="level-list"
+          role="group"
+          aria-label="Nivell de dificultat"
+        >
+          <button
+            class="mode level-option"
+            type="button"
+            data-mode="base"
+            aria-pressed="true"
+          >
+            <span class="level-heading">
+              <strong>Fàcil</strong>
+              <span class="level-points">×1 punts</span>
+            </span>
+            <span class="level-description">Amb la base donada</span>
+          </button>
+
+          <button
+            class="mode level-option"
+            type="button"
+            data-mode="mixed"
+            aria-pressed="false"
+          >
+            <span class="level-heading">
+              <strong>Mitjà</strong>
+              <span class="level-points">×1,25 punts</span>
+            </span>
+            <span class="level-description">Amb buits a la base</span>
+          </button>
+
+          <button
+            class="mode level-option"
+            type="button"
+            data-mode="decimal"
+            aria-pressed="false"
+          >
+            <span class="level-heading">
+              <strong>Difícil</strong>
+              <span class="level-points">×1,5 punts</span>
+            </span>
+            <span class="level-description">Amb nombres decimals</span>
+          </button>
+
+          <button
+            class="mode level-option"
+            type="button"
+            data-mode="decimal-mixed"
+            aria-pressed="false"
+          >
+            <span class="level-heading">
+              <strong>Molt difícil</strong>
+              <span class="level-points">×2 punts</span>
+            </span>
+            <span class="level-description">
+              Decimals i buits a la base
+            </span>
+          </button>
+        </div>
+
+        <button
+          class="mode timed-toggle"
+          type="button"
+          id="timed"
+          aria-pressed="false"
+        >
+          <span class="timed-copy">
+            <strong>Contrarellotge</strong>
+            <span>Un número s’esborra cada 30 segons</span>
+          </span>
+
+          <span class="switch-track" aria-hidden="true">
+            <span class="switch-thumb"></span>
+          </span>
+        </button>
+
+        <label class="marquez-mode-option">
+          <span class="marquez-mode-copy">
+            <strong>Mode Marc Márquez</strong>
+            <small>Ambient de cursa i bonus sorpresa del 93</small>
+          </span>
+
+          <input id="marquez-mode" type="checkbox">
+        </label>
+
+        <button
+          class="mode sound-toggle"
+          type="button"
+          id="engine-sound"
+          aria-pressed="false"
+          hidden
+        >
+          So de motor: desactivat
+        </button>
+
+        <button class="mode support-trigger" type="button"
+          data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog">
+          Info
+        </button>
+
+        <button class="mode support-trigger example-trigger" type="button"
+          data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog">
+          <span class="example-trigger-title">Veure’n un exemple</span>
+          <span class="example-trigger-description">Una piràmide resolta, pas a pas</span>
+        </button>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="wrap" id="site-footer" inert>
+    MADUKA · Materials educatius oberts
+  </footer>
+
+  <!-- MOTO IL·LUSTRADA -->
+
+  <div
+    id="special-93-screen-effect"
+    class="mm93-screen-effect"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="mm93-speed-line"></div>
+
+    <div class="mm93-rider">
+      <div class="mm93-road-smoke"></div>
+
+      <svg
+        class="mm93-bike-art"
+        viewBox="0 0 360 200"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="bike-red" x2="0.8" y2="1">
+            <stop stop-color="#ff5145"/>
+            <stop offset="1" stop-color="#a50020"/>
+          </linearGradient>
+        </defs>
+
+        <ellipse
+          cx="180" cy="181" rx="151" ry="9"
+          fill="#000" opacity=".4"
+        />
+
+        <g fill="#16171c" stroke="#757780" stroke-width="5">
+          <circle cx="75" cy="151" r="39"/>
+          <circle cx="286" cy="151" r="39"/>
+        </g>
+
+        <g fill="#b9bbc0" stroke="#35363c" stroke-width="5">
+          <circle cx="75" cy="151" r="20"/>
+          <circle cx="286" cy="151" r="20"/>
+        </g>
+
+        <path
+          d="M76 151L145 95L220 140L286 151L257 81"
+          fill="none" stroke="#d3ac59" stroke-width="10"
+        />
+
+        <path
+          d="M40 103L23 79L105 84L140 60L218 69L272 95L309 119L251 132L214 164L152 157L119 117Z"
+          fill="url(#bike-red)" stroke="#650c1c" stroke-width="3"
+        />
+
+        <path
+          d="M155 113L237 101L257 128L214 158L168 149Z"
+          fill="#22232a"
+        />
+
+        <path
+          d="M239 75L248 47L272 66L280 93Z"
+          fill="#b8d9e6" opacity=".8"
+        />
+
+        <path
+          d="M280 95L323 111L307 118L272 111"
+          fill="#ef343b" stroke="#faf0e9" stroke-width="3"
+        />
+
+        <path
+          d="M135 84Q110 62 130 42L175 22L209 51L194 70L152 71"
+          fill="#ed2436" stroke="#890e24" stroke-width="3"
+        />
+
+        <path
+          d="M179 57L216 79L250 81"
+          fill="none" stroke="#ed2436"
+          stroke-width="20" stroke-linecap="round"
+        />
+
+        <path
+          d="M143 74L181 104L149 135L169 146"
+          fill="none" stroke="#e72a38"
+          stroke-width="22" stroke-linecap="round"
+        />
+
+        <path
+          d="M158 141L180 149"
+          stroke="#202127" stroke-width="12"
+          stroke-linecap="round"
+        />
+
+        <ellipse
+          cx="208" cy="31" rx="28" ry="25"
+          fill="#f63b33" stroke="#fff0e7" stroke-width="3"
+        />
+
+        <path d="M211 20L235 24L233 39L207 39Z" fill="#151720"/>
+
+        <path
+          d="M188 18L201 8L212 18"
+          fill="none" stroke="#202127" stroke-width="4"
+        />
+
+        <path d="M134 48L163 37" stroke="#fff5ef" stroke-width="8"/>
+
+        <text
+          x="204" y="130"
+          text-anchor="middle"
+          fill="white"
+          font-family="Arial,sans-serif"
+          font-weight="900"
+          font-style="italic"
+          font-size="31"
+        >93</text>
+      </svg>
+    </div>
+
+    <div class="mm93-screen-title">
+      <strong>GAS!</strong>
+      <span>REPTE 93 · +1093 PUNTS</span>
+    </div>
+  </div>
+
+  <!-- CELEBRACIÓ DEL BONUS -->
+
+  <div
+    id="bonus-celebration"
+    class="bonus-celebration"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="finish93-ticket">
+      <strong>🏁 Piràmide 93 completada!</strong>
+      <div class="finish93-values">
+        <div><small>Temps estalviat</small><b id="finish93-clock"></b></div>
+        <span aria-hidden="true">→</span>
+        <div><small>Premi del repte</small><b id="finish93-bonus"></b></div>
+      </div>
+      <div class="finish93-meter"><i></i></div>
+      <p id="finish93-breakdown"></p>
+    </div>
+  </div>
+
+<div id="game-guide" class="game-guide" hidden>
+  <section
+    class="game-guide-card"
+    role="group"
+    aria-labelledby="game-guide-title"
+  >
+    <h2 id="game-guide-title">Controls</h2>
+
+    <p class="game-guide-description">
+      Cada casella és la suma de les dues que té a sota.
+      Completa tots els buits!
+    </p>
+
+    <div class="game-guide-row">
+      <strong>Escriu el nombre que falta</strong>
+      <span class="game-guide-keys">
+        <kbd>Teclat</kbd>
+      </span>
+    </div>
+
+    <div class="game-guide-row">
+      <strong>Canvia de casella</strong>
+      <span class="game-guide-keys">
+        <kbd>←</kbd>
+        <kbd>↑</kbd>
+        <kbd>↓</kbd>
+        <kbd>→</kbd>
+      </span>
+    </div>
+
+    <div class="game-guide-row">
+      <strong>També pots utilitzar</strong>
+      <span class="game-guide-keys">
+        <kbd>Tab</kbd>
+        <kbd>Ratolí</kbd>
+      </span>
+    </div>
+
+    <p class="game-guide-note">
+      Tria el nivell al costat.
+      El temps començarà quan premis Comença.
+    </p>
+
+    <div id="game-guide-start"></div>
+  </section>
+</div>
+
+
+  <!-- AJUDA: finestres independents del tauler -->
+  <dialog id="info-dialog" class="support-modal" aria-labelledby="info-dialog-title">
+    <header class="support-modal-header">
+      <h2 id="info-dialog-title">Informació del joc</h2>
+      <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
+    </header>
+    <div class="support-modal-body"><div class="game-info">
+      <p class="info-lead"><strong>Cada casella és la suma de les dues que té just a sota.</strong> Completa tots els buits per resoldre la piràmide.</p>
+
+      <section class="info-section" aria-labelledby="info-start-title">
+        <h3 id="info-start-title">1. Prepara’t i comença</h3>
+        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. A la pantalla de controls, prem <strong>Comença</strong>. En mode Márquez, el rellotge arrenca quan el semàfor es posa verd.</p>
+        <ul>
+          <li><strong>Escriu el nombre que calgui</strong> a cada buit. Amb decimals, pots fer servir coma o punt: 2,5 o 2.5.</li>
+          <li>Passa d’una casella a una altra amb les <strong>fletxes del teclat</strong>, amb Tab o clicant-hi.</li>
+          <li>La piràmide es valida automàticament quan totes les respostes són correctes. Amb <strong>Comprova</strong> pots revisar els errors.</li>
+        </ul>
+        <p class="info-highlight"><strong>Només has de prémer Comença una vegada.</strong> Quan completes una piràmide, n’apareix una altra i el temps total continua avançant.</p>
+      </section>
+
+      <section class="info-section" aria-labelledby="info-points-title">
+        <h3 id="info-points-title">2. Tria el repte i guanya punts</h3>
+        <p>Cada piràmide resolta suma punts a la partida. <strong>Com més ràpid la resolguis i més alt sigui el nivell, més punts guanyes.</strong></p>
+        <table>
+          <thead><tr><th scope="col">Nivell</th><th scope="col">Repte</th><th scope="col">Punts</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Fàcil</th><td>Base donada</td><td>×1</td></tr>
+            <tr><th scope="row">Mitjà</th><td>Buits a la base</td><td>×1,25</td></tr>
+            <tr><th scope="row">Difícil</th><td>Nombres decimals</td><td>×1,5</td></tr>
+            <tr><th scope="row">Molt difícil</th><td>Decimals i buits a la base</td><td>×2</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="info-section" aria-labelledby="info-timed-title">
+        <h3 id="info-timed-title">3. Contrarellotge · opcional</h3>
+        <p>Si l’actives, <strong>cada 30 segons s’esborra un número a l’atzar</strong>: pot ser una pista o una resposta que ja havies escrit.</p>
+        <p>Guanyes un <strong>25 % extra</strong> si el mantens activat des de l’inici fins al final de la piràmide. Si l’actives quan ja l’has començada, podràs obtenir l’extra a la següent.</p>
+        <p><strong>Reinicia la piràmide</strong> recupera les pistes inicials i torna a posar el compte enrere a 30 segons. El temps emprat per resoldre-la continua comptant.</p>
+      </section>
+
+      <section class="info-section" aria-labelledby="info-marquez-title">
+        <h3 id="info-marquez-title">4. Mode Marc Márquez · opcional</h3>
+        <p>Activa’l per jugar amb ambient de cursa, moviment i efectes visuals, <strong>sense so</strong>. Prem Comença i espera el semàfor. Quan vegis «GAS!», començarà el temps. Cada piràmide resolta completa una volta al circuit. A mesura que acumules punts apareixen reptes sorpresa.</p>
+        <p>A la <strong>Piràmide 93</strong>, completa les sis caselles perquè el cim sigui 93. En resoldre-la reps els punts habituals i un bonus de <strong>1.093 punts</strong>. Tens un objectiu de 93 segons per a aquesta piràmide: per cada segon que sobri, guanyes 10 punts més. Si trigues més, pots acabar-la igualment i cobrar els 1.093 punts.</p>
+      </section>
+
+      <section class="info-section" aria-labelledby="info-register-title">
+        <h3 id="info-register-title">5. Registra la puntuació</h3>
+        <p>Prem el botó de registre <strong>sota el joc</strong>. Els punts s’envien amb l’àlies, el curs i l’escola que has indicat en entrar.</p>
+        <p>Al rànquing individual es conserva <strong>la millor partida de cada àlies i escola</strong>. Al rànquing d’escoles se sumen els punts de totes les partides registrades. Si continues una partida, només s’hi afegeixen els punts nous.</p>
+        <p>Espera el missatge <strong>«Puntuació registrada!»</strong>. Si la connexió va lenta, pots continuar jugant: l’enviament queda pendent en aquest navegador i es reintenta automàticament. «Pendent» encara no vol dir «registrada».</p>
+        <p>Per canviar d’alumne, confirma primer el registre i després recarrega la pàgina.</p>
+      </section>
+
+      <section class="info-section" aria-labelledby="info-ranking-title">
+        <h3 id="info-ranking-title">6. Consulta els rànquings i el mapa</h3>
+        <ul>
+          <li><strong>Individual:</strong> busca el teu àlies o baixa amb el scroll intern per veure totes les posicions.</li>
+          <li><strong>Escoles:</strong> sumem la millor puntuació de cada àlies del centre. Només hi apareixen escoles amb punts. També pots baixar per tota la llista amb scroll.</li>
+          <li><strong>Fletxes:</strong> indiquen pujades o baixades de posició detectades en aquest navegador.</li>
+          <li><strong>Mapa:</strong> clica un punt per veure les escoles del municipi. Fes servir la roda per apropar o allunyar, el doble clic per ampliar i arrossega per moure’l.</li>
+        </ul>
+        <p>Les classificacions s’actualitzen automàticament. Si la connexió falla, es manté l’última llista guardada, quan n’hi ha una.</p>
+      </section>
+      <p class="info-footnote">Les finestres d’Info i d’exemple no aturen el rellotge. Pots consultar-les abans de prémer Comença.</p>
+    </div></div>
+  </dialog>
+
+  <dialog id="example-dialog" class="support-modal" aria-labelledby="example-dialog-title">
+    <header class="support-modal-header">
+      <h2 id="example-dialog-title">Un exemple, pas a pas</h2>
+      <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
+    </header>
+    <div class="support-modal-body"><div
+            class="example"
+            id="example"
+            role="img"
+            aria-label="Piràmide resolta. Base 4, 6, 5 i 3. Pis següent 10, 11 i 8. Després 21 i 19. A dalt 40."
+          ></div>
+
+          <ol class="example-steps">
+            <li><strong>Comença per la base:</strong> 4 + 6 = 10, 6 + 5 = 11 i 5 + 3 = 8.</li>
+            <li><strong>Puja un pis:</strong> 10 + 11 = 21 i 11 + 8 = 19.</li>
+            <li><strong>Arriba al cim:</strong> 21 + 19 = 40.</li>
+          </ol>
+          <p class="info-highlight"><strong>I si el buit és a sota?</strong> Fes una resta: si a sobre hi ha 10 i una de les caselles de sota és 4, l’altra és 10 − 4 = 6.</p></div>
+  </dialog>
+
+  
+
+
+  <style>
+  /* Un clic no ha de deixar la cinta aturada. */
+  .recent-participants-card:focus-within #recent-ticker-track {
+    animation-play-state: running;
+  }
+
+  .recent-ticker-viewport {
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .recent-ticker-viewport.is-dragging {
+    cursor: grabbing;
+  }
+
+  .recent-ticker-viewport.is-dragging #recent-ticker-track,
+  .recent-ticker-viewport:focus-visible #recent-ticker-track {
+    animation-play-state: paused !important;
+  }
+
+  @media (hover: hover) {
+    .recent-participants-card:hover #recent-ticker-track {
+      animation-play-state: paused !important;
+    }
+  }
+</style>
+
+
+  
+</body>
+</html>
+
+

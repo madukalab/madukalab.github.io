@@ -4662,7 +4662,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const raw = String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const words = raw.replace(/[^a-z0-9]+/g,' ').trim();
     const compact = words.replace(/ /g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t');
-    return !!words && !/(?:^| )(?:puta|puto|mierda|merda|gilipollas|imbecil|idiota|fuck|shit|polla|cojones|penis|porno|sexe|sexo|cabron|cabr[oó]|maricon|marica)(?: |$)/.test(words) &&
+    return !!words && !/(?:sexi|cacavula|ccasurtdelsacul|yocameelculo|zaighumnegro)/.test(compact) && !/(?:^| )(?:puta|puto|mierda|merda|gilipollas|imbecil|idiota|fuck|shit|polla|cojones|penis|porno|sexe|sexo|cabron|cabr[oó]|maricon|marica)(?: |$)/.test(words) &&
       !/(?:filldeputa|hijodeputa|gilipollas|fuckyou|putamadre|putamare|pornografia)/.test(compact) &&
       !/\d{7,}/.test(raw) && !/@/.test(raw);
   }
@@ -6141,8 +6141,8 @@ document.addEventListener('visibilitychange', () => {
 
       // Les equivalències revisades tenen prioritat.
       const exact = aliases.get(schoolKey(clean));
-      if (exact && !suppliedTown) return exact;
-      if (exact && suppliedTown && schoolTownKey(schoolTowns[exact]) === schoolTownKey(suppliedTown)) return exact;
+      // Les variants explícites revisades prevalen sobre municipis mal escrits.
+      if (exact && (!suppliedTown || /[·(]/.test(clean) || schoolTownKey(schoolTowns[exact]) === schoolTownKey(suppliedTown))) return exact;
 
       // Afegeix la localitat al nom només per comparar variants del mateix centre.
       // Un nom igual en dos municipis diferents continua sent dues escoles.
@@ -6221,6 +6221,7 @@ document.addEventListener('visibilitychange', () => {
       'ESC.PROVA · VIC',
       'La escola dels 67',
       'noah',
+      'Escola no indicada',
       'pro',
 
     ].map(schoolKey)

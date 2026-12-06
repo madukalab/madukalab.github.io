@@ -3013,7 +3013,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <p id="recent-players-status" class="help" role="status">Carregant els últims registres…</p>
           </section>
 
-          <form id="ranking-form" class="actions">
+          <section id="weekly-podium" aria-labelledby="weekly-title" style="margin:18px 0;padding:14px;border:1px solid #d5b66b;border-radius:16px">
+<h3 id="weekly-title" style="text-align:center;margin:0">🏆 Podi setmanal</h3>
+<p id="weekly-countdown" class="help" style="text-align:center"></p>
+<div id="weekly-top" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end"></div>
+<p id="weekly-status" class="help" style="text-align:center">Carregant el podi…</p>
+</section>
+<form id="ranking-form" class="actions">
             <button class="primary" type="submit">
               Registra la puntuació
             </button>
@@ -4590,7 +4596,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const rankingCacheKey = 'maduka:piramides:ranking-cache:v3';
   let rankingEntries = [];
   let schoolRankingEntries = [];
-  const isAdventGift = entry => /^(?:(?:Advent26|Maduka1000)-[a-f0-9]{16}|DailyGold-\d{4}-\d{2}-\d{2})$/i.test(String(entry?.name || ''));
+  const isAdventGift = entry => /^(?:(?:Advent26|Maduka1000)-[a-f0-9]{16}|DailyGold-\d{4}-\d{2}-\d{2}|WeeklyGold-\d{4}-\d{2}-\d{2}-[123])$/i.test(String(entry?.name || ''));
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
   let schoolDisplayName = value => String(value || '');
@@ -4900,12 +4906,51 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     renderRanking();
   }
 
+  let weeklySnapshot = null;
+  function weeklyMonday() {
+    const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const p = Object.fromEntries(parts.map(x=>[x.type,x.value]));
+    const d = new Date(p.year+'-'+p.month+'-'+p.day+'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+    return d.toISOString().slice(0,10);
+  }
+  function renderWeekly(data) {
+    weeklySnapshot = data || null;
+    const root = document.getElementById('weekly-top');
+    const status = document.getElementById('weekly-status');
+    if (!root || !status) return;
+    root.replaceChildren();
+    const valid = data && data.week === weeklyMonday();
+    const top = valid ? (data.top || data.podium || []) : [];
+    for (const rank of [2,1,3]) {
+      const player = top.find(x=>Number(x.rank || x.position)===rank);
+      const card = document.createElement('div');
+      card.style.cssText='text-align:center;min-width:0;overflow-wrap:anywhere;padding:10px 4px;border-radius:10px;color:#29221a;background:'+['#ffe49a','#e4e9ef','#f2d5bd'][rank-1]+';min-height:'+ (rank===1?150:rank===2?130:115)+'px';
+      const lines = [ ['🥇','🥈','🥉'][rank-1], player && publicAliasAllowed(player.name)?player.name:'—', player?player.school:'', player?Number(player.score).toLocaleString('ca-ES')+' punts':'', '+'+[100000,50000,25000][rank-1].toLocaleString('ca-ES')+' punts'];
+      lines.forEach((line,i)=>{const el=document.createElement(i===1||i===4?'strong':'div');el.style.cssText='display:block;font-size:'+(i===0?24:i===1?13:11)+'px;margin:3px 0';el.textContent=line;card.append(el);});
+      root.append(card);
+    }
+    status.textContent=!valid?'Podi pendent de dades actualitzades.':data.rewardActive?'Premis per a les escoles dels guanyadors.':'Premis escolars pendents d’activació.';
+    updateWeeklyCountdown();
+  }
+  function updateWeeklyCountdown() {
+    const el=document.getElementById('weekly-countdown');
+    if(!el)return;
+    const d=new Date(weeklyMonday()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7);
+    const target=d.getTime();
+    const offset=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value.replace('GMT',''))||0;
+    const seconds=Math.max(0,Math.floor((target-offset*3600000-Date.now())/1000));
+    el.textContent='Acaba en '+Math.floor(seconds/86400)+' d '+Math.floor(seconds%86400/3600)+' h '+Math.floor(seconds%3600/60)+' min';
+    if(weeklySnapshot && weeklySnapshot.week!==weeklyMonday()) renderWeekly(null);
+  }
+  setInterval(updateWeeklyCountdown,1000);
   function cacheRankingResponse(data) {
+    renderWeekly(data.weekly || data.weeklyPodium);
     rankingLastSynced = Date.now();
     try {
       localStorage.setItem(rankingCacheKey, JSON.stringify({
         savedAt: rankingLastSynced,
-        data: { entries:data.entries, schools:data.schools || [], dailyBest:data.dailyBest || null }
+        data: { entries:data.entries, schools:data.schools || [], dailyBest:data.dailyBest || null, weekly:data.weekly || data.weeklyPodium || null }
       }));
     } catch { /* La classificació també funciona si l’emmagatzematge està bloquejat. */ }
   }
@@ -4918,6 +4963,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const day = value => new Date(value).toLocaleDateString('ca-ES', {timeZone:'Europe/Madrid'});
       if (day(cached.savedAt) !== day(Date.now())) cached.data.dailyBest = null;
       if (Array.isArray(cached.data.schools)) applySchoolDirectory(cached.data.schools);
+      renderWeekly(cached.data.weekly);
       showRanking(cached.data.entries, cached.data.dailyBest);
       rankingStatus.textContent = 'Última classificació guardada. Actualitzant…';
     } catch { /* Una memòria antiga o malmesa no impedeix carregar les dades del servidor. */ }

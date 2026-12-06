@@ -2828,6 +2828,17 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 .territory-active:not(.province-active) #territory-ranking>div::-webkit-scrollbar{display:none}
 .territory-active:not(.province-active) #territory-ranking .territory-row{min-height:33px;box-sizing:border-box}
 @media(max-width:480px){.territory-active:not(.province-active) #territory-ranking>div{max-height:calc(4 * 27px)}.territory-active:not(.province-active) #territory-ranking .territory-row{min-height:27px}.territory-active:not(.province-active) .territory-stage #territory-ranking{bottom:5px}}
+
+@media(max-width:700px){
+.territory-active .territory-stage{aspect-ratio:auto;display:flex;flex-direction:column;gap:14px}
+.territory-active .territory-stage .school-map-surface{position:relative;inset:auto;aspect-ratio:600/560;width:100%;min-width:0}
+.territory-active .territory-stage .school-map-surface svg{position:absolute;inset:0;width:100%;height:100%}
+.territory-active .territory-stage #territory-ranking,.province-active.territory-active .territory-stage #territory-ranking,.territory-active:not(.province-active) .territory-stage #territory-ranking{position:relative;inset:auto;width:100%;max-height:none;box-sizing:border-box;padding:12px;box-shadow:none}
+.territory-active .territory-row,.province-active .territory-row{font-size:12px;gap:8px;padding:7px 0}
+.territory-active:not(.province-active) #territory-ranking>div{max-height:160px;overflow-y:auto;scrollbar-width:auto}
+.territory-active:not(.province-active) #territory-ranking>div::-webkit-scrollbar{display:initial}
+.territory-tabs button{min-height:44px}
+}
 </style>
 </head>
 
@@ -6120,7 +6131,8 @@ document.addEventListener('visibilitychange', () => {
 
       // Les equivalències revisades tenen prioritat.
       const exact = aliases.get(schoolKey(clean));
-      if (exact) return exact;
+      if (exact && !suppliedTown) return exact;
+      if (exact && suppliedTown && schoolTownKey(schoolTowns[exact]) === schoolTownKey(suppliedTown)) return exact;
 
       // Afegeix la localitat al nom només per comparar variants del mateix centre.
       // Un nom igual en dos municipis diferents continua sent dues escoles.
@@ -6138,6 +6150,7 @@ document.addEventListener('visibilitychange', () => {
         });
         if (candidates.length === 1) return candidates[0][0];
       }
+      if (suppliedTown && !parts.slice(1).length && !parenthesis) return clean + ' · ' + suppliedTown;
       return clean;
     }
 

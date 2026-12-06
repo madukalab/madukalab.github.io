@@ -3539,6 +3539,22 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let timer = null;
   let deadline = 0;
 
+  // MAT: share only visible puzzle values, on explicit chat request.
+  window.addEventListener('message', event => {
+    const frame = document.querySelector('#mat-private-panel iframe');
+    if (event.origin !== 'https://maduka-mat.marcteixidopau.workers.dev' || !frame || event.source !== frame.contentWindow || event.data?.type !== 'mat-request-game-state' || typeof event.data.id !== 'string') return;
+    const state = {
+      active: puzzleStarted && transition === null,
+      mode, timed,
+      cells: tiles.map(tile => ({
+        floor: tile.floor, col: tile.col, given: tile.given,
+        value: tile.given ? tile.element.textContent.trim() : tile.element.value.trim(),
+        invalid: tile.element.getAttribute('aria-invalid') === 'true'
+      }))
+    };
+    event.source.postMessage({type:'mat-game-state',id:event.data.id,state},event.origin);
+  });
+
   // MODE MARC MÁRQUEZ
 
   let marquezEnabled = false;

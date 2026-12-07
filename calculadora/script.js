@@ -55,7 +55,7 @@ function equals(){
   animateDisplay();
   screen.classList.remove("answer");void screen.offsetWidth;screen.classList.add("answer");
   celebrate();
-  message.textContent="Molt bé! ✨";
+  message.textContent="";
 }
 function errorZero(){message.textContent="Ups! No podem dividir entre 0.";resultLabel.textContent="Torna-ho a provar"}
 function clearAll(){

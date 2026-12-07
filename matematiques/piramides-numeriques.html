@@ -4959,11 +4959,11 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       add(person,'strong',player && publicAliasAllowed(player.name)?player.name:'—');
       add(person,'small',player?player.school:'');
       add(score,'strong',player?Number(player.score).toLocaleString('ca-ES')+' pts':'—');
-      add(score,'small','+'+[100000,50000,25000][rank-1].toLocaleString('ca-ES')+' premi');
+      const reward=document.createElement('div');reward.className='weekly-reward';add(reward,'span','PREMI PER A L’ESCOLA');add(reward,'b','+'+[100000,50000,25000][rank-1].toLocaleString('ca-ES')+' pts');score.append(reward);
       card.append(medal,person,score);
       root.append(card);
     }
-    status.textContent=!valid?'Podi pendent de dades actualitzades.':data.rewardActive?'Premis per a les escoles dels guanyadors.':'Premis escolars pendents d’activació.';
+    status.textContent=!valid?'Podi pendent de dades actualitzades.':data.rewardActive?'':'Premis escolars pendents d’activació.';
     updateWeeklyCountdown();
   }
   function updateWeeklyCountdown() {
@@ -4973,7 +4973,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const target=d.getTime();
     const offset=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value.replace('GMT',''))||0;
     const seconds=Math.max(0,Math.floor((target-offset*3600000-Date.now())/1000));
-    el.textContent='Acaba en '+Math.floor(seconds/86400)+' d · '+String(Math.floor(seconds%86400/3600)).padStart(2,'0')+' h · '+String(Math.floor(seconds%3600/60)).padStart(2,'0')+' min · '+String(seconds%60).padStart(2,'0')+' s';
+    if(!el.querySelector('.weekly-time-unit')){el.replaceChildren();for(const label of ['DIES','HORES','MIN','SEG']){const unit=document.createElement('span');unit.className='weekly-time-unit';const n=document.createElement('b');const l=document.createElement('small');l.textContent=label;unit.append(n,l);el.append(unit);}}const values=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];el.querySelectorAll('b').forEach((n,i)=>{n.textContent=String(values[i]).padStart(2,'0')});
     if(weeklySnapshot && weeklySnapshot.week!==weeklyMonday()) renderWeekly(null);
   }
   setInterval(updateWeeklyCountdown,1000);
@@ -7601,7 +7601,7 @@ body.marquez-theme .normal-number-flight.is-points{color:#ffe18a;text-shadow:0 0
 body.marquez-theme .mm93-smoke{opacity:.55}
 body.marquez-theme .victory-banner{color:#ffdc91;text-shadow:0 2px 2px #391218,0 0 14px #f43b28}
 body.marquez-theme .victory-banner strong{color:#fff1b0}
-</style></body>
+</style><style>#weekly-status:empty{display:none}#weekly-countdown{display:flex;gap:5px;background:transparent;padding:0;align-items:center}.weekly-time-unit{display:grid;justify-items:center;min-width:45px;padding:5px 8px;background:#20382c;color:#fffdf6;border-radius:8px;line-height:1.1}.weekly-time-unit b{font-size:23px;font-variant-numeric:tabular-nums}.weekly-time-unit small{font-size:9px;letter-spacing:.07em;color:#dce9d8;margin-top:3px}#weekly-podium .weekly-reward{display:grid;gap:3px;margin:9px auto 0;padding:7px 12px;border-radius:9px;background:#ffffff75;border:1px solid #00000012;color:#392c19;line-height:1.1}#weekly-podium .weekly-reward span{font-size:10px;font-weight:800;letter-spacing:.05em}#weekly-podium .weekly-reward b{font-size:clamp(17px,2.1vw,25px);font-weight:900;font-variant-numeric:tabular-nums}#weekly-podium [data-rank="1"] .weekly-reward{background:#a56a13;color:white;border-color:#a56a13}@media(max-width:700px){.weekly-time-unit{min-width:32px;padding:4px 5px}.weekly-time-unit b{font-size:17px}.weekly-time-unit small{font-size:8px}#weekly-podium .weekly-reward{padding:5px 3px}#weekly-podium .weekly-reward span{font-size:8px}#weekly-podium .weekly-reward b{font-size:clamp(12px,3.5vw,19px)}}</style></body>
 </html>
 
 

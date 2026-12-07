@@ -62,20 +62,35 @@
     hint.setAttribute("aria-expanded", "false");
     hint.textContent = "Dona’m una pista";
     answer.value = "";
+    operation.hidden = true;
   }
 
   // Read the display after the calculator has handled the key click.
   const calculator = document.querySelector("#calculadora");
   const calculatorDisplay = calculator.querySelector("#display");
+  const calculatorExpression = calculator.querySelector("#expression");
+  const operation = document.createElement("p");
+  operation.className = "challenge-clue";
+  operation.style.overflowWrap = "anywhere";
+  operation.hidden = true;
+  form.before(operation);
   calculator.addEventListener("click", event => {
     const key = event.target.closest("button.key");
     if (!key) return;
     const { action, value } = key.dataset;
+    const expression = calculatorExpression.textContent;
+    const displayed = calculatorDisplay.textContent;
     if (action === "clear") {
       answer.value = "";
-    } else if (action === "back" || action === "equals" || /^[0-9,]$/.test(value ?? "")) {
-      answer.value = calculatorDisplay.textContent;
+      operation.hidden = true;
+      return;
     }
+    const operatorKey = ["+", "−", "×", "÷"].includes(value);
+    if (!operatorKey) answer.value = displayed;
+    operation.textContent = operatorKey && expression.endsWith(value)
+      ? expression
+      : [expression, displayed].filter(Boolean).join(" ");
+    operation.hidden = false;
   });
 
   form.addEventListener("submit", event => {

@@ -16,35 +16,44 @@
 
   const generators = [
     () => {
-      const a = num(105, 580), b = num(25, 350);
-      return ["Operació", `${a} + ${b} = ?`, a + b,
-        "Introdueix el primer nombre, prem +, escriu el segon i prem =."];
+      const first = num(18, 75), second = num(12, 49);
+      return ["A la biblioteca", `Al matí s’han prestat ${first} llibres i a la tarda, ${second}. Quants llibres s’han prestat avui?`,
+        first + second, "Ajunta els llibres del matí i els de la tarda."];
+    },
+    () => {
+      const before = num(35, 90), sold = num(12, 30);
+      return ["Al mercat", `En una parada hi havia ${before} pomes. N’han venut ${sold}. Quantes pomes hi queden?`,
+        before - sold, "Treu les pomes venudes de les que hi havia al principi."];
     },
     () => {
       const boxes = num(3, 9), pencils = num(6, 14);
-      return ["Problema", `Hi ha ${boxes} capses amb ${pencils} llapis cadascuna. Quants llapis hi ha en total?`,
-        boxes * pencils, `Tens ${boxes} grups iguals. Multiplica el nombre de capses pels llapis de cada capsa.`];
-    },
-    () => {
-      const part = num(20, 85), whole = part + num(30, 95);
-      return ["Nombre misteriós", `? + ${part} = ${whole}. Quin nombre hi falta?`, whole - part,
-        "Fes l’operació inversa. Resta el nombre conegut del total."];
+      return ["A l’aula", `Hi ha ${boxes} capses amb ${pencils} llapis cadascuna. Quants llapis hi ha en total?`,
+        boxes * pencils, "Compta els llapis de totes les capses. Cada capsa en té la mateixa quantitat."];
     },
     () => {
       const people = num(3, 8), share = num(4, 12);
-      return ["Repartiment", `Repartiu ${people * share} cartes entre ${people} persones a parts iguals. Quantes cartes rep cadascú?`,
+      return ["Un joc de cartes", `Repartiu ${people * share} cartes entre ${people} persones a parts iguals. Quantes cartes rep cadascú?`,
         share, "Divideix el total de cartes entre el nombre de persones."];
     },
     () => {
-      const price = num(2, 6) + num(1, 3) / 4;
-      const paid = price < 5 ? 5 : 10;
-      return ["Euros i decimals", `Una llibreta val ${price.toFixed(2).replace(".", ",")} €. Si pagues amb ${paid} €, quant et tornen en euros?`,
-        paid - price, "Resta el preu de la llibreta dels diners que has donat."];
+      const first = num(15, 48), second = num(12, 39);
+      return ["D’excursió", `Hem caminat ${first} minuts abans d’esmorzar i ${second} minuts després. Quants minuts hem caminat en total?`,
+        first + second, "Suma els minuts dels dos trams."];
     },
     () => {
-      const step = num(3, 12), start = num(2, 30);
-      return ["Enigma", `Quin nombre continua la sèrie? ${start}, ${start + step}, ${start + step * 2}, ?`,
-        start + step * 3, "Resta els dos primers nombres per descobrir quant augmenta la sèrie a cada pas."];
+      const smaller = num(14, 38), difference = num(5, 24);
+      return ["El marcador", `Un equip ha fet ${smaller + difference} punts i l’altre n’ha fet ${smaller}. De quants punts ha guanyat el primer equip?`,
+        difference, "Busca la diferència entre les dues puntuacions."];
+    },
+    () => {
+      const packs = num(3, 8), price = num(4, 12);
+      return ["A la papereria", `Compres ${packs} llibretes a ${price} euros cadascuna. Quant pagues en total, en euros?`,
+        packs * price, "Multiplica el preu d’una llibreta pel nombre de llibretes."];
+    },
+    () => {
+      const size = num(3, 8), groups = num(4, 12);
+      return ["Fem equips", `Hi ha ${size * groups} alumnes i feu equips de ${size}. Quants equips es formen?`,
+        groups, "Divideix el nombre d’alumnes pel nombre d’alumnes de cada equip."];
     }
   ];
   let nextType = 0;

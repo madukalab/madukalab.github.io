@@ -64,6 +64,20 @@
     answer.value = "";
   }
 
+  // Read the display after the calculator has handled the key click.
+  const calculator = document.querySelector("#calculadora");
+  const calculatorDisplay = calculator.querySelector("#display");
+  calculator.addEventListener("click", event => {
+    const key = event.target.closest("button.key");
+    if (!key) return;
+    const { action, value } = key.dataset;
+    if (action === "clear") {
+      answer.value = "";
+    } else if (action === "back" || action === "equals" || /^[0-9,]$/.test(value ?? "")) {
+      answer.value = calculatorDisplay.textContent;
+    }
+  });
+
   form.addEventListener("submit", event => {
     event.preventDefault();
     const raw = answer.value.trim().replace(",", ".");

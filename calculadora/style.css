@@ -271,7 +271,8 @@ h1 {
   .calculator-layout {
     grid-template-columns: minmax(0, 370px) minmax(0, 312px);
     justify-content: center;
-    min-height: calc(100svh - 2 * clamp(16px, 4vw, 36px));
+    flex: 1;
+    width: 100%;
   }
   .challenge-jump, .calculator > .challenge-jump { display: none; }
 }
@@ -314,3 +315,22 @@ h1 {
 }
 .challenge-cheer-text::before { left: -.42em; top: -.42em; }
 .challenge-cheer-text::after { right: -.36em; bottom: -.37em; color: #ffd1ed; }
+
+@media (min-width: 780px) {
+  body { display: flex; flex-direction: column; }
+  .site-footer { flex: none; }
+}
+
+@media (min-width: 780px) and (max-height: 740px) {
+  body { padding-block: 12px; }
+  .calculator-layout .calculator { max-width: 340px; padding: 14px; }
+  .calculator-layout .top { margin-block: 4px 10px; }
+  .calculator-layout h1 { font-size: 1.8rem; }
+  .calculator-layout .screen { min-height: 88px; margin-bottom: 12px; }
+  .calculator-layout .display { font-size: 2.75rem; }
+  .calculator-layout .keys { gap: 8px; }
+  .calculator-layout .key { min-height: 44px; font-size: 1.65rem; }
+  .calculator-layout .key.utility { font-size: 1.1rem; }
+  .calculator-layout .message { margin-top: 11px; }
+  footer.site-footer { padding-block: 16px; }
+}

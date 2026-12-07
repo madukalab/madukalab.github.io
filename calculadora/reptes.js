@@ -62,18 +62,12 @@
     hint.setAttribute("aria-expanded", "false");
     hint.textContent = "Dona’m una pista";
     answer.value = "";
-    operation.hidden = true;
   }
 
   // Read the display after the calculator has handled the key click.
   const calculator = document.querySelector("#calculadora");
   const calculatorDisplay = calculator.querySelector("#display");
   const calculatorExpression = calculator.querySelector("#expression");
-  const operation = document.createElement("p");
-  operation.className = "challenge-clue";
-  operation.style.overflowWrap = "anywhere";
-  operation.hidden = true;
-  form.before(operation);
   calculator.addEventListener("click", event => {
     const key = event.target.closest("button.key");
     if (!key) return;
@@ -82,21 +76,27 @@
     const displayed = calculatorDisplay.textContent;
     if (action === "clear") {
       answer.value = "";
-      operation.hidden = true;
       return;
     }
     const operatorKey = ["+", "−", "×", "÷"].includes(value);
-    if (!operatorKey) answer.value = displayed;
-    operation.textContent = operatorKey && expression.endsWith(value)
+    answer.value = operatorKey && expression.endsWith(value)
       ? expression
       : [expression, displayed].filter(Boolean).join(" ");
-    operation.hidden = false;
+    answer.setSelectionRange(answer.value.length, answer.value.length);
+    answer.scrollLeft = answer.scrollWidth;
   });
 
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const raw = answer.value.trim().replace(",", ".");
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) {
+    const parts = answer.value.trim().split("=").map(part => part.trim());
+    const [calculation, calculatedResult] = parts;
+    const raw = (calculatedResult ?? calculation).replace(",", ".");
+    if (calculatedResult === undefined && /[×÷+−]/.test(calculation.slice(1))) {
+      feedback.textContent = "Prem = a la calculadora per acabar l’operació.";
+      answer.focus();
+      return;
+    }
+    if (parts.length > 2 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) {
       feedback.textContent = "Escriu un nombre. Pots fer servir la coma per als decimals.";
       answer.focus();
       return;

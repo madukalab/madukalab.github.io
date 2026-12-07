@@ -12,7 +12,6 @@
   const feedback = panel.querySelector("#challenge-feedback");
   const count = panel.querySelector("#challenge-count");
   const num = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
-  const decimal = value => String(value).replace(".", ",");
 
   const generators = [
     () => {
@@ -128,11 +127,10 @@
           { opacity: 0, transform: "scale(.96) rotate(-3deg)" }
         ];
     cheerAnimation = cheer.animate(frames, { duration: 1250, easing: "ease-out" });
-    const result = decimal(expected);
     solved += 1;
     count.textContent = solved === 1 ? "1 resolt" : `${solved} resolts`;
     newChallenge();
-    feedback.textContent = `Molt bé! La resposta era ${result}. Ja tens un repte nou.`;
+    feedback.textContent = "";
     answer.focus();
   });
 

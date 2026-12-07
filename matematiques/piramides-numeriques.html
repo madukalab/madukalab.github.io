@@ -5000,7 +5000,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     try {
       const cached = JSON.parse(localStorage.getItem(rankingCacheKey) || 'null');
       if (!cached || !Array.isArray(cached.data?.entries) || !Number.isFinite(cached.savedAt) ||
-          Date.now() - cached.savedAt > 120000) return;
+          Date.now() - cached.savedAt > 7 * 86400000) return;
       const day = value => new Date(value).toLocaleDateString('ca-ES', {timeZone:'Europe/Madrid'});
       if (day(cached.savedAt) !== day(Date.now())) cached.data.dailyBest = null;
       if (Array.isArray(cached.data.schools)) applySchoolDirectory(cached.data.schools);
@@ -5076,8 +5076,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     rankingRefresh.disabled = true;
     rankingRefresh.setAttribute('aria-busy', 'true');
     rankingStatus.textContent = rankingHasSnapshot
-      ? 'Actualitzant la classificació… Pots continuar jugant.'
-      : 'Carregant la classificació… Pots començar a jugar.';
+      ? 'Actualitzant dades…'
+      : 'Les dades s’actualitzaran automàticament.';
     let failed = false;
     try {
       const data = await requestRanking({}, {
@@ -7433,9 +7433,11 @@ document.addEventListener('visibilitychange', () => {
   // ARRANCADA: prepara el joc i les classificacions sense activar el rellotge.
   displayBoard(get('example'), pyramid([4, 6, 5, 3]));
   newPuzzle();
-  restoreRankingCache();
-  if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
-  else refreshRanking();
+  requestAnimationFrame(() => setTimeout(() => {
+    restoreRankingCache();
+    if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
+    else refreshRanking();
+  }, 0));
   get('entry-name').focus({ preventScroll: true });
 
 })();

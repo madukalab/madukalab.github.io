@@ -3840,7 +3840,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   function updateAwardSound(){awardSoundButton.textContent=awardMuted?'🔇':'🔊';awardSoundButton.setAttribute('aria-label',awardMuted?'Activa els sons de celebració':'Silencia els sons de celebració');awardSoundButton.setAttribute('aria-pressed',String(!awardMuted));}
   function unlockAwardAudio(){if(awardMuted)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!awardAudio)awardAudio=new C();if(awardAudio.state==='suspended')awardAudio.resume().catch(()=>{});}catch{}}
   awardSoundButton.addEventListener('click',()=>{awardMuted=!awardMuted;awardSoundGeneration++;try{localStorage.setItem('maduka.award.muted',awardMuted?'1':'0')}catch{}updateAwardSound();if(!awardMuted)unlockAwardAudio();});
-  updateAwardSound();points.parentElement.appendChild(awardSoundButton);
+  updateAwardSound();/* Sound toggle intentionally not displayed. */
   startButton.addEventListener('click',unlockAwardAudio);
   function awardChime(special,record){if(awardMuted||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
   function victoryBurst(earned,special){

@@ -7862,11 +7862,11 @@ body:not(.marquez-theme) .site-header::after{height:2px;background:linear-gradie
 body:not(.marquez-theme) .school-map-count{background:#fffaf0;color:#70572e;border:1px solid #e5d4af;border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.5;box-shadow:none}
 </style><style id="nadal-school-art-pilot">
 body:not(.marquez-theme) #school-ranking{position:relative;padding-bottom:68px}
-body:not(.marquez-theme) #school-ranking > .nadal-corner{width:110px;height:68px;top:auto;bottom:0;animation:school-art-bob 5s ease-in-out infinite;pointer-events:none}
-body:not(.marquez-theme) #school-ranking > .nadal-corner.left{background-image:url("/nadal-ninot.png");left:4px}
-body:not(.marquez-theme) #school-ranking > .nadal-corner.right{background-image:url("/nadal-regals.png");right:4px;scale:1;animation-delay:-2s}
-body:not(.marquez-theme) #school-ranking::before{content:"";position:absolute;top:-22px;right:8px;width:150px;height:60px;background:url("/nadal-garlanda.png") center/contain no-repeat;pointer-events:none;z-index:4}
-@keyframes school-art-bob{50%{translate:0 -3px}}
+body:not(.marquez-theme) #school-ranking > .nadal-corner{width:110px;height:68px;top:auto;bottom:0;animation:none;pointer-events:none}
+body:not(.marquez-theme) #school-ranking > .nadal-corner.left{background-image:url("/nadal-ninot.png");left:0;background-position:left bottom}
+body:not(.marquez-theme) #school-ranking > .nadal-corner.right{background-image:url("/nadal-regals.png");right:0;background-position:right bottom;scale:1}
+body:not(.marquez-theme) #school-ranking::before{content:"";position:absolute;top:-22px;right:0;width:150px;height:60px;background:url("/nadal-garlanda.png") right top/contain no-repeat;pointer-events:none;z-index:4}
+
 @media(max-width:600px){body:not(.marquez-theme) #school-ranking{padding-bottom:48px}body:not(.marquez-theme) #school-ranking > .nadal-corner{width:75px;height:45px}body:not(.marquez-theme) #school-ranking::before{width:85px;height:36px;top:-12px}}
 @media(prefers-reduced-motion:reduce){body:not(.marquez-theme) #school-ranking > .nadal-corner{animation:none}}
 </style><style>#school-ranking-status:empty{display:none}</style></body>

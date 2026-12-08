@@ -7772,7 +7772,20 @@ body:not(.marquez-theme) #weekly-podium{background:radial-gradient(ellipse at to
 body:not(.marquez-theme) .weekly-step{box-shadow:inset 0 1px 0 #fff,0 5px 12px #163c3022}
 @media(max-width:600px){body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows{padding-block:32px 28px}}
 @media(prefers-reduced-motion:reduce){body::after,.site-header::after,body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::before,body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::after{animation:none}}
+
+/* Refined footer and individually drifting snowflakes. */
+body:not(.marquez-theme) #site-footer{background:transparent;color:#36564d;border:0;border-top:1px solid #93b3ad80;box-shadow:none;border-radius:0;text-align:center;padding:24px 12px 30px;margin-top:36px;font-size:13px;letter-spacing:.025em}
+body::after{animation:none;background:none;opacity:0}
+.nadal-snowfield{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:850}
+.nadal-flake{position:absolute;top:-18px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;opacity:var(--alpha);box-shadow:0 0 3px #fff8;animation:nadal-fall var(--duration) linear var(--delay) infinite;will-change:transform}
+.nadal-flake:nth-child(4n){filter:blur(.7px)}
+@keyframes nadal-fall{0%{transform:translate3d(0,-20px,0)}25%{transform:translate3d(var(--drift),25vh,0)}50%{transform:translate3d(calc(var(--drift) * -.4),50vh,0)}75%{transform:translate3d(var(--drift),75vh,0)}100%{transform:translate3d(0,calc(100vh + 40px),0)}}
+@media(max-width:600px){.nadal-flake:nth-child(n+35){display:none}}
+@media(prefers-reduced-motion:reduce){.nadal-snowfield{display:none}}
 </style>
+<script id="nadal-snow-decoration">
+(()=>{const field=document.createElement('div');field.className='nadal-snowfield';field.setAttribute('aria-hidden','true');for(let i=0;i<64;i++){const f=document.createElement('i');f.className='nadal-flake';const size=1.5+Math.random()*4.5,duration=12+Math.random()*19;f.style.cssText='--x:'+Math.random()*100+'%;--size:'+size+'px;--alpha:'+(0.25+Math.random()*.55)+';--duration:'+duration+'s;--delay:'+(-Math.random()*duration)+'s;--drift:'+((Math.random()-.5)*95)+'px';field.append(f)}document.body.append(field)})();
+</script>
 </body>
 </html>
 

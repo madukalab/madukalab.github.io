@@ -7869,7 +7869,9 @@ body.marquez-theme .nadal-corner{display:none}
 @media(max-width:600px){body:not(.marquez-theme) :is(.card,.ranking-panel,.support-modal-header,.game-guide-card) > .nadal-corner{width:68px;height:42px;top:-3px}.nadal-corner.left{left:-3px}.nadal-corner.right{right:-3px}}
 </style><script id="nadal-2026-festive-panels-script">
 (()=>{function decorate(){document.querySelectorAll('.card,.ranking-panel,.support-modal-header,.game-guide-card').forEach(el=>{if(el.querySelector(':scope > .nadal-corner'))return;for(const side of ['left','right']){const d=document.createElement('span');d.className='nadal-corner '+side;d.setAttribute('aria-hidden','true');el.append(d)}})}decorate();let queued=false;new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;decorate()})}}).observe(document.body,{childList:true,subtree:true})})();
-</script></body>
+</script><style id="nadal-2026-map-count-refinement">
+body:not(.marquez-theme) .school-map-count{background:#fffaf0;color:#70572e;border:1px solid #e5d4af;border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.5;box-shadow:none}
+</style></body>
 </html>
 
 

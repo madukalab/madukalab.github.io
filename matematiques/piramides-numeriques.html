@@ -4957,8 +4957,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;el.title=value;parent.append(el);}
       add(person,'strong',player && publicAliasAllowed(player.name)?player.name:'—');
       add(person,'small',player?player.school:'');
-      add(score,'strong',player?Number(player.score).toLocaleString('ca-ES')+' pts':'—');
-      const reward=document.createElement('div');reward.className='weekly-reward';add(reward,'span','PREMI PER A L’ESCOLA');add(reward,'b','+'+[100000,50000,25000][rank-1].toLocaleString('ca-ES')+' pts');score.append(reward);
+      add(score,'strong',player?Number(player.score).toLocaleString('ca-ES')+' punts':'—');
+      const reward=document.createElement('div');reward.className='weekly-reward';add(reward,'span','PREMI PER A L’ESCOLA');add(reward,'b','+'+[100000,50000,25000][rank-1].toLocaleString('ca-ES')+' punts');score.append(reward);
       card.append(medal,person,score);
       root.append(card);
     }

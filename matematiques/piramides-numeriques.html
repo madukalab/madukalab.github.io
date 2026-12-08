@@ -2873,7 +2873,22 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @media(max-width:600px){#weekly-podium{padding:17px 10px}.weekly-step{grid-template-columns:1fr;text-align:center;gap:2px;padding:5px 3px}.weekly-score{text-align:center;font-size:11px}.weekly-person strong{font-size:12px}.weekly-medal{font-size:18px}.weekly-step[data-rank="1"]{padding-top:13px}.weekly-step[data-rank="2"]{padding-top:8px}}
 </style>
 <script>(function(){var failed=false;function recover(){if(failed)return;failed=true;var m=document.getElementById('mat-onboard');if(m)m.remove();document.documentElement.classList.add('mat-recovery');}window.addEventListener('error',function(e){if(document.getElementById('mat-onboard')&&!e.target.tagName)recover();});window.addEventListener('unhandledrejection',function(){if(document.getElementById('mat-onboard'))recover();});window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!document.documentElement.classList.contains('mat-initialized'))recover();},1500);});})();</script><style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
-</head>
+<style>
+#duel-launch,#duel button{border:0;border-radius:13px;font:inherit;font-weight:700;padding:12px 16px;background:#20382c;color:#fffdf6;min-height:44px}
+#duel-launch{width:100%;margin:0 0 16px;background:var(--given);color:var(--ink)}
+#duel{width:min(460px,94vw);max-height:90dvh;border:0;border-radius:24px;padding:clamp(18px,5vw,30px);color:#20382c;background:#fffdf6;box-shadow:0 18px 80px #10201540;overflow-wrap:anywhere}
+#duel::backdrop{background:#12261988;backdrop-filter:blur(5px)}
+#duel h2{margin:12px 0;font-size:26px;letter-spacing:-.7px}
+#duel small{font-weight:bold;letter-spacing:1.5px;color:#527343}
+#duel p{line-height:1.45;margin:12px 0}
+#duel select,#duel input{width:100%;font:inherit;font-size:16px;background:white;color:#20382c;padding:12px;border:1px solid #becbb6;border-radius:12px;margin:8px 0 12px}
+#duel .soft{background:#e8eedf;color:#20382c}
+#duel button:disabled{opacity:.55}
+#duel .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#duel-score{background:#edf3df;padding:18px;border-radius:16px;text-align:center;font-size:clamp(23px,6vw,34px);font-weight:900}
+#duel-info,#duel-feedback{font-size:14px;color:#506357}
+#duel-feedback:empty{display:none}
+</style></head>
 
 <body class="entry-open">
   <header class="site-header" id="site-header" inert>
@@ -6412,6 +6427,7 @@ document.addEventListener('visibilitychange', () => {
     Sumem la millor puntuació de cada àlies de l’escola.
     </p>
 
+    <button id="duel-launch" type="button">🏆 Repta una altra escola</button>
     <div class="school-ranking-scroll" id="school-ranking-viewport" role="region" aria-label="Classificació d’escoles. Desplaça’t per veure totes les posicions." tabindex="0">
     <table class="school-ranking-table">
     <thead>
@@ -7221,6 +7237,128 @@ document.addEventListener('visibilitychange', () => {
 
     let previousSchoolPositions = readPositionSnapshot('schools');
 
+    const duel = document.createElement('dialog');
+    duel.id='duel';
+    duel.setAttribute('aria-labelledby','duel-title');
+    duel.innerHTML=`
+      <small>MADUKA · 7 DIES</small>
+      <h2 id="duel-title">Repta una altra escola</h2>
+      <p id="duel-description"></p>
+      <div id="duel-score" hidden></div>
+      <p id="duel-info"></p>
+      <div id="duel-form">
+        <label for="duel-other">A qui voleu reptar?</label>
+        <select id="duel-other"></select>
+        <button type="button" id="duel-create">Crea la invitació</button>
+      </div>
+      <div id="duel-link" hidden>
+        <input id="duel-url" readonly aria-label="Enllaç del repte">
+        <div class="actions"><button id="duel-copy">Copia l’enllaç</button><button id="duel-share" class="soft">Comparteix</button></div>
+      </div>
+      <p role="status" id="duel-feedback"></p>
+      <div class="actions"><button class="soft" id="duel-close">Tanca</button><button class="soft" id="duel-new">Nou repte</button></div>`;
+    document.body.append(duel);
+    const duelWeek=604800000;
+    const duelButton=get('duel-launch');
+    let duelScores=[], duelData=null, duelTimer;
+    const duelKey=name=>schoolKey(canonicalSchool(name));
+    const duelSchool=()=>playerProfile?.school?canonicalSchool(playerProfile.school,playerProfile.schoolTown):'';
+    const duelScore=name=>duelScores.find(s=>duelKey(s.name)===duelKey(name))?.score||0;
+    function parseDuel(hash,now){
+      if(!hash.startsWith('#repte=')||hash.length>900)return null;
+      try{
+        const data=JSON.parse(decodeURIComponent(hash.slice(7)));
+        if(!Array.isArray(data)||data.length!==4)return null;
+        const [from,to,points,end]=data;
+        if(typeof from!=='string'||typeof to!=='string'||!from||from===to||!/^[a-z0-9]+$/.test(from)||!/^[a-z0-9]*$/.test(to))return null;
+        if(!Number.isSafeInteger(points)||points<1||!Number.isSafeInteger(end)||end<=0||end>now+duelWeek+60000)return null;
+        return {from,to,points,end};
+      }catch{return null}
+    }
+    function duelDirectory(){
+      return new Map(schoolGroups.map(([name])=>canonicalSchool(name)).filter(name=>!hiddenSchools.has(schoolKey(name))).map(name=>[duelKey(name),name]));
+    }
+    function drawDuel(){
+      const dir=duelDirectory(), own=duelSchool(), d=duelData;
+      const title=get('duel-title'), desc=get('duel-description'), score=get('duel-score'), info=get('duel-info');
+      get('duel-form').hidden=true;
+      get('duel-link').hidden=true;
+      get('duel-new').hidden=!d||!own;
+      get('duel-close').textContent=own?'Tanca':'Continua al joc';
+      score.hidden=true;info.textContent='';
+      clearTimeout(duelTimer);
+      if(!d){
+        title.textContent='Repta una altra escola';
+        desc.textContent=own?schoolOptionLabel(own):'Tria la teva escola per començar.';
+        if(!rankingHasSnapshot){info.textContent='Esperant el rànquing…';return}
+        if(!own||!dir.has(duelKey(own))||!duelScore(own)){info.textContent='Per crear un repte, la teva escola ha de ser al directori i tenir punts al rànquing.';return}
+        score.hidden=false;score.textContent=mapFormat(duelScore(own))+' punts';
+        info.textContent='L’altra escola tindrà set dies per superar aquesta puntuació amb el seu total del rànquing. La marca queda fixada en crear l’enllaç.';
+        const select=get('duel-other'),previous=select.value;
+        const list=[...dir].filter(([key])=>key!==duelKey(own)).sort((a,b)=>a[1].localeCompare(b[1],'ca'));
+        if(select.dataset.keys!==JSON.stringify(list)){
+          select.dataset.keys=JSON.stringify(list);
+          select.replaceChildren(new Option('Repte obert a qualsevol altra escola',''),...list.map(([key,name])=>new Option(schoolOptionLabel(name),key)));
+          if(list.some(([key])=>key===previous))select.value=previous;
+        }
+        get('duel-form').hidden=false;return;
+      }
+      const from=dir.get(d.from),to=dir.get(d.to);
+      title.textContent='Repte entre escoles';
+      if(!from||(d.to&&!to)){desc.textContent='No s’ha pogut identificar el centre. Comprova l’enllaç i el directori.';return}
+      const left=d.end-Date.now();
+      desc.textContent=schoolOptionLabel(from)+(to?' repta '+schoolOptionLabel(to)+'!':' us repta!');
+      const deadline=new Date(d.end).toLocaleString('ca-ES',{dateStyle:'medium',timeStyle:'short'});
+      if(left<=0){title.textContent='Repte acabat';info.textContent='El termini va acabar el '+deadline+'. No es desa cap resultat final.';return}
+      duelTimer=setTimeout(drawDuel,left+50);
+      score.hidden=false;score.textContent='Supereu els '+mapFormat(d.points)+' punts';
+      info.textContent='Fins al '+deadline+'. Compta el total del rànquing de l’escola.';
+      const rival=to||(own&&duelKey(own)!==d.from?own:'');
+      if(rival&&rankingHasSnapshot){
+        const current=duelScore(rival);
+        info.textContent+=' '+schoolOptionLabel(rival)+' suma '+mapFormat(current)+' punts. '+(current>d.points?'Repte superat! 🎉':current===d.points?'Falta 1 punt.':'En falten '+mapFormat(d.points-current+1)+'.');
+      }
+      get('duel-link').hidden=false;
+      get('duel-share').hidden=!navigator.share;
+    }
+    function showDuel(data){
+      duelData=data;
+      get('duel-feedback').textContent='';
+      if(data){
+        const hash='#repte='+encodeURIComponent(JSON.stringify([data.from,data.to,data.points,data.end]));
+        get('duel-url').value=location.origin+location.pathname+hash;
+        duelButton.textContent='🏆 Consulta el repte';
+      }
+      drawDuel();
+      if(!duel.open)duel.showModal();
+    }
+    duelButton.onclick=()=>showDuel(duelData);
+    get('duel-close').onclick=()=>duel.close();
+    get('duel-new').onclick=()=>{duelButton.textContent='🏆 Repta una altra escola';showDuel(null)};
+    get('duel-create').onclick=()=>{
+      const own=duelSchool(),points=duelScore(own),to=get('duel-other').value;
+      if(!own||!points||to===duelKey(own))return;
+      showDuel({from:duelKey(own),to,points,end:Date.now()+duelWeek});
+    };
+    get('duel-copy').onclick=async()=>{
+      const field=get('duel-url');
+      try{await navigator.clipboard.writeText(field.value);get('duel-feedback').textContent='Enllaç copiat!'}
+      catch{field.focus();field.select();get('duel-feedback').textContent='Copia manualment l’enllaç seleccionat.'}
+    };
+    get('duel-share').onclick=async()=>{
+      try{await navigator.share({title:'Piràmides numèriques · MADUKA',text:get('duel-description').textContent+' '+get('duel-score').textContent+' abans del '+new Date(duelData.end).toLocaleString('ca-ES')+'.',url:get('duel-url').value})}
+      catch(e){if(e.name!=='AbortError')get('duel-feedback').textContent='Pots copiar l’enllaç i compartir-lo manualment.'}
+    };
+    duel.addEventListener('keydown',e=>e.stopPropagation());
+    duel.addEventListener('close',()=>clearTimeout(duelTimer));
+    function openInvitation(){
+      if(!location.hash.startsWith('#repte='))return;
+      const data=parseDuel(location.hash,Date.now());
+      if(data)showDuel(data);
+      else{get('duel-feedback').textContent='Aquest enllaç de repte no és vàlid.';get('duel-form').hidden=true;get('duel-new').hidden=true;if(!duel.open)duel.showModal()}
+    }
+    window.addEventListener('hashchange',openInvitation);
+    setTimeout(openInvitation,0);
     function renderSchools(entries) {
       const body = get('school-ranking-body');
       const schoolViewport = get('school-ranking-viewport');
@@ -7228,6 +7366,8 @@ document.addEventListener('visibilitychange', () => {
       body.replaceChildren();
 
       const schools = calculateSchools(entries);
+      duelScores=schools;
+      if(duel.open)drawDuel();
       updateCommunityStats(schools);
       updateSchoolMap(schools);
       const currentSchoolPositions = new Map(schools.map((school, index) => [schoolKey(school.name), index + 1]));
@@ -7433,6 +7573,7 @@ document.addEventListener('visibilitychange', () => {
         }
         if (!schoolGroups.some(([known]) => known === name)) schoolGroups.push([name, []]);
       });
+      if(duel.open)drawDuel();
       const selected = select.value;
       const names = [...new Set(schoolGroups.map(([name]) => canonicalSchool(name)))]
         .filter(name => !hiddenSchools.has(schoolKey(name)))

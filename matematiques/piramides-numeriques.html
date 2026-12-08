@@ -2452,6 +2452,18 @@ body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27
 @media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { grid-template-columns:minmax(0,1fr); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
 
 .school-map-card { margin:0; }
+#map-search{position:relative;margin:0 0 12px;color:var(--ink)}
+#map-search>svg{position:absolute;top:14px;left:15px;pointer-events:none;color:var(--muted)}
+#map-school-picker{display:block;width:100%;height:48px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:inherit;padding:0 38px 0 44px;font:inherit;font-size:16px;text-align:left;outline:none}
+#map-school-picker:focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--given)}
+#map-search:after{content:'';position:absolute;right:18px;top:18px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+#map-search:has([aria-expanded=true]):after{transform:rotate(225deg);top:21px}
+#map-results{position:absolute;inset:calc(100% + 6px) 0 auto;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 24px #20382c22;padding:5px;max-height:min(300px,38dvh);overflow:auto;overscroll-behavior:contain}
+#map-results>div{padding:10px 12px;border-radius:11px;text-align:left;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#map-results [role=option]{cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}
+#map-results small{grid-column:1;color:var(--muted);font-size:13px}
+#map-results [role=option]:after{content:'›';grid-area:1/2/3/3;font-size:22px}
+#map-results [aria-selected=true],#map-results [role=option]:hover{background:var(--given)}
 .school-map-heading { display:grid; justify-items:start; gap:12px; margin-bottom:18px; }
 .school-map-heading p { color:var(--muted); margin:8px 0 0; line-height:1.5; }
 .school-map-count { display:inline-block; max-width:100%; line-height:1.5; padding:8px 12px; border-radius:20px; background:var(--given); font-weight:bold; font-size:14px; }
@@ -6539,7 +6551,11 @@ document.addEventListener('visibilitychange', () => {
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
       <div class="territory-tabs" role="group" aria-label="Classificació territorial"><button type="button" data-territory="schools" aria-pressed="true">Escoles</button><button type="button" data-territory="county" aria-pressed="false">Comarques</button><button type="button" data-territory="province" aria-pressed="false">Províncies</button></div>
-      <select id="map-school-picker" aria-label="Localitza una escola al mapa" style="display:block;width:100%;min-width:0;max-width:100%;padding:9px 12px;border:1px solid currentColor;border-radius:12px;background:var(--paper,#fff);color:inherit;font:inherit;font-size:16px;margin:10px auto" disabled><option>Localitza la teva escola…</option></select>
+      <div id="map-search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="map-school-picker" role="combobox" aria-controls="map-results" aria-expanded="false" aria-autocomplete="list" aria-label="Cerca per escola o municipi" placeholder="Cerca escola o municipi" autocomplete="off" disabled>
+        <div id="map-results" role="listbox" aria-label="Escoles participants" hidden></div>
+      </div>
       <div class="territory-stage"><div class="school-map-surface" id="school-map-surface"></div>
       <div id="territory-ranking" hidden></div></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
@@ -6995,15 +7011,71 @@ document.addEventListener('visibilitychange', () => {
     }
     mapPanel.querySelectorAll('[data-territory]').forEach(button=>button.addEventListener('click',()=>{
       territoryMode=button.dataset.territory;territoryExpanded=false;
+      closeSchoolSearch();
+      get('map-search').hidden = territoryMode !== 'schools';
       mapPanel.querySelectorAll('[data-territory]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
       updateSchoolMap(mapSchools);
     }));
     const mapPicker = get('map-school-picker');
-    mapPicker.addEventListener('change', () => {
-      const key = mapPicker.value;
-      if (!key) return;
-      mapPicker.selectedIndex = 0;
-      if (territoryMode !== 'schools') mapPanel.querySelector('[data-territory="schools"]').click();
+    const resultsBox = get('map-results');
+    let pickerItems = [], activeItem = -1;
+    function closeSchoolSearch() {
+      resultsBox.hidden = true;
+      mapPicker.setAttribute('aria-expanded','false');
+      mapPicker.removeAttribute('aria-activedescendant');
+      mapPicker.value = '';
+      activeItem = -1;
+    }
+    function showSchoolSearch() {
+      if (territoryMode !== 'schools' || mapPicker.disabled) return;
+      const terms = mapPicker.value.trim().split(/\s+/).map(mapTownKey);
+      resultsBox.replaceChildren();
+      activeItem = -1;
+      mapPicker.removeAttribute('aria-activedescendant');
+      pickerItems.filter(o => terms.every(t => o.search.includes(t))).forEach((o,i) => {
+        const row = document.createElement('div');
+        row.id = 'map-choice-'+i;
+        row.setAttribute('role','option');
+        row.setAttribute('aria-selected','false');
+        const name = document.createElement('strong'), town = document.createElement('small');
+        name.textContent = o.label;
+        town.textContent = o.town;
+        row.append(name,town);
+        row.addEventListener('click',()=>locateSchool(o.key));
+        resultsBox.append(row);
+      });
+      if (!resultsBox.childElementCount) {
+        const empty = document.createElement('div');
+        empty.textContent = 'Cap coincidència. Prova un altre nom o municipi.';
+        resultsBox.append(empty);
+      }
+      resultsBox.hidden = false;
+      resultsBox.scrollTop = 0;
+      mapPicker.setAttribute('aria-expanded','true');
+    }
+    mapPicker.addEventListener('focus',showSchoolSearch);
+    mapPicker.addEventListener('click',()=>{if(resultsBox.hidden) showSchoolSearch()});
+    mapPicker.addEventListener('input',showSchoolSearch);
+    document.addEventListener('pointerdown',e=>{if(!resultsBox.hidden && !get('map-search').contains(e.target)) closeSchoolSearch()});
+    document.addEventListener('focusin',e=>{if(!resultsBox.hidden && !get('map-search').contains(e.target)) closeSchoolSearch()});
+    mapPicker.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Tab') return closeSchoolSearch();
+      if(!['Escape','ArrowDown','ArrowUp','Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if(e.key==='Escape') return closeSchoolSearch();
+      if(resultsBox.hidden) showSchoolSearch();
+      const rows=resultsBox.querySelectorAll('[role=option]');
+      if(!rows.length) return;
+      if(e.key==='Enter') return rows[Math.max(0,activeItem)].click();
+      rows[activeItem]?.setAttribute('aria-selected','false');
+      activeItem=e.key==='ArrowDown'?(activeItem+1)%rows.length:activeItem<=0?rows.length-1:activeItem-1;
+      rows[activeItem].setAttribute('aria-selected','true');
+      mapPicker.setAttribute('aria-activedescendant',rows[activeItem].id);
+      rows[activeItem].scrollIntoView({block:'nearest'});
+    });
+    function locateSchool(key) {
+      closeSchoolSearch();
       const svg = mapSurface.querySelector('svg');
       const pin = [...svg.querySelectorAll('.school-map-dot')].find(node => node.dataset.town === key);
       if (!pin) return;
@@ -7012,7 +7084,7 @@ document.addEventListener('visibilitychange', () => {
       constrainMapView();
       applyMapView(svg);
       selectMapTown(key, true);
-    });
+    }
     function updateSchoolMap(schools) {
       mapSchools = schools;
       if (!mapData) return;
@@ -7035,12 +7107,14 @@ document.addEventListener('visibilitychange', () => {
       });
       mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
       const options = mapGroups.flatMap(group => group.schools.map(school => ({
-        label: schoolPresentation(school.name).name + ' · ' + group.name, key:group.key
+        label: schoolPresentation(school.name).name, town:group.name, key:group.key, search:mapTownKey(schoolPresentation(school.name).name+' '+group.name)
       }))).sort((a,b) => a.label.localeCompare(b.label,'ca'));
       if (mapPicker.dataset.list !== JSON.stringify(options)) {
         mapPicker.dataset.list = JSON.stringify(options);
-        mapPicker.replaceChildren(new Option('Localitza la teva escola…',''), ...options.map(o => new Option(o.label,o.key)));
+        pickerItems = options;
         mapPicker.disabled = !options.length;
+        if (!options.length) closeSchoolSearch();
+        else if (!resultsBox.hidden) showSchoolSearch();
       }
       get('school-map-count').textContent = rankingHasSnapshot
         ? participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats'

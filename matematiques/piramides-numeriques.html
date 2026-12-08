@@ -2438,11 +2438,13 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 .school-community-layout { display:contents; }
 .school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
 .rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
-.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)); gap:14px; align-self:stretch; container-type:inline-size; }
+.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)) auto; gap:14px; align-self:stretch; container-type:inline-size; }
 .school-community-stats h2,.school-community-note { grid-column:1/-1; }
 .school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
 .school-community-metric { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:22px 10px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
 .school-community-metric strong { display:block; font-size:clamp(48px,23cqi,100px); font-weight:900; line-height:1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#community-coverage strong{font-size:clamp(28px,11cqi,48px)}
+#community-coverage progress{width:85%;height:10px;margin:14px auto 0;accent-color:#25834b}
 .school-community-metric:first-of-type strong { color:#25834b; }
 .school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(30px,13.8cqi,66px); }
 body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
@@ -6568,6 +6570,7 @@ document.addEventListener('visibilitychange', () => {
     const communityLayout = document.createElement('div');
     communityLayout.className = 'school-community-layout';
     const statsPanel = document.createElement('section');
+    statsPanel.id = 'participacio';
     statsPanel.className = 'card school-community-stats';
     statsPanel.setAttribute('aria-labelledby','school-community-title');
     statsPanel.innerHTML = `
@@ -6576,6 +6579,11 @@ document.addEventListener('visibilitychange', () => {
       <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
       <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
       <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
+      <div class="school-community-metric" id="community-coverage">
+        <strong id="coverage-total">—</strong>
+        <span>Comarques i Aran amb participació</span>
+        <progress hidden id="coverage-bar" aria-label="Cobertura territorial"></progress>
+      </div>
       
       `;
     individualColumn.replaceWith(individual);
@@ -7106,6 +7114,15 @@ document.addEventListener('visibilitychange', () => {
         groups.get(key).schools.push(school);
       });
       mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
+      if (rankingHasSnapshot) {
+        const represented = territoryTotals('county').filter(item => item.schools > 0).length;
+        const total = mapData.counties.features.length;
+        get('coverage-total').textContent = represented + ' de ' + total;
+        const bar = get('coverage-bar');
+        bar.max = total;
+        bar.value = represented;
+        bar.hidden = false;
+      }
       const options = mapGroups.flatMap(group => group.schools.map(school => ({
         label: schoolPresentation(school.name).name, town:group.name, key:group.key, search:mapTownKey(schoolPresentation(school.name).name+' '+group.name)
       }))).sort((a,b) => a.label.localeCompare(b.label,'ca'));

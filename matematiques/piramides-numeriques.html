@@ -3909,7 +3909,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       morph.onfinish=()=>{awardFlights.delete(morph);chip.textContent='+'+formatBonus.format(share);chip.classList.add('is-points');};
       morph.oncancel=()=>awardFlights.delete(morph);
       cell.animate([{filter:'brightness(1)'},{filter:'brightness(1.22)'},{filter:'brightness(1)'}],{duration:240});
-      if(i%2===0) flyAward('',cell,points,duration, i%4===0?-25:25);
+      if(!marquezEnabled){
+        for(let j=0;j<3;j++){
+          const spark=document.createElement('span');spark.className='nadal-award-star';spark.textContent=j===1?'❄':'✦';spark.setAttribute('aria-hidden','true');spark.style.left=x+'px';spark.style.top=y+'px';document.body.append(spark);
+          const bend=(j-1)*38;
+          const f=spark.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate('+ (dx*.25+bend)+'px,'+(dy*.25-35)+'px) rotate(90deg) scale(1.1)',opacity:1,offset:.35},{transform:'translate('+dx+'px,'+dy+'px) rotate(180deg) scale(.15)',opacity:0}],{duration:duration+ j*35,easing:'ease-in-out'});
+          awardFlights.add(f);f.onfinish=f.oncancel=()=>{spark.remove();awardFlights.delete(f);};
+        }
+      }else if(i%2===0) flyAward('',cell,points,duration, i%4===0?-25:25);
     }
     function frame(now) {
       const ms=now-start;
@@ -7860,7 +7867,7 @@ body:not(.marquez-theme) .site-header::after{height:2px;background:linear-gradie
 </script>
 <style id="nadal-2026-map-count-refinement">
 body:not(.marquez-theme) .school-map-count{background:#fffaf0;color:#70572e;border:1px solid #e5d4af;border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.5;box-shadow:none}
-</style><style>#school-ranking-status:empty{display:none}</style></body>
+</style><style>#school-ranking-status:empty{display:none}</style><style id="nadal-magic-award">body:not(.marquez-theme) .normal-number-flight{background:linear-gradient(145deg,#fff9dc,#f6d477);color:#63420e;border:1px solid #fff5c4;box-shadow:0 0 12px #ffd76c,0 0 24px #ffd76c88;text-shadow:0 1px #fff}body:not(.marquez-theme) .normal-number-flight.is-points{background:linear-gradient(145deg,#fff4bc,#eab84b);color:#63420e}.nadal-award-star{position:fixed;z-index:9999;pointer-events:none;color:#ffe39a;font-size:18px;line-height:1;text-shadow:0 0 6px #fff,0 0 12px #f6b82e}.nadal-award-star:nth-child(3n){color:#fff;font-size:13px}body.marquez-theme .nadal-award-star{display:none}</style></body>
 </html>
 
 

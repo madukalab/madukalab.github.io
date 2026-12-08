@@ -2438,13 +2438,11 @@ body.marquez-theme #stage.race-tower-wave .row:nth-child(1) { animation-delay: .
 .school-community-layout { display:contents; }
 .school-community-layout > .card { min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--paper); }
 .rankings-layout > .school-community-stats { padding:16px; border-radius:20px; }
-.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)) auto; gap:14px; align-self:stretch; container-type:inline-size; }
+.school-community-stats { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto repeat(4,minmax(0,1fr)); gap:14px; align-self:stretch; container-type:inline-size; }
 .school-community-stats h2,.school-community-note { grid-column:1/-1; }
 .school-community-stats h2 { margin:0 0 3px; font-size:22px; letter-spacing:-.6px; }
 .school-community-metric { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:22px 10px; text-align:center; border-radius:8px; background:rgba(127,127,127,.06); }
 .school-community-metric strong { display:block; font-size:clamp(48px,23cqi,100px); font-weight:900; line-height:1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-#community-coverage strong{font-size:clamp(28px,11cqi,48px)}
-#community-coverage progress{width:85%;height:10px;margin:14px auto 0;accent-color:#25834b}
 .school-community-metric:first-of-type strong { color:#25834b; }
 .school-community-metric:nth-of-type(2) strong { color:#b77918; font-size:clamp(30px,13.8cqi,66px); }
 body.marquez-theme .school-community-metric:first-of-type strong { color:#8ee6a5; }
@@ -2453,24 +2451,7 @@ body.marquez-theme .school-community-metric:nth-of-type(2) strong { color:#ffd27
 .school-community-note { font-size:11px; line-height:1.35; opacity:.75; margin:0; }
 @media(max-width:540px) { .school-community-layout { grid-template-columns:1fr; } .school-community-stats { grid-template-columns:minmax(0,1fr); } .school-community-stats h2,.school-community-note { grid-column:1/-1; } }
 
-.school-map-card { margin:0; grid-column:1/-1; }
-#mapa-escoles .territory-stage{max-width:680px;margin-inline:auto}
-#mapa-escoles .territory-tabs,#mapa-escoles #map-search{max-width:680px;margin-inline:auto}
-#participacio{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.65fr 1fr 1fr 1.15fr;align-items:center;row-gap:20px;padding:18px 0 22px;border-bottom:1px solid var(--line);container-type:inline-size}
-#participacio div{text-align:center;min-width:0;padding:0 4px}
-#participacio div+div{border-left:1px solid var(--line)}
-#participacio strong{display:block;font-size:clamp(24px,4.35cqi,50px);line-height:1.15;letter-spacing:-.055em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#participacio #community-points{font-size:min(4.35cqi,50px,calc(43cqi / var(--digits,1)))}
-#participacio span{display:block;margin-top:6px;font-size:clamp(12px,1.55cqi,16px);font-weight:600;opacity:.8}
-@media(max-width:760px){
- #participacio{grid-template-columns:repeat(6,minmax(0,1fr))}
- #participacio div{grid-column:span 2}
- #participacio div:nth-child(-n+2){grid-column:span 3}
- #participacio div:nth-child(3){border:0}
- #participacio strong{font-size:clamp(22px,7cqi,36px)}
- #participacio #community-points{font-size:min(7cqi,36px,calc(78cqi / var(--digits,1)))}
- #participacio span{font-size:clamp(11px,3cqi,15px)}
-}
+.school-map-card { margin:0; }
 #map-search{position:relative;margin:0 0 12px;color:var(--ink)}
 #map-search>svg{position:absolute;top:14px;left:15px;pointer-events:none;color:var(--muted)}
 #map-school-picker{display:block;width:100%;height:48px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:inherit;padding:0 38px 0 44px;font:inherit;font-size:16px;text-align:left;outline:none}
@@ -6587,42 +6568,26 @@ document.addEventListener('visibilitychange', () => {
     const communityLayout = document.createElement('div');
     communityLayout.className = 'school-community-layout';
     const statsPanel = document.createElement('section');
-    statsPanel.id = 'participacio';
-    statsPanel.setAttribute('aria-label','El repte en xifres');
+    statsPanel.className = 'card school-community-stats';
+    statsPanel.setAttribute('aria-labelledby','school-community-title');
     statsPanel.innerHTML = `
-      <div><strong id="community-players">—</strong><span>Registres</span></div>
-      <div><strong id="community-points">—</strong><span>Punts acumulats</span></div>
-      <div><strong id="community-schools">—</strong><span>Escoles</span></div>
-      <div><strong id="community-towns">—</strong><span>Municipis</span></div>
-      <div><strong id="coverage-total">—</strong><span>Comarques i Aran</span></div>`;
+      <h2 id="school-community-title">El repte en xifres</h2>
+      <div class="school-community-metric"><strong id="community-players">—</strong><span>Total de registres</span></div>
+      <div class="school-community-metric"><strong id="community-points">—</strong><span>Punts acumulats</span></div>
+      <div class="school-community-metric"><strong id="community-schools">—</strong><span>Escoles participants</span></div>
+      <div class="school-community-metric"><strong id="community-towns">—</strong><span>Municipis identificats</span></div>
+      
+      `;
     individualColumn.replaceWith(individual);
-    layout.prepend(statsPanel);
-    layout.append(mapPanel);
+    layout.append(mapPanel, statsPanel);
     const communityAnimations = new Map();
-    const communityFormat = new Intl.NumberFormat('ca-ES',{useGrouping:true});
     function updateCommunityNumber(id, target) {
       const node = get(id);
       if (!node) return;
       const old = communityAnimations.get(id);
-      if (old?.target === target) return;
       if (old?.frame) cancelAnimationFrame(old.frame);
-      const start = old?.value ?? 0;
-      const state = {target,value:start,frame:0};
-      communityAnimations.set(id,state);
-      function paint(value) {
-        state.value=value;
-        const label=communityFormat.format(value);
-        node.textContent=label;
-        if (id==='community-points') node.style.setProperty('--digits',Math.max(1,label.length));
-      }
-      if (!statsPanel.contains(node) || matchMedia('(prefers-reduced-motion: reduce)').matches || start===target) return paint(target);
-      const begin=performance.now();
-      function tick(now) {
-        const t=Math.min(1,Math.max(0,(now-begin)/(old?420:850)));
-        paint(Math.round(start+(target-start)*(1-(1-t)**3)));
-        state.frame=t<1?requestAnimationFrame(tick):0;
-      }
-      state.frame=requestAnimationFrame(tick);
+      communityAnimations.set(id,{target,value:target,frame:0});
+      node.textContent = new Intl.NumberFormat('ca-ES',{useGrouping:true}).format(target);
     }
     const milestone = document.createElement('section');
     milestone.className = 'card entry-card milestone-card';
@@ -7141,10 +7106,6 @@ document.addEventListener('visibilitychange', () => {
         groups.get(key).schools.push(school);
       });
       mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
-      if (rankingHasSnapshot) {
-        const represented = territoryTotals('county').filter(item => item.schools > 0).length;
-        updateCommunityNumber('coverage-total',represented);
-      }
       const options = mapGroups.flatMap(group => group.schools.map(school => ({
         label: schoolPresentation(school.name).name, town:group.name, key:group.key, search:mapTownKey(schoolPresentation(school.name).name+' '+group.name)
       }))).sort((a,b) => a.label.localeCompare(b.label,'ca'));

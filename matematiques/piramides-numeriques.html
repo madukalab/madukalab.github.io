@@ -7301,7 +7301,7 @@ document.addEventListener('visibilitychange', () => {
       savePositionSnapshot('schools', currentSchoolPositions);
 
       get('school-ranking-status').textContent = schools.length
-      ? 'Classificació actualitzada.'
+      ? ''
       : 'Encara no hi ha puntuacions d’escoles validades.';
     }
 
@@ -7869,7 +7869,7 @@ body:not(.marquez-theme) #school-ranking::before{content:"";position:absolute;to
 @keyframes school-art-bob{50%{translate:0 -3px}}
 @media(max-width:600px){body:not(.marquez-theme) #school-ranking{padding-bottom:48px}body:not(.marquez-theme) #school-ranking > .nadal-corner{width:75px;height:45px}body:not(.marquez-theme) #school-ranking::before{width:85px;height:36px;top:-12px}}
 @media(prefers-reduced-motion:reduce){body:not(.marquez-theme) #school-ranking > .nadal-corner{animation:none}}
-</style></body>
+</style><style>#school-ranking-status:empty{display:none}</style></body>
 </html>
 
 

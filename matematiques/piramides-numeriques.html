@@ -7748,6 +7748,30 @@ body:not(.marquez-theme) .entry-card,body:not(.marquez-theme) .game-guide-card,b
 body:not(.marquez-theme) #mat-private-panel .mat-chat-avatar{background:#dceee0}
 @media(max-width:600px){body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows{padding-block:22px 19px}}
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}
+
+/* Immersive winter scenery; no game logic or DOM changes. */
+body:not(.marquez-theme){background:radial-gradient(ellipse at 50% 0,#eaf6ff 0,transparent 55%),linear-gradient(180deg,#8bb9cd,#dcecf2 45%,#f8fbff);background-attachment:fixed}
+body:not(.marquez-theme)::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 12% 12%,#fff9dbaa,transparent 25%),radial-gradient(ellipse at 85% 30%,#fff8,transparent 30%);opacity:.8}
+body::after{background-image:radial-gradient(circle,#fff 0 2px,#ffffff44 3px,transparent 5px),radial-gradient(circle,#fff 0 1px,transparent 2px),radial-gradient(circle,#fff 0 3px,#ffffff66 4px,transparent 7px);background-size:139px 183px,83px 109px,257px 293px;animation:nadal-depth 24s linear infinite;opacity:.65}
+@keyframes nadal-depth{from{background-position:0 -183px,0 -109px,0 -293px}to{background-position:139px 549px,-83px 327px,257px 1172px}}
+body:not(.marquez-theme) .site-header{background:linear-gradient(110deg,#092c26,#185640 55%,#092c26);box-shadow:0 6px 24px #123c3650}
+.site-header::after{height:12px;background:radial-gradient(ellipse at center,#fff9bd 0 2px,#ffd06a 3px,#ffbb4655 5px,transparent 7px) 0 0/32px 12px,radial-gradient(ellipse at center,#fff 0 1px,#e54a50 3px,#e54a5044 5px,transparent 7px) 16px 0/32px 12px;animation:nadal-lights 3.8s ease-in-out infinite alternate}
+@keyframes nadal-lights{0%,100%{filter:brightness(.85)}45%{filter:brightness(1.45)}}
+body:not(.marquez-theme) .card{background:linear-gradient(150deg,#fffffff5,#f6fbf7f5);border:1px solid #fff;box-shadow:0 12px 36px #204d4820,inset 0 0 0 1px #b8d3c8}
+body:not(.marquez-theme) #stage:not(.special-93){background:radial-gradient(ellipse at 50% 22%,#376c68,transparent 65%),linear-gradient(#123b46,#20534d 72%,#dcece8 73%,#f7fcff);border:1px solid #8eafa5;box-shadow:inset 0 0 38px #082c3c66}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows{padding-block:36px 36px;background:radial-gradient(ellipse at 50% 98%,#729e9b55,transparent 48%),linear-gradient(90deg,#59341e,#98603a 45%,#4c2b19) center bottom/32px 36px no-repeat}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::before{inset:17px 0 24px;background:radial-gradient(circle,#fff8c2 0 2px,#ffb63f 3px,#ffb63f44 5px,transparent 7px) 0 0/43px 39px,radial-gradient(circle,#ffdbd9 0 2px,#e84b55 3px,transparent 6px) 19px 13px/53px 47px,repeating-linear-gradient(155deg,#ffffff14 0 1px,transparent 1px 5px),repeating-linear-gradient(25deg,#0c3c2b55 0 2px,transparent 2px 6px),linear-gradient(110deg,#103c2b,#347b4b 45%,#0b3828);clip-path:polygon(50% 0,65% 25%,60% 25%,78% 53%,71% 53%,91% 81%,83% 81%,100% 100%,0 100%,17% 81%,9% 81%,29% 53%,22% 53%,40% 25%,35% 25%);animation:nadal-tree 5s ease-in-out infinite alternate}
+@keyframes nadal-tree{0%{filter:brightness(.9)}65%{filter:brightness(1.15)}100%{filter:brightness(1)}}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::after{top:-3px;font-size:40px;color:#ffe5a0;text-shadow:0 0 5px #fff,0 0 15px #ffd36b,0 0 35px #ffad35;animation:nadal-star 3s ease-in-out infinite}
+@keyframes nadal-star{50%{transform:translateX(-50%) scale(1.12);text-shadow:0 0 8px white,0 0 25px #ffd36b,0 0 45px #ffad35}}
+body:not(.marquez-theme) #stage:not(.special-93) .given{background:linear-gradient(145deg,#36895b,#155038);border:1px solid #e4c67b;box-shadow:inset 0 1px 2px #ffffff50,0 4px 8px #082a2555}
+body:not(.marquez-theme) #stage:not(.special-93) input.cell{box-shadow:inset 0 2px 4px #b29a6c22,0 4px 8px #082a2544}
+body:not(.marquez-theme) #stage:not(.special-93) input.cell:focus{outline-color:#ffdc81;box-shadow:0 0 14px #ffdc81}
+body:not(.marquez-theme) .primary{background:linear-gradient(#c74650,#932334);box-shadow:inset 0 1px 0 #ffffff44,0 3px 8px #8e23352b}
+body:not(.marquez-theme) #weekly-podium{background:radial-gradient(ellipse at top,#fff8dc,transparent 70%),linear-gradient(#fffdf7,#e0eee8);box-shadow:inset 0 0 0 1px #d5b875,0 8px 20px #204d4818}
+body:not(.marquez-theme) .weekly-step{box-shadow:inset 0 1px 0 #fff,0 5px 12px #163c3022}
+@media(max-width:600px){body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows{padding-block:32px 28px}}
+@media(prefers-reduced-motion:reduce){body::after,.site-header::after,body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::before,body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows::after{animation:none}}
 </style>
 </body>
 </html>

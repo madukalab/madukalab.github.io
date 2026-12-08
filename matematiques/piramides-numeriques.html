@@ -7851,6 +7851,13 @@ body:not(.marquez-theme) .site-header::after{height:2px;background:linear-gradie
 #game-screen .pyramid-title-image{width:100%;height:auto;max-height:360px;object-fit:contain}
 }
 </style>
+<style id="nadal-2026-magic-cursor">
+#nadal-magic-cursor{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483646}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){#nadal-magic-cursor{display:none}}
+</style>
+<script id="nadal-2026-magic-cursor-script">
+(()=>{if(!matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches)return;const c=document.createElement('canvas');c.id='nadal-magic-cursor';c.setAttribute('aria-hidden','true');document.body.append(c);const ctx=c.getContext('2d');if(!ctx)return;let w,h,particles=[],last=null,raf=0;function resize(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0)}resize();addEventListener('resize',resize,{passive:true});function draw(t){ctx.clearRect(0,0,w,h);particles=particles.filter(p=>t-p.t<p.life);for(const p of particles){const a=(t-p.t)/p.life,x=p.x+p.vx*a,y=p.y+p.vy*a+18*a*a,s=p.s*(1-.65*a);ctx.save();ctx.translate(x,y);ctx.rotate(p.rot+a*1.5);ctx.globalAlpha=(1-a)*.95;ctx.fillStyle=p.color;ctx.shadowColor='#ffcf69';ctx.shadowBlur=9;ctx.beginPath();for(let i=0;i<8;i++){const angle=i*Math.PI/4-Math.PI/2,rr=i%2?s*.24:s;ctx.lineTo(Math.cos(angle)*rr,Math.sin(angle)*rr)}ctx.closePath();ctx.fill();ctx.restore()}raf=particles.length?requestAnimationFrame(draw):0}addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||document.body.classList.contains('marquez-theme')){last=null;return}const t=performance.now(),x=e.clientX,y=e.clientY;if(!last||t-last.t>100){last={x,y,t};return}const dx=x-last.x,dy=y-last.y,d=Math.hypot(dx,dy);if(d<5)return;const n=Math.min(12,Math.ceil(d/9));for(let i=1;i<=n;i++){const f=i/n;particles.push({x:last.x+dx*f+(Math.random()-.5)*7,y:last.y+dy*f+(Math.random()-.5)*7,t,life:480+Math.random()*380,s:2+Math.random()*5,vx:(Math.random()-.5)*26,vy:(Math.random()-.5)*18,rot:Math.random()*Math.PI,color:['#fff5cf','#ffdc82','#fff','#f5bc4e'][Math.floor(Math.random()*4)]})}if(particles.length>140)particles.splice(0,particles.length-140);last={x,y,t};if(!raf)raf=requestAnimationFrame(draw)},{passive:true});addEventListener('blur',()=>{last=null;particles=[]},{passive:true})})();
+</script>
 </body>
 </html>
 

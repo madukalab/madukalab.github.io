@@ -6529,6 +6529,7 @@ document.addEventListener('visibilitychange', () => {
 
     // Mapa independent: reutilitza els totals del rànquing sense modificar-los.
     const mapPanel = document.createElement('section');
+    mapPanel.id = "mapa-escoles";
     mapPanel.className = 'card school-map-card';
     mapPanel.setAttribute('aria-labelledby', 'school-map-title');
     mapPanel.innerHTML = `
@@ -6538,6 +6539,7 @@ document.addEventListener('visibilitychange', () => {
         <span class="school-map-count" id="school-map-count">Carregant el mapa…</span>
       </div>
       <div class="territory-tabs" role="group" aria-label="Classificació territorial"><button type="button" data-territory="schools" aria-pressed="true">Escoles</button><button type="button" data-territory="county" aria-pressed="false">Comarques</button><button type="button" data-territory="province" aria-pressed="false">Províncies</button></div>
+      <select id="map-school-picker" aria-label="Localitza una escola al mapa" style="display:block;width:100%;min-width:0;max-width:100%;padding:9px 12px;border:1px solid currentColor;border-radius:12px;background:var(--paper,#fff);color:inherit;font:inherit;font-size:16px;margin:10px auto" disabled><option>Localitza la teva escola…</option></select>
       <div class="territory-stage"><div class="school-map-surface" id="school-map-surface"></div>
       <div id="territory-ranking" hidden></div></div>
       <p class="school-map-note" id="school-map-status" role="status">Carregant la cartografia…</p>
@@ -6996,6 +6998,21 @@ document.addEventListener('visibilitychange', () => {
       mapPanel.querySelectorAll('[data-territory]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
       updateSchoolMap(mapSchools);
     }));
+    const mapPicker = get('map-school-picker');
+    mapPicker.addEventListener('change', () => {
+      const key = mapPicker.value;
+      if (!key) return;
+      mapPicker.selectedIndex = 0;
+      if (territoryMode !== 'schools') mapPanel.querySelector('[data-territory="schools"]').click();
+      const svg = mapSurface.querySelector('svg');
+      const pin = [...svg.querySelectorAll('.school-map-dot')].find(node => node.dataset.town === key);
+      if (!pin) return;
+      const point = pin.transform.baseVal.getItem(0).matrix;
+      Object.assign(mapView, {zoom:3, x:point.e-100, y:point.f-560/6});
+      constrainMapView();
+      applyMapView(svg);
+      selectMapTown(key, true);
+    });
     function updateSchoolMap(schools) {
       mapSchools = schools;
       if (!mapData) return;
@@ -7017,6 +7034,14 @@ document.addEventListener('visibilitychange', () => {
         groups.get(key).schools.push(school);
       });
       mapGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, 'ca'));
+      const options = mapGroups.flatMap(group => group.schools.map(school => ({
+        label: schoolPresentation(school.name).name + ' · ' + group.name, key:group.key
+      }))).sort((a,b) => a.label.localeCompare(b.label,'ca'));
+      if (mapPicker.dataset.list !== JSON.stringify(options)) {
+        mapPicker.dataset.list = JSON.stringify(options);
+        mapPicker.replaceChildren(new Option('Localitza la teva escola…',''), ...options.map(o => new Option(o.label,o.key)));
+        mapPicker.disabled = !options.length;
+      }
       get('school-map-count').textContent = rankingHasSnapshot
         ? participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats'
         : 'Esperant les puntuacions…';

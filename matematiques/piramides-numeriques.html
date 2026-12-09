@@ -4233,8 +4233,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             motion.to(state, { y: 0, size: 1, duration: .32, ease: 'back.out(1.65)' });
           } else {
             const apex = win && i === rows.length - 1;
-            motion.to(state, { y: apex ? -8 : win ? -5 : -1, size: apex ? 1.10 : win ? 1.055 : 1.04, duration: win ? .14 : .075, ease: 'power2.out' })
-              .to(state, { y: 0, size: 1, duration: win ? .26 : .14, ease: 'back.out(1.6)' });
+            motion.to(state, { y: apex ? -13 : win ? -7 : kind === 'type' ? -3 : -1, size: apex ? 1.14 : win ? 1.075 : kind === 'type' ? 1.07 : 1.04, duration: win ? .18 : kind === 'type' ? .11 : .075, ease: 'power2.out' })
+              .to(state, { y: 0, size: 1, duration: win ? .34 : kind === 'type' ? .2 : .14, ease: 'back.out(1.8)' });
           }
         });
       });
@@ -8233,6 +8233,41 @@ body:not(.marquez-theme) #mapa-escoles #map-school-picker:focus{border-color:#27
  body:not(.marquez-theme) :is(aside.card .level-option,#mapa-escoles .territory-tabs button,#mapa-escoles .school-map-dot .map-pin,#mapa-escoles .school-map-county,.school-community-metric,.school-community-metric strong,.game-guide-card .game-guide-row kbd,.recent-participants-card .recent-players-list li){
   transition:none!important;animation:none!important;transform:none!important
  }
+}
+</style>
+<style id="pyramid-arcade-finish">
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell{
+ background:linear-gradient(180deg,var(--top),var(--bottom));
+ border:2px solid var(--edge);
+ border-radius:clamp(12px,1.35vw,19px);
+ box-shadow:inset 0 2px 0 #ffffff66,inset 0 -3px 0 #21134b18,
+   0 4px 0 var(--edge),0 7px 12px #29204b20;
+ text-shadow:0 1px 0 #ffffff65;
+}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell.given{
+ --top:#684cbd;--bottom:#342267;--edge:#241746;color:#fff;
+ border-color:#241746;text-shadow:0 2px 2px #1c103c; 
+ box-shadow:inset 0 2px 0 #ffffff22,inset 0 -3px 0 #170f35,
+   0 4px 0 #1e153e,0 8px 14px #23154130;
+}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:focus:not([readonly]):not([aria-invalid="true"]):not(.erased){
+ --top:#fff078;--bottom:#ffb928;--edge:#d17a08;color:#4d2a06;
+ outline:3px solid #6b4bc9;outline-offset:2px;
+ box-shadow:inset 0 2px 0 #ffffffa6,0 4px 0 var(--edge),0 0 0 6px #7655df25,0 8px 18px #24154428;
+}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell.correct{
+ --top:#a6f2cf;--bottom:#36c994;--edge:#178b67;color:#063e37;
+}
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell[aria-invalid="true"]{
+ animation:pyramid-wrong .24s ease-in-out;
+}
+@keyframes pyramid-wrong{25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:no-preference){
+ body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell{transition:box-shadow .16s ease,filter .16s ease,background .16s ease}
+ body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:focus{filter:saturate(1.12)}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell[aria-invalid="true"]{animation:none}
 }
 </style>
 </body>

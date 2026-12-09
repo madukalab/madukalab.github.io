@@ -8031,6 +8031,86 @@ body:not(.marquez-theme) .rankings-layout :is(#ranking-viewport,#school-ranking-
   body:not(.marquez-theme) .ranking-toolbar #ranking-refresh{padding:7px;font-size:12px}
 }
 </style>
+<style id="maduka-game-windows">
+body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){
+ --panel-dark:#312762;--panel-bright:#554098;--panel-edge:#beb5e2;--panel-soft:#f1eeff;
+ --pad:clamp(11px,1.4vw,16px);--badge-size:38px;
+ border:1px solid var(--panel-edge);border-radius:22px;
+ background:linear-gradient(var(--panel-soft),var(--paper) 205px);
+ box-shadow:0 4px var(--panel-edge),0 9px 18px #1729450c;
+}
+body:not(.marquez-theme) :is(.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,#info-dialog){
+ --panel-dark:#123f39;--panel-bright:#106754;--panel-edge:#a3c8b7;--panel-soft:#eaf6ee;
+}
+body:not(.marquez-theme) :is(aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.entry-card){padding:var(--pad)}
+body:not(.marquez-theme) #mode-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M14%2013h4v26h-4zM20%2014l18%206-18%207z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) .recent-ticker-heading{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M28%2010%2014%2028h10l-2%2012%2016-21H27Z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) .weekly-heading{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M17%2013h18v3h5v4q0%207-8%208l-4%203v3h6v4H18v-4h6v-3l-4-3q-8-1-8-8v-4h5Zm0%206h-2q0%204%203%205Zm18%200-1%205q3-1%203-5Z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) .school-map-heading{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M26%2012a10%2010%200%200%200-10%2010q0%207%2010%2018%2010-11%2010-18a10%2010%200%200%200-10-10Zm0%206a4%204%200%201%201%200%208%204%204%200%201%201%200-8Z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) #school-community-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M15%2025h5v9h-5zM23%2020h5v14h-5zM31%2014h5v20h-5z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) #game-guide-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M13%2018h26v15H13zm3%203v3h3v-3zm6%200v3h3v-3zm6%200v3h3v-3zm6%200v3h2v-3zm-14%206v3h12v-3z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) .support-modal-header{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M23%2013h6v6h-6zm-2%209h8v10h3v4H20v-4h4v-6h-3z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) #example-dialog .support-modal-header{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M22%2014h8v6h-8zm-5%208h8v6h-8zm10%200h8v6h-8zM12%2030h8v6h-8zm10%200h8v6h-8zm10%200h8v6h-8z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){
+ box-sizing:border-box;min-width:0;min-height:62px;
+ margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 13px;
+ padding:12px 14px 12px calc(var(--badge-size) + 25px);
+ border-radius:21px 21px 12px 12px;
+ background:var(--badge,none) 13px center/var(--badge-size) auto no-repeat,
+ linear-gradient(120deg,transparent 58%,#ffffff0d 58% 65%,transparent 65% 69%,#ffffff0a 69% 81%,transparent 81%),
+ linear-gradient(110deg,var(--panel-dark),var(--panel-bright));
+ box-shadow:inset 0 -4px #0002,inset 0 2px #ffffff26;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ color:white;font-size:clamp(19px,1.8vw,24px);font-weight:900;letter-spacing:-.5px;line-height:1.16;text-align:left;text-transform:none;text-shadow:0 2px #0002;
+}
+body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title) :is(h2,h3),body:not(.marquez-theme) #weekly-podium .weekly-heading h3{
+ color:inherit;font:inherit;letter-spacing:inherit;margin:0;text-transform:none
+}
+body:not(.marquez-theme) :is(#school-map-title,#school-community-title,#recent-players-title,#weekly-title)::before{content:none}
+body:not(.marquez-theme) :is(#school-community-title,#weekly-podium .weekly-heading){margin-bottom:0}
+body:not(.marquez-theme) :is(.school-map-heading,.weekly-heading){flex-wrap:wrap}
+body:not(.marquez-theme) .school-map-heading>div{flex:1 1 240px}
+body:not(.marquez-theme) .school-map-count,body:not(.marquez-theme) .support-modal-close{background:#ffffff1a;border:1px solid #ffffff60;color:white;font-size:13px;font-weight:750;letter-spacing:0;padding:7px 10px;text-shadow:none}
+body:not(.marquez-theme) #weekly-podium .weekly-heading{padding-block:8px;min-height:62px}
+body:not(.marquez-theme) #weekly-countdown .weekly-time-unit{background:#082f28;box-shadow:inset 0 1px #ffffff2b,0 2px #082a23}
+body:not(.marquez-theme) #weekly-podium #weekly-top{padding-top:calc(var(--coin)*1.25 + 4px)}
+body:not(.marquez-theme) #weekly-podium{padding-bottom:18px}
+body:not(.marquez-theme) .support-modal{padding:0;box-shadow:0 12px 44px #10172a36}
+body:not(.marquez-theme) .support-modal-header{margin:0;border-bottom:0}
+body:not(.marquez-theme) :is(#entry-title,#milestone-title){padding-left:16px}
+body:not(.marquez-theme) .game-guide-card{color:var(--panel-dark)}
+body:not(.marquez-theme) .game-guide-card :is(.game-guide-description,.game-guide-note){color:var(--panel-dark)}
+body:not(.marquez-theme) .game-guide-card .game-guide-row{background:#ffffffc9;border:1px solid var(--panel-edge);border-radius:11px}
+body:not(.marquez-theme) .game-guide-card kbd{background:var(--panel-dark);color:white;border-color:var(--panel-bright)}
+body:not(.marquez-theme) .play-scorebar{
+ background:linear-gradient(110deg,#312762,#554098);color:white;border-radius:15px;
+ box-shadow:inset 0 -3px #0002;padding:8px 10px 10px
+}
+body:not(.marquez-theme) .play-scorebar :is(#puzzle-title,#score,#elapsed,small){color:white}
+body:not(.marquez-theme) .play-scorebar #points{background:#ffdf72;color:#492708;box-shadow:0 3px #d18a1c;border-radius:10px}
+body:not(.marquez-theme) aside.card .level-option{border-color:var(--panel-edge);box-shadow:0 2px var(--panel-edge);color:var(--panel-dark);background:#fff}
+body:not(.marquez-theme) aside.card .level-option[aria-pressed="true"]{background:var(--panel-dark);color:white;border-color:var(--panel-bright);box-shadow:0 3px #1f1647}
+body:not(.marquez-theme) aside.card .level-option[aria-pressed="true"] :is(strong,.level-description){color:white}
+body:not(.marquez-theme) aside.card .level-points{padding:3px 7px;border-radius:8px;background:var(--panel-soft);color:var(--panel-dark);font-weight:800}
+body:not(.marquez-theme) aside.card .level-option[aria-pressed="true"] .level-points{background:#ffdf72;color:#492708}
+body:not(.marquez-theme) aside.card :is(.support-trigger,.marquez-mode-option,.timed-toggle[aria-pressed="false"]){background:#ffffffb8;border-color:var(--panel-edge);color:var(--panel-dark);border-radius:12px}
+body:not(.marquez-theme) .school-community-metric,body:not(.marquez-theme) .recent-participants-card .recent-players-list li:not(.daily-best-result){border:1px solid var(--panel-edge);background:#ffffffcd;border-radius:14px;box-shadow:0 2px var(--panel-edge)}
+body:not(.marquez-theme) .school-community-metric strong{color:var(--panel-dark)}
+body:not(.marquez-theme) #mapa-escoles .territory-tabs button[aria-pressed="true"]{background:var(--panel-dark);color:white}
+@media(max-width:600px){
+ body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){--badge-size:29px}
+ body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){min-height:53px;padding-right:10px}
+ body:not(.marquez-theme) .play-scorebar{padding:6px 6px 8px;gap:5px}
+ body:not(.marquez-theme) .play-scorebar #points{padding:7px 5px;font-size:clamp(13px,3.8vw,17px)}
+ body:not(.marquez-theme) #weekly-podium .weekly-heading{justify-content:space-between}
+}
+body:not(.marquez-theme) .game-guide-card .game-guide-row strong{color:var(--panel-dark)}
+body:not(.marquez-theme) #weekly-podium .weekly-heading #weekly-title{font-size:clamp(18px,1.8vw,23px)}
+body:not(.marquez-theme) .support-modal-header .support-modal-close:hover{background:#ffffff33}
+@media (hover:hover) {
+body:not(.marquez-theme) aside.card .level-option[aria-pressed="false"]:hover{background:var(--panel-soft);border-color:var(--panel-bright)}
+}
+</style>
 </body>
 </html>
 

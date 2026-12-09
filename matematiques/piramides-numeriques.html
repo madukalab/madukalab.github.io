@@ -5032,14 +5032,15 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           throw error;
         }
         const data = await response.json();
-        if (data.ok === false || !Array.isArray(data.entries) || (writing && data.ok !== true)) {
+        const compactAck = writing && policy.compact && data.ok === true && data.compact === true;
+        if (data.ok === false || (!compactAck && !Array.isArray(data.entries)) || (writing && data.ok !== true)) {
           const error = new Error(data.error || 'Resposta incompleta del servidor.');
           error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg/i.test(error.message);
           throw error;
         }
         if (policy.signal?.aborted) throw new DOMException('Cancel·lat', 'AbortError');
         if (Array.isArray(data.schools)) applySchoolDirectory(data.schools);
-        cacheRankingResponse(data);
+        if (!compactAck) cacheRankingResponse(data);
         return data;
       } catch (error) {
         lastError = error;
@@ -5388,7 +5389,7 @@ function celebrateDailyLeader() {
   const overlay=document.createElement('div');
   overlay.id='daily-leader-celebration';
   overlay.setAttribute('role','status');
-  overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+'+Number(dailyBestResult?.rewardPoints || 10000).toLocaleString('ca-ES')+' punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
+  overlay.innerHTML='<div class="daily-leader-message"><span class="daily-crown">👑</span><strong>ETS EL NOU LÍDER!</strong><p>Has aconseguit la millor puntuació del dia!</p><b>+'+Number(dailyBestResult?.rewardPoints || 50000).toLocaleString('ca-ES')+' punts</b><small>Premi escolar properament disponible</small><button type="button">Continua</button></div>';
   if (dailyBestResult?.rewardActive) overlay.querySelector('small').textContent = 'Per a la teva escola si mantens el lideratge fins a mitjanit';
   document.body.append(overlay);
   overlay.querySelector('button').addEventListener('click',()=>overlay.remove());
@@ -5415,14 +5416,14 @@ async function flushRegistrationQueue() {
   try {
     const data = await requestRanking({
       method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      keepalive:true, body:JSON.stringify(item.payload)
-    }, {attempts:1,onRetry:() => {
+      keepalive:true, body:JSON.stringify({...item.payload,compact:true})
+    }, {compact:true,attempts:1,onRetry:() => {
       registrationMessage = 'Connexió lenta · reintentant…';
       updateRegistrationButton();
     }});
     const previousLeader = dailyBestResult;
-    showRanking(data.entries, data.dailyBest);
-    const leader = dailyBestResult;
+    if (Array.isArray(data.entries)) showRanking(data.entries, data.dailyBest);
+    const leader = data.compact ? data.dailyBest : dailyBestResult;
     if (leader && leader.day === madridDayKey() &&
         rankingPlayerKey(leader) === rankingPlayerKey(item.payload) &&
         Number(leader.score) === Number(item.payload.score) &&

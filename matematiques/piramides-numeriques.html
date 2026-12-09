@@ -8161,6 +8161,80 @@ body:not(.marquez-theme) #mapa-escoles #map-school-picker:focus{border-color:#27
  body:not(.marquez-theme) #mapa-escoles #map-search:after{right:18px;width:8px;height:8px}
 }
 </style>
+<style id="maduka-window-micro-motions">
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+ body:not(.marquez-theme) aside.card .level-option{
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background-color .16s ease
+ }
+ body:not(.marquez-theme) aside.card .level-option:hover{
+  transform:translateY(-2px);box-shadow:0 4px 0 var(--panel-edge)
+ }
+ body:not(.marquez-theme) aside.card .level-option[aria-pressed="true"]:hover{
+  transform:translateY(-1px);box-shadow:0 4px #1f1647
+ }
+ body:not(.marquez-theme) #mapa-escoles .territory-tabs button{
+  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease
+ }
+ body:not(.marquez-theme) #mapa-escoles .territory-tabs button:hover{
+  transform:translateY(-2px);box-shadow:0 4px #9dc3dd
+ }
+ body:not(.marquez-theme) #mapa-escoles .territory-tabs button[aria-pressed="true"]:hover{
+  box-shadow:0 4px #0e3c70
+ }
+ body:not(.marquez-theme) #mapa-escoles .school-map-dot .map-pin{
+  transform-box:fill-box;transform-origin:center bottom;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s ease
+ }
+ body:not(.marquez-theme) #mapa-escoles .school-map-dot:hover .map-pin,
+ body:not(.marquez-theme) #mapa-escoles .school-map-dot:focus-visible .map-pin,
+ body:not(.marquez-theme) #mapa-escoles .school-map-dot.is-selected .map-pin{
+  transform:translateY(-3px) scale(1.16);filter:drop-shadow(0 4px 3px #31587366)
+ }
+ body:not(.marquez-theme) #mapa-escoles .school-map-county{
+  transition:fill .18s ease,filter .18s ease
+ }
+ body:not(.marquez-theme) #mapa-escoles .school-map-county:hover{
+  filter:brightness(1.04) drop-shadow(0 2px 2px #31587338)
+ }
+ body:not(.marquez-theme) #mapa-escoles #map-search:focus-within>svg{
+  animation:map-search-nudge .38s ease-out
+ }
+ body:not(.marquez-theme) .school-community-metric{
+  transition:transform .17s ease,box-shadow .17s ease
+ }
+ body:not(.marquez-theme) .school-community-metric:hover{
+  transform:translateY(-2px);box-shadow:0 4px var(--panel-edge)
+ }
+ body:not(.marquez-theme) .school-community-metric strong{
+  transition:transform .17s ease;display:block
+ }
+ body:not(.marquez-theme) .school-community-metric:hover strong{transform:scale(1.035)}
+ body:not(.marquez-theme) .game-guide-card .game-guide-row kbd{
+  transition:transform .12s ease,box-shadow .12s ease
+ }
+ body:not(.marquez-theme) .game-guide-card .game-guide-row:hover kbd{
+  transform:translateY(-2px);box-shadow:0 3px #31276255
+ }
+ body:not(.marquez-theme) .recent-participants-card .recent-players-list li{
+  transition:transform .16s ease,box-shadow .16s ease
+ }
+ body:not(.marquez-theme) .recent-participants-card .recent-players-list li:hover{
+  transform:translateY(-2px);box-shadow:0 4px var(--panel-edge)
+ }
+ body:not(.marquez-theme) .support-modal .info-section{
+  transition:background-color .16s ease,border-color .16s ease
+ }
+}
+@keyframes map-search-nudge{
+ 35%{transform:translateY(-50%) scale(1.12) rotate(-8deg)}
+ 70%{transform:translateY(-50%) scale(.96) rotate(4deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.marquez-theme) :is(aside.card .level-option,#mapa-escoles .territory-tabs button,#mapa-escoles .school-map-dot .map-pin,#mapa-escoles .school-map-county,.school-community-metric,.school-community-metric strong,.game-guide-card .game-guide-row kbd,.recent-participants-card .recent-players-list li){
+  transition:none!important;animation:none!important;transform:none!important
+ }
+}
+</style>
 </body>
 </html>
 

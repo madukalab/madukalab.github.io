@@ -2982,11 +2982,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         alt="Piràmides numèriques" width="2172" height="724" fetchpriority="high" decoding="async">
     </h1>
 
-    <p class="intro">
-      Cada casella és la suma de les dues que té just a sota.
-      Omple tots els buits per passar a una piràmide nova.
-    </p>
-
     <div class="layout">
       <section class="card" aria-labelledby="puzzle-title">
         <div class="play-area">
@@ -8110,6 +8105,28 @@ body:not(.marquez-theme) .support-modal-header .support-modal-close:hover{backgr
 @media (hover:hover) {
 body:not(.marquez-theme) aside.card .level-option[aria-pressed="false"]:hover{background:var(--panel-soft);border-color:var(--panel-bright)}
 }
+</style>
+<style id="maduka-game-map">
+body:not(.marquez-theme) .layout>.card[aria-labelledby="puzzle-title"]{--panel-dark:#312762;--panel-bright:#6545db;--panel-edge:#beb5e2;--panel-soft:#f1eeff}
+body:not(.marquez-theme) aside.card[aria-labelledby="mode-title"]{--panel-dark:#814518;--panel-bright:#c87921;--panel-edge:#e4bf87;--panel-soft:#fff4df;--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20d%3D%22M14%2013h4v26h-4zM20%2014l18%206-18%207z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) #mapa-escoles{--panel-dark:#14569a;--panel-bright:#2786bd;--panel-edge:#a9cce6;--panel-soft:#eaf5ff;--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20d%3D%22M26%2012a10%2010%200%200%200-10%2010q0%207%2010%2018%2010-11%2010-18a10%2010%200%200%200-10-10Zm0%206a4%204%200%201%201%200%208%204%204%200%201%201%200-8Z%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.marquez-theme) #mapa-escoles .school-map-surface{border:2px solid #a9cce6;border-radius:20px;background:radial-gradient(ellipse at 50% 45%,#e0f6ff,#b9e2f1 67%,#89c5dd);box-shadow:inset 0 0 36px #ffffff90,0 4px #81b6d2;overflow:hidden}
+body:not(.marquez-theme) #mapa-escoles .school-map-county{fill:#d9e8d0;stroke:#ffffff;stroke-width:1.55;filter:drop-shadow(0 1.5px 0 #83a780)}
+body:not(.marquez-theme) #mapa-escoles .school-map-county.is-active{fill:#a6d878;stroke:#fff8be;stroke-width:2}
+body:not(.marquez-theme) #mapa-escoles .school-map-dot .map-pin{fill:#f0912b;stroke:white;stroke-width:2.5;filter:drop-shadow(0 3px 2px #31587366)}
+body:not(.marquez-theme) #mapa-escoles #map-search{padding:7px;border-radius:17px;background:#dceeff;border:1px solid #a9cce6}
+body:not(.marquez-theme) #mapa-escoles #map-school-picker{border:2px solid #9fc2de;border-radius:12px;background:white}
+body:not(.marquez-theme) #mapa-escoles #map-school-picker:focus{border-color:#2786bd;box-shadow:0 0 0 3px #2786bd30}
+body:not(.marquez-theme) #mapa-escoles .territory-tabs button{border-color:#a9cce6;background:#fff;color:#194a70;box-shadow:0 2px #9dc3dd}
+body:not(.marquez-theme) #mapa-escoles .territory-tabs button[aria-pressed=true]{background:#14569a;color:white;border-color:#14569a;box-shadow:0 3px #0e3c70}
+body:not(.marquez-theme) #mapa-escoles .school-map-count{background:#d7f0ff;color:#14569a;border:1px solid #9bc9e4}
+body:not(.marquez-theme) #mapa-escoles .school-map-popup{border:2px solid #a9cce6;border-radius:16px;box-shadow:0 5px #7daac2,0 14px 30px #102f4c38}
+body:not(.marquez-theme) #mapa-escoles .territory-row{border:1px solid #b9d1e4;border-radius:12px;background:white;margin:6px 0;padding:9px}
+body:not(.marquez-theme) #mapa-escoles .territory-bar{background:linear-gradient(90deg,#37a6da,#6b62d8);border:1px solid #2876a7}
+body:not(.marquez-theme) .recent-participants-card{--panel-dark:#105c48;--panel-bright:#18856b;--panel-edge:#a3c8b7;--panel-soft:#eaf6ee}
+body:not(.marquez-theme) #weekly-podium{--panel-dark:#8c5711;--panel-bright:#d99b21;--panel-edge:#efcc69;--panel-soft:#fff5d5}
+body:not(.marquez-theme) .school-community-stats{--panel-dark:#12605e;--panel-bright:#168b87;--panel-edge:#9bcac3;--panel-soft:#e8f7f3}
+@media(max-width:600px){body:not(.marquez-theme) #mapa-escoles .school-map-surface{border-radius:14px}}
 </style>
 </body>
 </html>

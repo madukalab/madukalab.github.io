@@ -2916,6 +2916,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 <script>(function(){var failed=false;function recover(){if(failed)return;failed=true;var m=document.getElementById('mat-onboard');if(m)m.remove();document.documentElement.classList.add('mat-recovery');}window.addEventListener('error',function(e){if(document.getElementById('mat-onboard')&&!e.target.tagName)recover();});window.addEventListener('unhandledrejection',function(){if(document.getElementById('mat-onboard'))recover();});window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!document.documentElement.classList.contains('mat-initialized'))recover();},1500);});})();</script><style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
 <script defer src="./vendor/gsap-3.13.0.min.js"></script>
 
+<style id="clean-pyramid-feedback">
+.play-area #status,.play-area #last-result{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;border:0!important}
+</style>
 </head>
 
 <body class="entry-open">
@@ -4403,7 +4406,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       focusFirstInput();
     } else {
-      announce('Prem Comença per iniciar la partida.');
+      announce('');
     }
   }
 

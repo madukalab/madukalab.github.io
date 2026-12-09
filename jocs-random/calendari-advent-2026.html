@@ -537,6 +537,56 @@ dialog::before { content:none; }
 .calendar-progress #star-chain {
   width:min(278px,100%); margin:.5rem auto 0; justify-items:center;
 }
+
+/* Carta, botons i segell */
+dialog {
+  width:min(480px,calc(100vw - 24px));
+  border-radius:12px;
+  background-color:#fff4dc;
+  box-shadow:inset 0 0 0 7px #fff4dc,inset 0 0 0 8px #c6a46a,
+    0 2px #cbb99c,0 4px #a59274,4px 22px 65px #11180f80;
+}
+.letterhead { border-bottom:1px solid #c6a46a; }
+.letterhead h2 { color:#733440; }
+.letter-seal { width:44px; font-size:1.35rem; }
+#question { color:#213e37; text-wrap:pretty; }
+#answer,#gift-school { min-height:46px; background:#fffcf5; }
+dialog button { min-height:44px; }
+dialog button[type="submit"], #written button { background:#184f43; color:white; }
+#choices button:only-child { background:#184f43; color:white; }
+.letter-actions #close { background:transparent; color:#774e28; border-color:transparent; }
+dialog[data-earned] .letter-seal {
+  color:#733440; background:radial-gradient(circle at 30% 20%,#fff3be,#efc475 55%,#c89649);
+  box-shadow:inset 0 0 0 3px #f8d995,0 3px 6px #74481b45;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .door[data-opened] .envelope-note { transition:transform 220ms ease-out; }
+  .door[data-opened] .envelope-note:focus-visible { transform:translateY(-57%) rotate(-1deg); }
+  @media (hover:hover) {
+    .door[data-opened] .envelope-note:hover { transform:translateY(-57%) rotate(-1deg); }
+    .door[data-open="true"]:not([data-opened]):not([data-opening]):hover .envelope-lid {
+      transform:rotateX(10deg);
+    }
+    .door:not([data-opening]):not([data-opened]) .envelope-lid { transition:transform 190ms ease; }
+  }
+  dialog[open] .letter-seal { animation:seal-stamp 320ms 290ms backwards; }
+  dialog[open] #question { animation:ink-in 260ms 170ms backwards; }
+  dialog[open] form:not([hidden]) { animation:ink-in 260ms 235ms backwards; }
+  dialog[open][data-earned] .letter-seal { animation:seal-reward 560ms ease-out; }
+  @keyframes ink-in {
+    from { opacity:0; transform:translateY(6px); }
+    to { opacity:1; transform:none; }
+  }
+  @keyframes seal-stamp {
+    from { opacity:0; transform:scale(1.35) rotate(-12deg); }
+    70% { opacity:1; transform:scale(.94); }
+    to { transform:none; }
+  }
+  @keyframes seal-reward {
+    45% { transform:scale(1.25) rotate(25deg); }
+    to { transform:none; }
+  }
+}
 </style>
 <style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
 </head>
@@ -872,6 +922,7 @@ function refresh() {
   progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
 function presentCard() {
+  dialog.toggleAttribute("data-earned", solved.has(activeDay));
   const door = doors[activeDay - 1];
   const letter = door.querySelector(".envelope-note");
   const source = (letter.disabled ? door : letter).getBoundingClientRect();
@@ -1061,6 +1112,7 @@ function checkAnswer(response) {
   completeChallenge();
 }
 function completeChallenge() {
+  dialog.setAttribute("data-earned", "");
   replay.hidden = false;
   if (!solved.has(activeDay)) rewardDay = activeDay;
   solved.add(activeDay);
@@ -1074,15 +1126,20 @@ function completeChallenge() {
   document.querySelector("#close").focus();
 }
 function celebrate() {
-  const colors = ["#b43e48", "#d18b20", "#297053", "#536bae"];
+  const seal = dialog.querySelector(".letter-seal");
+  const x = seal.offsetLeft + seal.offsetWidth / 2;
+  const y = seal.offsetTop + seal.offsetHeight / 2;
+  const colors = ["#ac6638", "#db9d30", "#497a61", "#923f47"];
   for (let index = 0; index < 16; index++) {
     const angle = index * Math.PI / 8;
     const spark = document.createElement("span");
     spark.className = "spark";
+    spark.style.left = x + "px";
+    spark.style.top = y + "px";
     spark.textContent = "✦";
     spark.setAttribute("aria-hidden", "true");
-    spark.style.setProperty("--x", Math.cos(angle) * 112 + "px");
-    spark.style.setProperty("--y", Math.sin(angle) * 88 + "px");
+    spark.style.setProperty("--x", Math.cos(angle) * 47 + "px");
+    spark.style.setProperty("--y", Math.sin(angle) * 44 + "px");
     spark.style.setProperty("--spark-color", colors[index % colors.length]);
     dialog.append(spark);
     setTimeout(() => spark.remove(), 700);

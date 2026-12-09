@@ -2775,7 +2775,7 @@ body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .row.lit:first-ch
   body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell { --depth:3px; --glow:0 3px 3px #26145214; }
 }
 @media(prefers-reduced-motion:no-preference){
-  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell { transition:transform .1s ease-out,border-color .12s,box-shadow .12s; }
+  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell { transition:border-color .12s,box-shadow .12s; }
   body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:active:not([readonly]) { transform:translateY(2px); --depth:1px; }
 }
 .play-scorebar #points { font-size:clamp(17px,2.7vw,30px); padding:10px 12px; }
@@ -2906,6 +2906,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 @media(max-width:600px){#weekly-podium{padding:17px 10px}.weekly-step{grid-template-columns:1fr;text-align:center;gap:2px;padding:5px 3px}.weekly-score{text-align:center;font-size:11px}.weekly-person strong{font-size:12px}.weekly-medal{font-size:18px}.weekly-step[data-rank="1"]{padding-top:13px}.weekly-step[data-rank="2"]{padding-top:8px}}
 </style>
 <script>(function(){var failed=false;function recover(){if(failed)return;failed=true;var m=document.getElementById('mat-onboard');if(m)m.remove();document.documentElement.classList.add('mat-recovery');}window.addEventListener('error',function(e){if(document.getElementById('mat-onboard')&&!e.target.tagName)recover();});window.addEventListener('unhandledrejection',function(){if(document.getElementById('mat-onboard'))recover();});window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!document.documentElement.classList.contains('mat-initialized'))recover();},1500);});})();</script><style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
+<script defer src="./vendor/gsap-3.13.0.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_light.min.js"></script>
 </head>
 
@@ -3906,7 +3907,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     awardChime(special,record);
     if(document.hidden||raceReducedMotion()||!stage.animate)return;
     const rows=[...stage.querySelectorAll('.row')].reverse();
-    rows.forEach((row,i)=>row.querySelectorAll('.cell').forEach(cell=>{const a=cell.animate([{transform:'translateY(0)',filter:'brightness(1)'},{transform:'translateY(-5px) scale(1.07)',filter:'brightness(1.35)'},{transform:'translateY(0)',filter:'brightness(1)'}],{duration:380,delay:i*85,easing:'ease-out'});awardFlights.add(a);a.onfinish=a.oncancel=()=>awardFlights.delete(a);}));
+    if (!movePieces('win')) rows.forEach((row,i)=>row.querySelectorAll('.cell').forEach(cell=>{const a=cell.animate([{transform:'translateY(0)',filter:'brightness(1)'},{transform:'translateY(-5px) scale(1.07)',filter:'brightness(1.35)'},{transform:'translateY(0)',filter:'brightness(1)'}],{duration:380,delay:i*85,easing:'ease-out'});awardFlights.add(a);a.onfinish=a.oncancel=()=>awardFlights.delete(a);}));
     const apex=stage.querySelector('.row .cell');if(!apex)return;
     const rect=apex.getBoundingClientRect();
     const banner=document.createElement('div');banner.className='victory-banner'+((special||marquezEnabled)?' victory-93':'');banner.setAttribute('aria-hidden','true');
@@ -4200,6 +4201,54 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     }, 1450);
   }
 
+  const pieceMotions = new Map();
+  function clearPieceMotion(cell) {
+    const motion = pieceMotions.get(cell);
+    if (!motion) return;
+    motion.kill();
+    pieceMotions.delete(cell);
+    cell.style.removeProperty('transform');
+  }
+  function stopPieceMotions() {
+    pieceMotions.forEach((_, cell) => clearPieceMotion(cell));
+  }
+  function movePieces(kind, target) {
+    if (marquezEnabled || document.hidden || raceReducedMotion() || !window.gsap?.timeline) return false;
+    try {
+      const rows = target ? [target.parentElement] : [...get('pyramid-rows').querySelectorAll('.row')].reverse();
+      rows.forEach((row, i) => {
+        const cells = target ? [target] : [...row.querySelectorAll('.cell')];
+        cells.forEach((cell, j) => {
+          clearPieceMotion(cell);
+          const entering = kind === 'entry';
+          const win = kind === 'win';
+          const state = { y: entering ? -13 : 0, size: entering ? .93 : 1 };
+          const draw = () => { cell.style.transform = 'translateY(' + state.y + 'px) scale(' + state.size + ')'; };
+          const motion = window.gsap.timeline({
+            delay: entering ? i * .052 + j * .019 : win ? i * .085 : 0,
+            onUpdate: draw,
+            onComplete: () => {
+              pieceMotions.delete(cell);
+              cell.style.removeProperty('transform');
+            }
+          });
+          pieceMotions.set(cell, motion);
+          if (entering) {
+            draw();
+            motion.to(state, { y: 0, size: 1, duration: .32, ease: 'back.out(1.65)' });
+          } else {
+            const apex = win && i === rows.length - 1;
+            motion.to(state, { y: apex ? -8 : win ? -5 : -1, size: apex ? 1.10 : win ? 1.055 : 1.04, duration: win ? .14 : .075, ease: 'power2.out' })
+              .to(state, { y: 0, size: 1, duration: win ? .26 : .14, ease: 'back.out(1.6)' });
+          }
+        });
+      });
+      return true;
+    } catch (error) {
+      stopPieceMotions();
+      return false;
+    }
+  }
   function traceWinningSums() {
     if (marquezEnabled) { updateLapStrip(); return; }
     const rows = [...get('pyramid-rows').querySelectorAll('.row')].reverse();
@@ -4212,13 +4261,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
   function raceSolvedPulse(special) {}
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { raceClearVisuals(); stopCelebration(); }
+    if (document.hidden) { stopPieceMotions(); raceClearVisuals(); stopCelebration(); }
   });
 
 
   // PREPARACIÓ DELS REPTES
 
   function renderPuzzle() {
+    stopPieceMotions();
     tiles = displayBoard(
     get('pyramid-rows'),
     puzzle.rows,
@@ -4231,6 +4281,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     stage.classList.toggle('special-93', special);
     stage.classList.remove('special-93-finished', 'race-tower-wave');
     specialNotice.hidden = !special;
+    if (puzzleStarted && !special) movePieces('entry');
 
     get('puzzle-title').textContent = special
     ? 'Especial Márquez 93'
@@ -4552,6 +4603,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     startClock();
     announce('');
+    movePieces('entry');
     document.dispatchEvent(new Event('pyramid-session-started'));
     focusFirstInput();
   }
@@ -4559,6 +4611,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   stage.addEventListener('keydown', moveFocus);
 
   stage.addEventListener('input', event => {
+    if (!event.isComposing && event.target.value && event.target.matches('#pyramid-rows input.cell')) movePieces('type', event.target);
     event.target.removeAttribute('aria-invalid');
     event.target.classList.remove('erased');
 

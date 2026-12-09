@@ -2744,36 +2744,39 @@ body.marquez-theme .play-area .lap-strip { padding:0 10px; margin-bottom:6px; }
 #pyramid-rows .row { gap:8px; }
 #pyramid-rows .cell { width:min(112px,calc((100% - 32px)/5)); height:clamp(48px,7vw,86px); font-size:clamp(22px,3vw,34px); border-radius:12px; }
 body:not(.marquez-theme) #stage:not(.special-93) { background:radial-gradient(ellipse at top,#f4f7e8,#e3ebd5); }
-/* Volum i estats de les caselles de la piràmide ordinària */
+/* Peces de la piràmide ordinària · Figma */
 body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell {
-  --edge:#c4b8ea;
-  border-radius:clamp(10px,1.3vw,17px);
-  box-shadow:inset 0 2px 0 #ffffff35,0 4px 0 var(--edge);
-  background:#f2efff;
-  border-color:#a99ace;
-  color:#251d4b;
+  --edge:#aa9bdf; --top:#fcfbff; --bottom:#e2dcff; --depth:5px; --glow:0 6px 6px #2614521f;
+  border-radius:clamp(10px,1.3vw,18px);
+  border-color:var(--edge);
+  color:#30255f;
+  background:linear-gradient(white,white) 15% 11% / 15% 3px no-repeat, linear-gradient(var(--top),var(--bottom));
+  box-shadow:inset 0 3px 0 #ffffff66,inset 0 -3px 0 #25145012,0 var(--depth) 0 var(--edge),var(--glow);
 }
 body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell.given {
-  background:#302658; border-color:#302658; color:white; --edge:#171134;
+  --top:#5946a3; --bottom:#33256a; --edge:#1d174b; color:white;
+  text-shadow:0 1px 1px #150d3d;
 }
-body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:focus {
-  background:#ffdf72; border-color:#b07708; --edge:#cf950d;
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:focus:not([readonly]):not([aria-invalid="true"]):not(.erased) {
+  --top:#fff39a; --bottom:#ffc333; --edge:#ba710a; color:#492708;
   outline:2px solid #5031a9; outline-offset:1px;
 }
-body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell.correct {
-  background:#b6f4dc; border-color:#47aa87; color:#104d3e; --edge:#379b79;
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell.erased { --top:#fff5da; --bottom:#ffd599; --edge:#bd691d; color:#753700; }
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell[aria-invalid="true"] { --top:#ffe5e1; --bottom:#ffb7ad; --edge:#bd4036; color:#8d241d; }
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell.correct { background-color:transparent; border-color:var(--edge); }
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .row.lit input.cell.correct {
+  --top:#93fadd; --bottom:#42dab1; --edge:#138768; color:#063e37;
 }
-body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell.erased {
-  background:#fff0d6; border-color:#bd691d; color:#753700; --edge:#d48738;
-}
-body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell[aria-invalid="true"] {
-  background:#ffe5e1; border-color:#bd4036; color:#8d241d; --edge:#c04c43;
+body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .row.lit:first-child .cell {
+  --top:#fff39a; --bottom:#ffc333; --edge:#d6800b; color:#492708;
+  --glow:0 0 18px #ffb00099; text-shadow:none;
 }
 @media(max-width:600px){
-  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell { box-shadow:inset 0 2px 0 #ffffff35,0 2px 0 var(--edge); }
+  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows .cell { --depth:3px; --glow:0 3px 3px #26145214; }
 }
 @media(prefers-reduced-motion:no-preference){
-  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell { transition:background-color .14s,border-color .14s,box-shadow .14s; }
+  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell { transition:transform .1s ease-out,border-color .12s,box-shadow .12s; }
+  body:not(.marquez-theme) #stage:not(.special-93) #pyramid-rows input.cell:active:not([readonly]) { transform:translateY(2px); --depth:1px; }
 }
 .play-scorebar #points { font-size:clamp(17px,2.7vw,30px); padding:10px 12px; }
 #puzzle .actions { width:100%; }
@@ -4198,7 +4201,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
 
   function traceWinningSums() {
-    if (marquezEnabled) updateLapStrip();
+    if (marquezEnabled) { updateLapStrip(); return; }
+    const rows = [...get('pyramid-rows').querySelectorAll('.row')].reverse();
+    const instant = document.hidden || raceReducedMotion() || !stage.animate;
+    rows.forEach((row, i) => {
+      const light = () => row.classList.add('lit');
+      if (instant || !i) light();
+      else setTimeout(light, i * 85);
+    });
   }
   function raceSolvedPulse(special) {}
   document.addEventListener('visibilitychange', () => {

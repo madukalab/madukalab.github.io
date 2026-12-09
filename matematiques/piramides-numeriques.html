@@ -5262,9 +5262,10 @@ rankingSubmit.setAttribute('aria-atomic', 'true');
 
 function updateRegistrationButton() {
   const alreadyRegistered = registeredPoints === totalPoints;
+  const queued = playerProfile && registrationQueue.find(item => !item.blocked && item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === registrationIdentity(playerProfile) && item.payload.score >= totalPoints);
 
   rankingSubmit.disabled =
-    rankingBusy ||
+    !!queued ||
     !playerProfile ||
     totalPoints <= 0 ||
     alreadyRegistered;
@@ -5274,9 +5275,9 @@ function updateRegistrationButton() {
     String(registrationSaving)
   );
 
-  if (registrationSaving) {
-    rankingSubmit.dataset.state = 'saving';
-    rankingSubmit.textContent = registrationMessage;
+  if (queued) {
+    rankingSubmit.dataset.state = registrationSaving ? 'saving' : 'pending';
+    rankingSubmit.textContent = 'Puntuació pendent · enviament automàtic';
     return;
   }
 
@@ -5286,9 +5287,9 @@ function updateRegistrationButton() {
     return;
   }
 
-  if (registrationFeedback === 'pending') {
+  if (registrationFeedback === 'pending' && totalPoints <= 0) {
     rankingSubmit.dataset.state = 'pending';
-    rankingSubmit.textContent = 'Pendent · reintent automàtic';
+    rankingSubmit.textContent = 'Enviament pendent';
     return;
   }
 
@@ -5379,7 +5380,7 @@ function queueRegistration(payload) {
 function scheduleRegistrationRetry(delay = 15000 + Math.random() * 10000) {
   clearTimeout(registrationRetryTimer);
   if (!registrationQueue.some(item => !item.blocked)) return;
-  registrationRetryTimer = setTimeout(flushRegistrationQueue, delay);
+  registrationRetryTimer = setTimeout(()=>{registrationRetryTimer=null;flushRegistrationQueue();}, delay);
 }
 
 function celebrateDailyLeader() {
@@ -5394,7 +5395,7 @@ function celebrateDailyLeader() {
   setTimeout(()=>overlay.remove(),4000);
 }
 async function flushRegistrationQueue() {
-  if (rankingBusy) return;
+  if (rankingBusy) {scheduleRegistrationRetry(5000+Math.random()*5000);return;}
   const item = registrationQueue.find(entry => !entry.blocked);
   if (!item) return;
   if (navigator.onLine === false) {
@@ -5404,6 +5405,7 @@ async function flushRegistrationQueue() {
     return;
   }
   clearTimeout(registrationRetryTimer);
+  registrationRetryTimer=null;
   clearTimeout(registrationFeedbackTimer);
   registrationSaving = true;
   registrationMessage = 'Registrant… Pots continuar jugant';
@@ -5413,8 +5415,8 @@ async function flushRegistrationQueue() {
   try {
     const data = await requestRanking({
       method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify(item.payload)
-    }, {onRetry:() => {
+      keepalive:true, body:JSON.stringify(item.payload)
+    }, {attempts:1,onRetry:() => {
       registrationMessage = 'Connexió lenta · reintentant…';
       updateRegistrationButton();
     }});
@@ -5445,17 +5447,19 @@ async function flushRegistrationQueue() {
   } finally {
     registrationSaving = false;
     setRankingBusy(false);
-    scheduleRegistrationRetry(Math.min(120000, 15000 * (item.failures || 1)) + Math.random() * 10000);
+    scheduleRegistrationRetry(item.failures ? Math.min(180000, 10000 * 2**Math.min(item.failures,4)) + Math.random()*15000 : 1000+Math.random()*4000);
     scheduleRankingRefresh();
   }
 }
 
 rankingForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (rankingBusy || !playerProfile || totalPoints <= 0 || registeredPoints === totalPoints) return;
+  if (!playerProfile || totalPoints <= 0 || registeredPoints === totalPoints) return;
   const {name,school,grade,schoolTown} = playerProfile;
   queueRegistration({name,school,grade,schoolTown,score:totalPoints});
-  flushRegistrationQueue();
+  registrationFeedback = 'pending';
+  updateRegistrationButton();
+  if (!rankingBusy && !registrationRetryTimer) scheduleRegistrationRetry(500 + Math.random()*4500);
 });
 
 window.addEventListener('online', () => {

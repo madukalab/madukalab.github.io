@@ -622,7 +622,7 @@ dialog[data-earned] .letter-seal {
 <form id="gift-form" hidden>
 <label for="gift-school">A quina escola vols regalar els punts?</label>
 <select id="gift-school" required></select>
-<button type="submit">Dona 10.000 punts</button>
+<button type="submit">Dona 100.000 punts</button>
 </form>
 <p id="feedback" aria-live="polite"></p>
 <div class="letter-actions">
@@ -986,7 +986,7 @@ const giftForm = document.querySelector("#gift-form");
 const giftSchool = document.querySelector("#gift-school");
 const giftButton = giftForm.querySelector("button");
 const giftKey = "maduka-advent-2026:school-gift";
-const giftPoints = 10000;
+const giftPoints = 100000;
 const rankingUrl = "https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChCE-r8rM7kWGsoMWG9RFl3ngeTcihUcjdTPHMPgqDiqz-2vrk/exec";
 let giftBusy = false;
 let giftSchools = new Map();
@@ -1013,7 +1013,7 @@ async function rankingRequest(payload) {
 
 async function openSchoolGift() {
   title.textContent = "24 de desembre";
-  question.textContent = "Tens 10.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
+  question.textContent = "Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
   document.querySelector("#scene-clue").hidden = true;
   form.hidden = true;
   delete feedback.dataset.success;
@@ -1022,7 +1022,7 @@ async function openSchoolGift() {
   try {
     const gift = getGift();
     if (gift?.sent) {
-      feedback.textContent = "Has regalat 10.000 punts a " + gift.school + ".";
+      feedback.textContent = "Has regalat 100.000 punts a " + gift.school + ".";
       return;
     }
     giftSchool.replaceChildren(new Option("Tria una escola", ""));
@@ -1083,7 +1083,7 @@ giftForm.addEventListener("submit", async event => {
       if (activeDay === 24 && dialog.open) {
         giftForm.hidden = true;
         completeChallenge();
-        feedback.textContent = "Has regalat 10.000 punts a " + gift.school + "!";
+        feedback.textContent = "Has regalat 100.000 punts a " + gift.school + "!";
       } else {
         solved.add(24);
         localStorage.setItem(storageKey, JSON.stringify([...solved]));

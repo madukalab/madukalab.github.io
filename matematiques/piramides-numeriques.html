@@ -3911,7 +3911,19 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     awardChime(special,record);
     if(document.hidden||raceReducedMotion()||!stage.animate)return;
     const rows=[...stage.querySelectorAll('.row')].reverse();
-    if (!movePieces('win')) rows.forEach((row,i)=>row.querySelectorAll('.cell').forEach(cell=>{const a=cell.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(-5px) scale(1.07)',offset:.42},{transform:'translateY(0) scale(1)}],{duration:380,delay:i*85,easing:'ease-out'});awardFlights.add(a);a.onfinish=a.oncancel=()=>awardFlights.delete(a);}));
+    if (!movePieces('win')) {
+      for (let rowIndex=0; rowIndex<rows.length; rowIndex++) {
+        const cellsInRow=rows[rowIndex].querySelectorAll('.cell');
+        for (const cell of cellsInRow) {
+          const motion=cell.animate(
+            [{transform:'translateY(0) scale(1)'},{transform:'translateY(-5px) scale(1.07)',offset:0.42},{transform:'translateY(0) scale(1)'}],
+            {duration:380,delay:rowIndex*85,easing:'ease-out'}
+          );
+          awardFlights.add(motion);
+          motion.onfinish=motion.oncancel=()=>awardFlights.delete(motion);
+        }
+      }
+    }
     const apex=stage.querySelector('.row .cell');if(!apex)return;
     const rect=apex.getBoundingClientRect();
     const banner=document.createElement('div');banner.className='victory-banner'+((special||marquezEnabled)?' victory-93':'');banner.setAttribute('aria-hidden','true');

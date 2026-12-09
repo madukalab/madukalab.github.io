@@ -383,7 +383,7 @@ body {
   z-index:4; left:0; width:100%; top:75%; clip-path:none; color:var(--ink); font-size:.72em;
 }
 .door[data-opening] .lid-front::after { animation:release-seal 220ms ease-out both; }
-.door[data-opening] .envelope-lid { animation:unseal-lid 1050ms both; }
+.door[data-opening] .envelope-lid { animation:unseal-lid 1050ms linear both; }
 .door[data-opening] .envelope-pocket { animation:paper-shadow 1050ms both; }
 .door[data-opening] .envelope-note { animation:withdraw-note 1050ms both; }
 @keyframes release-seal {
@@ -391,11 +391,11 @@ body {
 }
 @keyframes unseal-lid {
   0%,8% { transform:rotateX(0); z-index:3; }
-  20% { transform:rotateX(14deg); animation-timing-function:ease-in; }
+  20% { transform:rotateX(14deg); animation-timing-function:cubic-bezier(.42,0,.8,.65); }
   44.9% { transform:rotateX(89deg); z-index:3; }
   45% { transform:rotateX(90deg); z-index:0; }
   48% { transform:rotateX(102deg); z-index:0; animation-timing-function:ease-out; }
-  68% { transform:rotateX(164deg); }
+  68% { transform:rotateX(158deg); animation-timing-function:ease-in-out; }
   80%,100% { transform:rotateX(151deg); z-index:0; }
 }
 @keyframes paper-shadow {
@@ -404,8 +404,8 @@ body {
 }
 @keyframes withdraw-note {
   0%,44% {opacity:0;transform:translateY(4%);}
-  53% {opacity:1;transform:translateY(0);}
-  82% {opacity:1;transform:translate(1%,-53%) rotate(2deg);}
+  53% {opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.18,.65,.32,1);}
+  84% {opacity:1;transform:translate(1%,-54%) rotate(2.5deg);}
   100% {opacity:1;transform:translate(1%,-49%) rotate(1deg);}
 }
 @media (max-width:640px) {
@@ -587,6 +587,8 @@ dialog[data-earned] .letter-seal {
     to { transform:none; }
   }
 }
+dialog[data-closing] { pointer-events:none; }
+dialog[open][data-closing]::backdrop { animation:dim-paper-scene 280ms ease-in reverse both; }
 </style>
 <style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
 </head>
@@ -883,7 +885,11 @@ const doors = challenges.map((_, index) => {
     try { localStorage.setItem(openedKey + day, "1"); } catch {}
     door.dataset.opening = "";
     if (reducedMotion.matches) revealLetter();
-    else setTimeout(revealLetter, 1050);
+    else {
+      const motion = letter.getAnimations().find(a => a.animationName === "withdraw-note");
+      if (motion) motion.finished.then(revealLetter, revealLetter);
+      else revealLetter();
+    }
   });
   let previouslyOpened = solved.has(day);
   try { previouslyOpened ||= localStorage.getItem(openedKey + day) === "1"; } catch {}
@@ -932,8 +938,9 @@ function presentCard() {
   const dx = source.left + source.width / 2 - card.left - card.width / 2;
   const dy = source.top + source.height / 2 - card.top - card.height / 2;
   const scale = Math.min(1, source.width / card.width);
-  dialog.animate([
-    {transform:`translate(${dx}px,${dy}px) rotate(-4deg) scale(${scale})`,opacity:.45},
+  cardMotion = dialog.animate([
+    {transform:`translate(${dx}px,${dy}px) rotate(1deg) scale(${scale})`,opacity:.65},
+    {transform:`translate(${dx*.45}px,${dy*.45-20}px) rotate(${dx>0?2:-2}deg) scale(${.55+scale*.45})`,opacity:1,offset:.55},
     {transform:"translateY(-4px) rotate(.6deg) scale(1.012)",opacity:1,offset:.83},
     {transform:"none",opacity:1}
   ], {duration:480,easing:"cubic-bezier(.2,.72,.24,1)"});
@@ -1151,13 +1158,36 @@ replay.addEventListener("click", () => {
   rewardDay = activeDay;
   if (!reducedMotion.matches) celebrate();
   replay.disabled = true;
-  const timer = setTimeout(() => dialog.close(), reducedMotion.matches ? 0 : 680);
+  const timer = setTimeout(dismissCard, reducedMotion.matches ? 0 : 680);
   dialog.addEventListener("close", () => {
     clearTimeout(timer);
     replay.disabled = false;
   }, { once:true });
 });
-document.querySelector("#close").addEventListener("click", () => dialog.close());
+document.querySelector("#close").addEventListener("click", dismissCard);
+let cardMotion;
+function dismissCard() {
+  if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+  if (reducedMotion.matches) return dialog.close();
+  const door = doors[activeDay - 1];
+  const note = door.querySelector(".envelope-note");
+  const target = (note.disabled ? door : note).getBoundingClientRect();
+  const start = getComputedStyle(dialog).transform;
+  cardMotion?.cancel();
+  const card = dialog.getBoundingClientRect();
+  const x = target.left + target.width/2 - card.left - card.width/2;
+  const y = target.top + target.height/2 - card.top - card.height/2;
+  dialog.setAttribute("data-closing", "");
+  cardMotion = dialog.animate([
+    {transform:start, opacity:1},
+    {transform:`translate(${x}px,${y}px) scale(${target.width/card.width}) rotate(1deg)`,opacity:0}
+  ], {duration:280,easing:"cubic-bezier(.45,0,.65,1)"});
+  cardMotion.onfinish = () => dialog.close();
+}
+dialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  dismissCard();
+});
 function isBackdrop(event) {
   if (event.target !== dialog) return false;
   const bounds = dialog.getBoundingClientRect();
@@ -1170,10 +1200,12 @@ dialog.addEventListener("pointerdown", event => {
 });
 dialog.addEventListener("pointercancel", () => { pressedBackdrop = false; });
 dialog.addEventListener("click", event => {
-  if (pressedBackdrop && isBackdrop(event)) dialog.close();
+  if (pressedBackdrop && isBackdrop(event)) dismissCard();
   pressedBackdrop = false;
 });
 dialog.addEventListener("close", () => {
+  dialog.removeAttribute("data-closing");
+  cardMotion?.cancel();
   if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
   rewardDay = 0;
 });
@@ -1189,14 +1221,27 @@ function deliverStar(day) {
   const y = source.top + source.height / 2 - 13;
   const endX = destination.left + destination.width / 2 - 13;
   const endY = destination.top + destination.height / 2 - 13;
-  const flight = star.animate([
-    {transform:`translate(${x}px,${y}px) scale(.5)`},
-    {transform:`translate(${(x+endX)/2}px,${(y+endY)/2-52}px) scale(1.6) rotate(45deg)`},
-    {transform:`translate(${endX}px,${endY}px) scale(.55) rotate(90deg)`}
-  ], {duration:840,easing:"ease-in-out"});
-  flight.onfinish = () => {
+  // Sample a single arc so the trail and the star follow the same curve.
+  const lift = Math.min(115, Math.max(0, Math.min(y,endY)-12), Math.hypot(endX-x,endY-y)*.24);
+  const arc = Array.from({length:25}, (_,i) => {
+    const t = i/24, peak = 4*t*(1-t);
+    return {transform:`translate(${x+(endX-x)*t}px,${y+(endY-y)*t-lift*peak}px) rotate(${180*t}deg) scale(${.6+peak})`};
+  });
+  const timing = {duration:760,easing:"cubic-bezier(.32,.08,.28,1)"};
+  for (let i=1;i<=5;i++) {
+    const mote = star.cloneNode(true);
+    mote.style.fontSize = (14-i*2)+"px";
+    mote.style.padding = (6+i)+"px";
+    mote.style.opacity = .68-i*.1;
+    document.body.append(mote);
+    mote.animate(arc,{...timing,delay:i*21,fill:"backwards"}).onfinish = () => mote.remove();
+  }
+  star.animate(arc,timing).onfinish = () => {
     star.remove();
-    starLights[day - 1].animate([{transform:"scale(1.85)"},{transform:"scale(1)"}],{duration:380});
+    starLights[day - 1].animate([
+      {transform:"scale(1)"}, {transform:"scale(1.95) rotate(15deg)",offset:.28},
+      {transform:"scale(.92)",offset:.72}, {transform:"scale(1)"}
+    ],{duration:440,easing:"ease-out"});
   };
 }
 document.addEventListener("visibilitychange", refresh);

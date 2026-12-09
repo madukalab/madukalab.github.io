@@ -6546,9 +6546,10 @@ document.addEventListener('visibilitychange', () => {
     Rànquing d’escoles
     </h2>
 
-    <p class="school-ranking-intro">
-    Sumem la millor puntuació de cada àlies de l’escola.
-    </p>
+    <div class="school-rank-search">
+      <input id="school-ranking-search" type="search" placeholder="Busca la teva escola…" aria-label="Busca la teva escola per nom o població" aria-controls="school-ranking-body" autocomplete="off" spellcheck="false">
+      <p id="school-search-result" role="status"></p>
+    </div>
 
     <div class="school-ranking-scroll" id="school-ranking-viewport" role="region" aria-label="Classificació d’escoles. Desplaça’t per veure totes les posicions." tabindex="0">
     <table class="school-ranking-table">
@@ -6576,6 +6577,22 @@ document.addEventListener('visibilitychange', () => {
     `;
 
     layout.append(panel);
+    const schoolRankInput = get('school-ranking-search');
+    function filterSchoolRanks(resetScroll) {
+      const query = normalizeRankingSearch(schoolRankInput.value);
+      const rows = get('school-ranking-body').rows;
+      let count = 0;
+      for (const row of rows) {
+        row.hidden = !!query && !row.dataset.search.includes(query);
+        if (!row.hidden) count++;
+      }
+      get('school-search-result').textContent = !query || !rows.length ? '' :
+        count === 0 ? 'No hem trobat cap escola amb aquest nom o població.' :
+        count === 1 ? '1 escola trobada.' : count + ' escoles trobades.';
+      if (resetScroll) get('school-ranking-viewport').scrollTop = 0;
+    }
+    schoolRankInput.addEventListener('input', () => filterSchoolRanks(true));
+    schoolRankInput.addEventListener('search', () => filterSchoolRanks(true));
 
     // Activitat recent: targeta pròpia, visible damunt de les dues classificacions.
     const recentCard = individual.querySelector('.recent-players');
@@ -7415,6 +7432,7 @@ document.addEventListener('visibilitychange', () => {
 
         const townCell = document.createElement('td');
         townCell.textContent = schoolPresentation(school.name).town || '—';
+        row.dataset.search = normalizeRankingSearch(schoolCell.firstChild?.textContent + ' ' + townCell.textContent);
 
         const pointsCell = document.createElement('td');
         const pointsBadge = document.createElement('span');
@@ -7435,6 +7453,7 @@ document.addEventListener('visibilitychange', () => {
         body.append(row);
       });
 
+      filterSchoolRanks(false);
       schoolViewport.scrollTop = previousSchoolScroll;
 
       if (!previousSchoolPositions) previousSchoolPositions = new Map(currentSchoolPositions);
@@ -7989,16 +8008,17 @@ body:not(.marquez-theme) .ranking-toolbar #ranking-refresh{
 }
 body:not(.marquez-theme) .ranking-toolbar #ranking-refresh:hover{background:#ffffff33}
 body:not(.marquez-theme) .ranking-panel .ranking-search label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-body:not(.marquez-theme) #ranking-search{
+body:not(.marquez-theme) :is(#ranking-search,#school-ranking-search){
   box-sizing:border-box;width:100%;height:44px;border:1px solid var(--frame);border-radius:13px;
   background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23554098' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.7'/%3E%3Cpath d='M15 15L21 21'/%3E%3C/svg%3E") 13px center/19px no-repeat;
   padding:8px 12px 8px 40px;color:var(--deep);box-shadow:inset 0 2px 3px #3127620d;
 }
-body:not(.marquez-theme) #ranking-search:focus{outline:2px solid var(--team);outline-offset:1px}
-body:not(.marquez-theme) #school-ranking .school-ranking-intro{
-  display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:6px 12px;margin:0 0 12px;
-  background:#ffffffaf;border-radius:13px;border:1px solid var(--frame);color:var(--deep);font-weight:650;line-height:1.3;
-}
+body:not(.marquez-theme) :is(#ranking-search,#school-ranking-search):focus{outline:2px solid var(--team);outline-offset:1px}
+.school-rank-search{margin:0 0 12px}
+#school-ranking-search{font-size:16px;width:100%}
+#school-search-result{font-size:13px;margin:6px 0 0}
+#school-search-result:empty,#school-ranking-body tr[hidden]{display:none!important}
+body:not(.marquez-theme) #school-ranking-search{border-color:var(--frame)}
 body:not(.marquez-theme) .rankings-layout :is(#ranking-viewport .ranking-head,#school-ranking .school-ranking-table th){
   background:var(--deep);box-shadow:0 2px var(--team);color:white;
 }

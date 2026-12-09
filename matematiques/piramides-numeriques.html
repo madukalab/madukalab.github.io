@@ -4290,7 +4290,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     stage.classList.toggle('special-93', special);
     stage.classList.remove('special-93-finished', 'race-tower-wave');
     specialNotice.hidden = !special;
-    if (puzzleStarted && !special) movePieces('entry');
 
     get('puzzle-title').textContent = special
     ? 'Especial Márquez 93'
@@ -4612,7 +4611,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     startClock();
     announce('');
-    movePieces('entry');
     document.dispatchEvent(new Event('pyramid-session-started'));
     focusFirstInput();
   }

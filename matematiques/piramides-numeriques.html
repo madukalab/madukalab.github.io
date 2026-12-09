@@ -3902,7 +3902,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     awardChime(special,record);
     if(document.hidden||raceReducedMotion()||!stage.animate)return;
     const rows=[...stage.querySelectorAll('.row')].reverse();
-    if (!movePieces('win')) rows.forEach((row,i)=>row.querySelectorAll('.cell').forEach(cell=>{const a=cell.animate([{transform:'translateY(0)',filter:'brightness(1)'},{transform:'translateY(-5px) scale(1.07)',filter:'brightness(1.35)'},{transform:'translateY(0)',filter:'brightness(1)'}],{duration:380,delay:i*85,easing:'ease-out'});awardFlights.add(a);a.onfinish=a.oncancel=()=>awardFlights.delete(a);}));
+    if (!movePieces('win')) rows.forEach((row,i)=>row.querySelectorAll('.cell').forEach(cell=>{const a=cell.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(-5px) scale(1.07)',offset:.42},{transform:'translateY(0) scale(1)}],{duration:380,delay:i*85,easing:'ease-out'});awardFlights.add(a);a.onfinish=a.oncancel=()=>awardFlights.delete(a);}));
     const apex=stage.querySelector('.row .cell');if(!apex)return;
     const rect=apex.getBoundingClientRect();
     const banner=document.createElement('div');banner.className='victory-banner'+((special||marquezEnabled)?' victory-93':'');banner.setAttribute('aria-hidden','true');
@@ -3949,7 +3949,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       awardFlights.add(morph);
       morph.onfinish=()=>{awardFlights.delete(morph);chip.textContent='+'+formatBonus.format(share);chip.classList.add('is-points');};
       morph.oncancel=()=>awardFlights.delete(morph);
-      cell.animate([{filter:'brightness(1)'},{filter:'brightness(1.22)'},{filter:'brightness(1)'}],{duration:240});
       if(i%2===0) flyAward('',cell,points,duration, i%4===0?-25:25);
     }
     function frame(now) {
@@ -4208,36 +4207,33 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     pieceMotions.forEach((_, cell) => clearPieceMotion(cell));
   }
   function movePieces(kind, target) {
-    if (marquezEnabled || document.hidden || raceReducedMotion() || !window.gsap?.timeline) return false;
+    if (marquezEnabled || document.hidden || raceReducedMotion() || !window.gsap?.timeline ||
+        !window.matchMedia('(min-width: 701px)').matches) return false;
     try {
-      const rows = target ? [target.parentElement] : [...get('pyramid-rows').querySelectorAll('.row')].reverse();
-      rows.forEach((row, i) => {
-        const cells = target ? [target] : [...row.querySelectorAll('.cell')];
-        cells.forEach((cell, j) => {
-          clearPieceMotion(cell);
-          const entering = kind === 'entry';
-          const win = kind === 'win';
-          const state = { y: entering ? -13 : 0, size: entering ? .93 : 1 };
-          const draw = () => { cell.style.transform = 'translateY(' + state.y + 'px) scale(' + state.size + ')'; };
-          const motion = window.gsap.timeline({
-            delay: entering ? i * .052 + j * .019 : win ? i * .085 : 0,
-            onUpdate: draw,
-            onComplete: () => {
-              pieceMotions.delete(cell);
-              cell.style.removeProperty('transform');
-            }
-          });
-          pieceMotions.set(cell, motion);
-          if (entering) {
-            draw();
-            motion.to(state, { y: 0, size: 1, duration: .32, ease: 'back.out(1.65)' });
-          } else {
-            const apex = win && i === rows.length - 1;
-            motion.to(state, { y: apex ? -13 : win ? -7 : kind === 'type' ? -3 : -1, size: apex ? 1.14 : win ? 1.075 : kind === 'type' ? 1.07 : 1.04, duration: win ? .18 : kind === 'type' ? .11 : .075, ease: 'power2.out' })
-              .to(state, { y: 0, size: 1, duration: win ? .34 : kind === 'type' ? .2 : .14, ease: 'back.out(1.8)' });
-          }
-        });
+      const rowNodes = [...get('pyramid-rows').querySelectorAll('.row')].reverse();
+      const cells = target ? [target] : rowNodes.flatMap(row => [...row.querySelectorAll('.cell')]);
+      if (!cells.length) return false;
+      cells.forEach(clearPieceMotion);
+      const entering = kind === 'entry', win = kind === 'win', typing = kind === 'type';
+      const apex = win ? cells[0] : null;
+      const bodyCells = apex ? cells.slice(1) : cells;
+      const motion = window.gsap.timeline({
+        onComplete: () => {
+          cells.forEach(cell => { pieceMotions.delete(cell); window.gsap.set(cell,{clearProps:'transform'}); });
+        }
       });
+      cells.forEach(cell => pieceMotions.set(cell,motion));
+      if (entering) {
+        motion.fromTo(cells,{y:-13,scale:.93},{y:0,scale:1,duration:.32,stagger:.042,ease:'back.out(1.65)',clearProps:'transform'});
+      } else if (typing) {
+        motion.fromTo(cells,{y:0,scale:1},{y:-3,scale:1.07,duration:.11,ease:'power2.out'})
+          .to(cells,{y:0,scale:1,duration:.2,ease:'back.out(1.8)',clearProps:'transform'});
+      } else if (win) {
+        if (bodyCells.length) motion.to(bodyCells,{y:-7,scale:1.075,duration:.18,stagger:.045,ease:'power2.out'},0)
+          .to(bodyCells,{y:0,scale:1,duration:.34,stagger:.045,ease:'back.out(1.8)'},'>-.02');
+        if (apex) motion.to(apex,{y:-13,scale:1.14,duration:.2,ease:'power2.out'},'>-.02')
+          .to(apex,{y:0,scale:1,duration:.38,ease:'back.out(1.8)',clearProps:'transform'},'>-.02');
+      }
       return true;
     } catch (error) {
       stopPieceMotions();

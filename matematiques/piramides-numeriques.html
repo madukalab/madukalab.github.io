@@ -2907,7 +2907,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 </style>
 <script>(function(){var failed=false;function recover(){if(failed)return;failed=true;var m=document.getElementById('mat-onboard');if(m)m.remove();document.documentElement.classList.add('mat-recovery');}window.addEventListener('error',function(e){if(document.getElementById('mat-onboard')&&!e.target.tagName)recover();});window.addEventListener('unhandledrejection',function(){if(document.getElementById('mat-onboard'))recover();});window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!document.documentElement.classList.contains('mat-initialized'))recover();},1500);});})();</script><style id="maduka-wordmark-style">a.maduka-wordmark{font-family:Arial,Helvetica,sans-serif!important;font-weight:900!important;font-size:28px!important;letter-spacing:-1.6px!important;line-height:1!important;font-style:normal!important;text-transform:uppercase!important;text-decoration:none!important;white-space:nowrap!important;color:inherit!important;}@media(max-width:600px){a.maduka-wordmark{font-size:25px!important;letter-spacing:-1.4px!important}}</style>
 <script defer src="./vendor/gsap-3.13.0.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_light.min.js"></script>
+
 </head>
 
 <body class="entry-open">
@@ -3884,17 +3884,26 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   updateAwardSound();/* Sound toggle intentionally not displayed. */
   startButton.addEventListener('click',unlockAwardAudio);
   function awardChime(special,record){if(awardMuted||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
-  function lottieVictory(rect,special,record){
- if(!window.lottie)return false;
- try{
- const prop=k=>({a:0,k}), anim=(start,end,t=42)=>({a:1,k:[{t:0,s:start,e:end,i:{x:.65,y:1},o:{x:.2,y:0}},{t,s:end}]});
- const colors=record?[[1,.73,.12,1],[1,.93,.58,1]]:special?[[1,.16,.12,1],[1,.75,.12,1],[1,1,1,1]]:[[1,.75,.12,1],[.3,.75,.38,1],[1,.35,.3,1],[.3,.65,1,1]];
- const layers=Array.from({length:record?28:special?24:18},(_,i)=>{const a=i*2.39996,d=90+(i%6)*25;return {ddd:0,ind:i+1,ty:4,nm:'Estrella '+i,sr:1,ks:{o:{a:1,k:[{t:0,s:[0],e:[100],i:{x:.6,y:1},o:{x:.2,y:0}},{t:5,s:[100],e:[100],i:{x:.6,y:1},o:{x:.2,y:0}},{t:24,s:[100],e:[0],i:{x:.6,y:1},o:{x:.2,y:0}},{t:42,s:[0]}]},r:anim([0],[180+i*17]),p:anim([240,240,0],[240+Math.cos(a)*d,240+Math.sin(a)*d+35,0]),a:prop([0,0,0]),s:anim([55,55,100],[120,120,100],18)},shapes:[{ty:'sr',sy:1,pt:prop(5),p:prop([0,0]),r:prop(0),ir:prop(4+i%4),or:prop(10+i%6),is:prop(0),os:prop(0),d:1,nm:'Estrella'},{ty:'fl',c:prop(colors[i%colors.length]),o:prop(100),r:1}],ip:0,op:45,st:0,bm:0};});
- const host=document.createElement('div');host.style.cssText='position:fixed;pointer-events:none;z-index:10019;width:480px;height:480px;transform:translate(-50%,-50%);left:'+(rect.left+rect.width/2)+'px;top:'+(rect.top+rect.height/2)+'px';document.body.append(host);
- let player;try{player=window.lottie.loadAnimation({container:host,renderer:'svg',loop:false,autoplay:true,animationData:{v:'5.12.2',fr:30,ip:0,op:45,w:480,h:480,nm:'MADUKA celebració',ddd:0,assets:[],layers}})}catch(e){host.remove();return false}
- const cleanup=()=>{try{player.destroy()}finally{host.remove()}};player.addEventListener('complete',cleanup);setTimeout(()=>{if(host.isConnected)cleanup()},1800);return true;
- }catch{return false}
- }
+  let burstCanvas = null, burstContext = null, burstFrame = 0;
+  function burstConfetti(rect,special,record) {
+    if (!burstContext) {
+      burstCanvas=document.createElement('canvas');burstCanvas.setAttribute('aria-hidden','true');
+      burstCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10018';
+      document.body.appendChild(burstCanvas);burstContext=burstCanvas.getContext('2d',{alpha:true});
+      if(!burstContext)return;
+    }
+    cancelAnimationFrame(burstFrame);
+    const dpr=Math.min(window.devicePixelRatio||1,1.5),w=window.innerWidth,h=window.innerHeight;
+    burstCanvas.width=Math.round(w*dpr);burstCanvas.height=Math.round(h*dpr);burstContext.setTransform(dpr,0,0,dpr,0,0);
+    const colors=special?['#ff3838','#ffd34d','#ffffff']:['#ffc63d','#82bc51','#ff795f','#69a8ef'];
+    const count=record?36:special?28:20,originX=record?w/2:rect.left+rect.width/2,originY=record?h*.22:rect.top+rect.height/2;
+    const particles=Array.from({length:count},(_,i)=>{const a=Math.PI*2*i/count+(Math.random()-.5)*.24,v=70+Math.random()*65;return{x:originX,y:originY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-12,size:3+Math.random()*4,rotation:Math.random()*6.28,spin:(Math.random()-.5)*9,color:colors[i%colors.length]}});
+    const start=performance.now(),duration=900;
+    function draw(now){const t=Math.min(1,(now-start)/duration),sec=t*duration/1000;burstContext.clearRect(0,0,w,h);
+      for(const p of particles){burstContext.globalAlpha=1-t;burstContext.fillStyle=p.color;burstContext.save();burstContext.translate(p.x+p.vx*sec,p.y+p.vy*sec+155*sec*sec);burstContext.rotate(p.rotation+p.spin*sec);burstContext.fillRect(-p.size*.55,-p.size*.32,p.size*1.1,p.size*.64);burstContext.restore()}
+      burstContext.globalAlpha=1;if(t<1)burstFrame=requestAnimationFrame(draw);else{burstContext.clearRect(0,0,w,h);burstFrame=0}}
+    burstFrame=requestAnimationFrame(draw);
+  }
  function victoryBurst(earned,special){
     const previous=rankingHasSnapshot&&playerProfile?rankingEntries.find(e=>rankingPlayerKey(e)===rankingPlayerKey(playerProfile)):null;
     const record=!!(previous&&Number(previous.score)>0&&totalPoints>Number(previous.score)&&!recordCelebrated);
@@ -3911,9 +3920,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const gain=document.createElement('strong');gain.textContent='+'+formatBonus.format(earned)+' punts';banner.appendChild(gain);
     banner.style.left=(rect.left+rect.width/2)+'px';banner.style.top=Math.max(75,rect.top-12)+'px';document.body.appendChild(banner);
     const b=banner.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.65)'},{opacity:1,transform:'translate(-50%,-65%) scale(1.08)',offset:.22},{opacity:1,transform:'translate(-50%,-75%) scale(1)',offset:.7},{opacity:0,transform:'translate(-50%,-100%) scale(.95)'}],{duration:special?1700:1250,easing:'ease-out'});awardFlights.add(b);b.onfinish=b.oncancel=()=>{banner.remove();awardFlights.delete(b)};
-    if(lottieVictory(rect,special||marquezEnabled,record))return;
-    const count=record?48:special?36:marquezEnabled?30:24;
-    for(let i=0;i<count;i++){const p=document.createElement('i');p.className='victory-particle';p.setAttribute('aria-hidden','true');p.style.left=(record?window.innerWidth*(.1+.8*(i%12)/11):rect.left+rect.width/2)+'px';p.style.top=(record?window.innerHeight*.22:rect.top+rect.height/2)+'px';p.style.background=((special||marquezEnabled)?['#ff3838','#ffd34d','#fff']:['#ffc63d','#82bc51','#ff795f','#69a8ef'])[i%((special||marquezEnabled)?3:4)];document.body.appendChild(p);const angle=i*2.39996,dist=65+(i%7)*15;const f=p.animate([{opacity:0,transform:'translate(0,0) scale(.5)'},{opacity:1,offset:.12},{opacity:0,transform:'translate('+Math.cos(angle)*dist+'px,'+(Math.sin(angle)*dist+(record?170:35))+'px) rotate(260deg)'}],{duration:850+(i%5)*70,delay:180,easing:'ease-out'});awardFlights.add(f);f.onfinish=f.oncancel=()=>{p.remove();awardFlights.delete(f)};}
+    burstConfetti(rect,special||marquezEnabled,record);
   }
   function animateNormalAward(earned) {
     if (raceReducedMotion() || document.hidden || !points.animate) { showRaceScore(totalPoints); return; }
@@ -3949,7 +3956,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       awardFlights.add(morph);
       morph.onfinish=()=>{awardFlights.delete(morph);chip.textContent='+'+formatBonus.format(share);chip.classList.add('is-points');};
       morph.oncancel=()=>awardFlights.delete(morph);
-      if(i%2===0) flyAward('',cell,points,duration, i%4===0?-25:25);
     }
     function frame(now) {
       const ms=now-start;
@@ -4252,7 +4258,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
   function raceSolvedPulse(special) {}
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stopPieceMotions(); raceClearVisuals(); stopCelebration(); }
+    if (document.hidden) { stopPieceMotions(); if (burstFrame) cancelAnimationFrame(burstFrame); burstFrame=0; if (burstContext) burstContext.clearRect(0,0,window.innerWidth,window.innerHeight); raceClearVisuals(); stopCelebration(); }
   });
 
 

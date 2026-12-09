@@ -3080,7 +3080,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           </section>
 
           <section id="weekly-podium" class="card weekly-podium" aria-labelledby="weekly-title">
-<div class="weekly-heading"><h3 id="weekly-title">🏆 Podi setmanal</h3><span id="weekly-countdown"></span></div>
+<div class="weekly-heading"><h3 id="weekly-title">Podi setmanal</h3><span id="weekly-countdown"></span></div>
 <div id="weekly-top"></div>
 <p id="weekly-status" class="help">Carregant el podi…</p>
 </section>
@@ -5056,6 +5056,27 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
     return d.toISOString().slice(0,10);
   }
+  let weeklyIntroObserver;
+  let weeklyIntroPlayed = false;
+  function showWeeklyPodium(root) {
+    if (weeklyIntroPlayed || weeklyIntroObserver || !window.IntersectionObserver) return;
+    weeklyIntroObserver = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      weeklyIntroObserver.disconnect();
+      weeklyIntroObserver = null;
+      const crown = root.querySelector('.weekly-crown');
+      if (!crown) return;
+      weeklyIntroPlayed = true;
+      if (!window.gsap?.timeline || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const intro = window.gsap.timeline();
+      [3,2,1].forEach((rank,i) => {
+        const card = root.querySelector('[data-rank="'+rank+'"]');
+        intro.from(card,{opacity:0,y:24,duration:.36,ease:'back.out(1.3)',clearProps:'transform,opacity'},i*.18);
+      });
+      intro.from(crown,{opacity:0,y:-20,scale:.78,duration:.42,ease:'back.out(1.8)',clearProps:'transform,opacity'},.69);
+    },{threshold:.12});
+    weeklyIntroObserver.observe(root);
+  }
   function renderWeekly(data) {
     weeklySnapshot = data || null;
     const root = document.getElementById('weekly-top');
@@ -5069,7 +5090,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const card = document.createElement('div');
       card.className='weekly-step';
       card.dataset.rank=rank;
-      const medal=document.createElement('span');medal.className='weekly-medal';medal.textContent=['🥇','🥈','🥉'][rank-1];
+      const medal=document.createElement('span');medal.className='weekly-medal';medal.textContent=String(rank);
+      medal.setAttribute('aria-label','Posició '+rank);
+      if (rank===1 && player) {
+        const crown=document.createElement('img');
+        crown.className='weekly-crown';crown.alt='';crown.width=92;crown.height=67;
+        crown.src='./vendor/podi-corona.svg';
+        medal.append(crown);
+      }
       const person=document.createElement('div');person.className='weekly-person';
       const score=document.createElement('div');score.className='weekly-score';
       function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;el.title=value;parent.append(el);}
@@ -5080,6 +5108,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       card.append(medal,person,score);
       root.append(card);
     }
+    if(root.querySelector('.weekly-crown')) showWeeklyPodium(root);
     status.textContent=!valid?'Podi pendent de dades actualitzades.':data.rewardActive?'':'Premis escolars pendents d’activació.';
     updateWeeklyCountdown();
   }
@@ -7835,6 +7864,37 @@ body.marquez-theme .victory-banner strong{color:#fff1b0}
  panel.append(avatar);
 })();
 </script>
+<style id="weekly-figma">
+#weekly-podium {padding:clamp(14px,2vw,26px);padding-bottom:26px;container-type:inline-size}
+#weekly-podium .weekly-heading h3{font-size:clamp(22px,2.4vw,32px);font-weight:900;letter-spacing:-.03em}
+#weekly-countdown .weekly-time-unit{background:#193a30;border-radius:12px;box-shadow:0 3px #0e261d}
+#weekly-top{--coin:clamp(56px,7cqw,82px);gap:clamp(10px,1.4cqw,18px);align-items:stretch;padding-top:calc(var(--coin)*1.25 + 6px)}
+#weekly-podium #weekly-top [data-rank="2"]{--hi:#f2f6ff;--lo:#d7e1f2;--rim:#859bc2;--ink:#2b3d60;--prize:#506890;margin-top:42px}
+#weekly-podium #weekly-top [data-rank="1"]{--hi:#fff4bd;--lo:#ffdc68;--rim:#e19a19;--ink:#482907;--prize:#75400b}
+#weekly-podium #weekly-top [data-rank="3"]{--hi:#ffeadd;--lo:#f5c29c;--rim:#c47e49;--ink:#542e1c;--prize:#8b492a;margin-top:66px}
+#weekly-podium #weekly-top .weekly-step{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:8px;padding:calc(var(--coin)*.5 + 13px) clamp(8px,1.4cqw,20px) 18px;border:1.5px solid var(--rim);border-radius:22px;background:linear-gradient(var(--hi),var(--lo));color:var(--ink);box-shadow:0 5px var(--rim),0 9px 12px #23133212}
+#weekly-top .weekly-person{margin-top:auto}
+#weekly-top .weekly-person :is(strong,small){color:inherit;white-space:normal;overflow-wrap:anywhere;overflow:visible}
+#weekly-top .weekly-score{display:contents}
+#weekly-top .weekly-score strong{margin-bottom:auto;max-width:100%;font-size:clamp(19px,3cqw,36px);color:inherit;line-height:1.18}
+#weekly-podium #weekly-top .weekly-reward{box-sizing:border-box;width:100%;margin:12px 0 0;padding:12px 4px;background:var(--prize);color:white;border:0;border-radius:15px;gap:4px;overflow-wrap:anywhere}
+#weekly-top .weekly-reward b{font-size:clamp(16px,2.4cqw,28px)}
+#weekly-top .weekly-reward span{font-size:clamp(10px,1.05cqw,12px)}
+#weekly-podium #weekly-top .weekly-medal{position:absolute;top:calc(var(--coin)*-.5);left:calc(50% - var(--coin)*.5);display:grid;place-items:center;box-sizing:border-box;width:var(--coin);height:var(--coin);border:5px solid white;border-radius:50%;background:linear-gradient(var(--lo),var(--hi));box-shadow:inset 0 0 0 4px var(--rim),inset 0 7px 0 #ffffff80,0 4px var(--rim),0 7px 10px #20173826;font-size:calc(var(--coin)*.46);font-weight:900;color:var(--ink)}
+#weekly-top .weekly-crown{position:absolute;width:115%;height:auto;max-width:none;bottom:100%;left:-7.5%;pointer-events:none}
+@container (max-width:660px){
+#weekly-podium #weekly-top{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:48px;--coin:52px}
+#weekly-podium #weekly-top .weekly-step[data-rank]{margin-top:0;padding:36px 7px 10px;border-radius:16px}
+#weekly-top [data-rank="1"]{grid-column:1/-1;order:-1}
+#weekly-top .weekly-person strong{font-size:clamp(16px,4cqw,21px)}
+#weekly-top .weekly-person small{font-size:12px}
+#weekly-top .weekly-score strong{font-size:clamp(16px,4cqw,22px)}
+#weekly-podium #weekly-top .weekly-reward{padding:9px 3px;margin-top:4px;max-width:310px}
+#weekly-top .weekly-reward b{font-size:clamp(14px,3.8cqw,20px)}
+#weekly-podium .weekly-heading{justify-content:center;gap:14px}
+}
+@container (max-width:310px){#weekly-podium #weekly-top{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body>
 </html>
 

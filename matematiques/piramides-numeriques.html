@@ -2919,6 +2919,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 <style id="clean-pyramid-feedback">
 .play-area #status,.play-area #last-result{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;border:0!important}
 </style>
+<style id="ranking-movement-desktop-fix">
+@media (min-width:701px) {
+  #ranking-list li[data-rank] > strong { display:flex; flex-wrap:wrap; align-items:center; gap:4px; white-space:normal; overflow:visible; overflow-wrap:anywhere; min-width:0; }
+  #ranking-list li[data-rank] .ranking-movement, #school-ranking .school-movement { display:inline-flex; flex:none; align-items:center; margin-left:0; white-space:nowrap; visibility:visible; opacity:1; }
+  #school-ranking .school-ranking-table td:nth-child(2) { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+  #school-ranking .school-movement { margin-left:4px; }
+}
+</style>
 </head>
 
 <body class="entry-open">

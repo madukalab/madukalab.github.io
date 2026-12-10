@@ -3592,9 +3592,11 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let qualifiesForTimedBonus = false;
   let solved = 0;
   let cleanStreak = 0, puzzleHadError = false;
-  const maxStreakMultiplier=5;
+  const streakMultipliers=[1,1.1,1.2,1.3,2];
+  const maxStreakMultiplier=2;
+  const streakMultiplierFor=(count)=>streakMultipliers[Math.max(0,count-1)%5];
   let streakHudMotion=null, streakHudLastCount=0;
-  function updateStreakHud(factor=Math.min(maxStreakMultiplier,puzzleHadError?1:cleanStreak+1)){
+  function updateStreakHud(factor=streakMultiplierFor(puzzleHadError?1:cleanStreak+1), step=puzzleHadError?1:cleanStreak%5+1){
     const hud=get('streak-hud');
     const visible=cleanStreak>=2;
     const unlocked=hud.hidden&&visible;
@@ -3603,8 +3605,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     hud.hidden=!visible;
     hud.classList.toggle('streak-max',factor===maxStreakMultiplier);
     get('streak-count').textContent=formatBonus.format(cleanStreak);
-    get('streak-factor').textContent='×'+formatBonus.format(factor)+(factor===maxStreakMultiplier?' MÀXIM':' PUNTS');
-    hud.querySelectorAll('.streak-meter i').forEach((el,i)=>el.classList.toggle('active',i<factor));
+    get('streak-factor').textContent='×'+formatBonus.format(factor)+(factor===maxStreakMultiplier?' SUPER RATXA':' PUNTS');
+    hud.querySelectorAll('.streak-meter i').forEach((el,i)=>el.classList.toggle('active',i<step));
     if(!visible){streakHudMotion?.cancel();hud.classList.remove('streak-pop');return;}
     if((unlocked||changed)&&!document.hidden&&!raceReducedMotion()&&hud.animate){
       streakHudMotion?.cancel();
@@ -3989,8 +3991,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const tier=puzzle.levelMode;
     const words=tiers[tier]||tiers.base;
     if(!record&&!special&&!marquezEnabled)banner.dataset.rewardTier=tier;
-    const streakWords={3:'QUINA RATXA!',5:'IMPARABLE!',10:'ESTÀS EN FLAMES!',20:'LLEGENDA!'};
-    const streakWord=streakWords[cleanStreak];
+    const streakWords={3:'QUINA RATXA!',5:'SUPER RATXA!',10:'ESTÀS EN FLAMES!',20:'LLEGENDA!',25:'RATXA LLEGENDÀRIA!',50:'IMPARABLE!',100:'LLEGENDA ABSOLUTA!'};
+    const streakWord=streakWords[cleanStreak]||(cleanStreak>0&&cleanStreak%5===0?'SUPER RATXA!':null);
     banner.textContent=record?'NOU RÈCORD PERSONAL!':special?'PIRÀMIDE 93!':streakWord||words[solved%words.length];
     if(streakWord){const streak=document.createElement('span');streak.className='victory-streak';streak.textContent=cleanStreak+' PIRÀMIDES SEGUIDES';banner.appendChild(streak);}
     const gain=document.createElement('strong');gain.textContent='+'+formatBonus.format(earned)+' punts';banner.appendChild(gain);
@@ -4600,8 +4602,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const remaining = special ? sprintRemaining(duration) : 0;
       const bonus = special ? fixedBonus93 + remaining * sprintRate : 0;
       const basePoints = pointsFor(duration);
-      const multiplier = Math.min(maxStreakMultiplier,puzzleHadError ? 1 : cleanStreak + 1);
-      const ordinaryPoints = basePoints * multiplier;
+      const multiplier = streakMultiplierFor(puzzleHadError ? 1 : cleanStreak + 1);
+      const ordinaryPoints = Math.round(basePoints * multiplier);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
 
@@ -4627,7 +4629,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       solved++;
       cleanStreak = puzzleHadError ? 0 : cleanStreak + 1;
-      updateStreakHud(multiplier);
+      updateStreakHud(multiplier,cleanStreak ? (cleanStreak-1)%5+1 : 1);
 
       get('score').textContent =
       solved + (solved === 1 ? ' resolta' : ' resoltes');

@@ -3922,6 +3922,20 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       burstContext.globalAlpha=1;if(t<1)burstFrame=requestAnimationFrame(draw);else{burstContext.clearRect(0,0,w,h);burstFrame=0}}
     burstFrame=requestAnimationFrame(draw);
   }
+  // One composited light wave per reward, without a particle loop.
+  function rewardLight(x,y,size,impact=false){
+    const wave=document.createElement('span');
+    wave.setAttribute('aria-hidden','true');
+    Object.assign(wave.style,{position:'fixed',left:x+'px',top:y+'px',width:size+'px',height:size+'px',borderRadius:'50%',pointerEvents:'none',zIndex:impact?'10021':'1001',background:'radial-gradient(circle, transparent 34%, #fff2a54d 45%, #ffd45bbf 51%, #fff8d9 55%, #ffc04a80 59%, transparent 70%)',willChange:'transform, opacity'});
+    document.body.appendChild(wave);
+    const motion=wave.animate([
+      {transform:'translate(-50%,-50%) scale(.12)',opacity:0},
+      {transform:'translate(-50%,-50%) scale(.48)',opacity:1,offset:.19},
+      {transform:'translate(-50%,-50%) scale(1.12)',opacity:0}
+    ],{duration:impact?390:650,easing:'ease-out'});
+    awardFlights.add(motion);
+    motion.onfinish=motion.oncancel=()=>{wave.remove();awardFlights.delete(motion);};
+  }
  function victoryBurst(earned,special){
     const previous=rankingHasSnapshot&&playerProfile?rankingEntries.find(e=>rankingPlayerKey(e)===rankingPlayerKey(playerProfile)):null;
     const record=!!(previous&&Number(previous.score)>0&&totalPoints>Number(previous.score)&&!recordCelebrated);
@@ -3952,6 +3966,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const centerX=rect.left+rect.width/2, centerY=(rect.top+base.bottom)/2;
     banner.style.left=centerX+'px';banner.style.top=centerY+'px';document.body.appendChild(banner);
     const b=banner.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.45)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.13)',offset:.17},{opacity:1,transform:'translate(-50%,-50%) scale(.96)',offset:.29},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.40},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.78},{opacity:0,transform:'translate(-50%,-58%) scale(1.06)'}],{duration:special?1900:1400,easing:'linear'});awardFlights.add(b);b.onfinish=b.oncancel=()=>{banner.remove();awardFlights.delete(b)};
+    rewardLight(centerX,centerY,Math.min(540,Math.max(180,base.width*1.12)));
     burstConfetti(rect,special||marquezEnabled,record);
   }
   function animateNormalAward(earned) {
@@ -4005,7 +4020,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         displayed=before+Math.floor(earned*arrived/cells.length);
         showRaceScore(displayed);
         if(hit) hit.cancel();
-        hit=points.animate([{transform:'scale(1)'},{transform:'scale('+(arrived===cells.length?1.13:1.045)+')'},{transform:'scale(1)'}],{duration:arrived===cells.length?260:110,easing:'ease-out'});
+        const finalHit=arrived===cells.length;
+        if(finalHit){
+          const marker=points.getBoundingClientRect();
+          rewardLight(marker.left+marker.width/2,marker.top+marker.height/2,Math.min(260,Math.max(100,marker.width*1.3)),true);
+        }
+        hit=points.animate(finalHit?[{transform:'scale(1)'},{transform:'scale(1.21)',offset:.28},{transform:'scale(.97)',offset:.65},{transform:'scale(1)'}]:[{transform:'scale(1)'},{transform:'scale(1.045)'},{transform:'scale(1)'}],{duration:finalHit?330:110,easing:'ease-out'});
         hit.id='normal-award-hit';
         awardFlights.add(hit);
         const currentHit=hit;

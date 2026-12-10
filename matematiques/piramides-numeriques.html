@@ -8484,6 +8484,20 @@ dialog.addEventListener('close',()=>{clearTimeout(timer);(manualOpen?mail:docume
 document.addEventListener('player-profile-ready',()=>{queueMicrotask(show)});
 })();
 </script>
+<style id="maduka-support-parchment">
+body dialog#info-dialog.support-modal,body dialog#example-dialog.support-modal{box-sizing:border-box;width:min(650px,calc(100% - 24px));max-height:calc(100dvh - 28px);margin:auto;padding:12px;border:4px solid #49321c;border-radius:13px 8px 17px 9px;background:repeating-linear-gradient(5deg,transparent 0 32px,#53371d66 33px 35px,transparent 36px 68px),linear-gradient(110deg,#8c5c2c,#c99b54 30%,#91622f 70%,#65401e);box-shadow:inset 0 0 0 3px #d4ae6c,0 8px 0 #302116,0 24px 50px #0009;color:#493722;--ink:#493722;--muted:#715b3d;--line:#cbb389;--paper:#fff5db;--panel-dark:#493722;--panel-edge:#cbb389;--panel-soft:#f5e6c6;overflow:auto}
+body :is(#info-dialog,#example-dialog)[open]{animation:madukaNoticeIn .55s cubic-bezier(.2,.8,.2,1.12)}
+body :is(#info-dialog,#example-dialog)::backdrop{background:rgba(15,20,30,.76);backdrop-filter:none;-webkit-backdrop-filter:none}
+body :is(#info-dialog,#example-dialog) .support-modal-header{background:linear-gradient(#fffbed,#f1dfb5);color:#493722;border:0;border-bottom:1px solid #cbb389;border-radius:5px 5px 0 0;box-shadow:none;padding:18px clamp(12px,4vw,24px);gap:10px;min-height:0}
+body :is(#info-dialog,#example-dialog) .support-modal-header h2{color:#493722;font:900 clamp(19px,4vw,25px)/1.2 system-ui;margin:0}
+body :is(#info-dialog,#example-dialog) .support-modal-header::before,body :is(#info-dialog,#example-dialog) .support-modal-header::after{display:none}
+body :is(#info-dialog,#example-dialog) .support-modal-close{background:linear-gradient(#ffdc7c,#e9a02c 45%,#c47a1a);border:2px solid #a35b16;border-radius:10px;box-shadow:inset 0 2px 2px #fff5b9,0 3px 0 #784319;color:#442600;font:900 13px system-ui}
+body :is(#info-dialog,#example-dialog) .support-modal-body{background:radial-gradient(ellipse,#fffbed 30%,#f1dfb5 95%);color:#493722;padding:16px clamp(12px,4vw,24px) 24px;border-radius:0 0 5px 5px}
+body :is(#info-dialog,#example-dialog) :is(.game-info,.info-section,.example-steps,.info-lead,.info-highlight){color:#493722}
+body :is(#info-dialog,#example-dialog) .info-highlight{background:#f3e2b9;border-color:#cbb389}
+body :is(#info-dialog,#example-dialog) .info-section h3{color:#795020}
+@media(prefers-reduced-motion:reduce){body :is(#info-dialog,#example-dialog)[open]{animation:none}}
+</style>
 </body>
 </html>
 

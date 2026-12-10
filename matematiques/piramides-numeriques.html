@@ -2806,6 +2806,8 @@ body:not(.marquez-theme) #ranking-form.registration-dock button:not([data-state=
 body:not(.marquez-theme) .award-chip { background:#234332; color:#fff5c9; border:2px solid #e8ba56; font-size:clamp(20px,3vw,34px); font-weight:900; box-shadow:0 4px 16px #28452c44; }
 
 .normal-number-flight { min-width:1.6em; text-align:center; }
+.normal-number-flight::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:2.5em;height:.65em;transform-origin:0 50%;transform:translateY(-50%) rotate(var(--award-trail-angle,90deg));background:linear-gradient(90deg,#fff3b8c9 0%,#ffcc596e 35%,transparent 100%);clip-path:polygon(0 0,100% 50%,0 100%);pointer-events:none;}
+.normal-number-flight.is-points::before{background:linear-gradient(90deg,#fff8c9ed 0%,#ffce6580 40%,transparent 100%);}
 body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; color:#20382c; border-color:#fff1b1; }
 
 .recent-participants-card .daily-best-result .recent-player-result { flex-wrap:nowrap; align-items:center; gap:5px; }
@@ -3990,6 +3992,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const x=a.left+a.width/2,y=a.top+a.height/2,dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
       const chip=document.createElement('span');
       chip.className='award-chip normal-number-flight';
+      chip.style.setProperty('--award-trail-angle',Math.atan2(-dy,-dx)+'rad');
       chip.setAttribute('aria-hidden','true');
       chip.textContent=value;
       chip.style.left=x+'px';chip.style.top=y+'px';

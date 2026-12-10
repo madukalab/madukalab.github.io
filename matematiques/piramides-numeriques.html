@@ -3959,20 +3959,24 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const cells = [...stage.querySelectorAll('.row')].reverse().flatMap(row => [...row.querySelectorAll('.cell')]);
     if (!cells.length) { showRaceScore(target); return; }
     const interval = Math.min(65, 540 / Math.max(1,cells.length-1)), duration = 520;
-    const start = performance.now();
-    let launched=0, arrived=0, displayed=before;
     points.dataset.counting='true';
     showRaceScore(before);
+    // Batch all geometry reads before inserting or animating any chips.
+    const b=points.getBoundingClientRect();
+    const origins=cells.map(cell=>({rect:cell.getBoundingClientRect(),value:cell instanceof HTMLInputElement?cell.value:cell.textContent.trim()}));
+    const start = performance.now();
+    let launched=0, arrived=0, displayed=before, morphed=0, hit=null;
+    const active=[];
     function launch(cell,i) {
-      const value = cell instanceof HTMLInputElement ? cell.value : cell.textContent.trim();
+      const {value,rect:a}=origins[i];
       const share = Math.floor(earned*(i+1)/cells.length)-Math.floor(earned*i/cells.length);
-      const a=cell.getBoundingClientRect(), b=points.getBoundingClientRect();
       const x=a.left+a.width/2,y=a.top+a.height/2,dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
       const chip=document.createElement('span');
       chip.className='award-chip normal-number-flight';
       chip.setAttribute('aria-hidden','true');
       chip.textContent=value;
       chip.style.left=x+'px';chip.style.top=y+'px';
+      chip.style.willChange='transform, opacity';
       document.body.append(chip);
       const flight=chip.animate([
         {transform:'translate(-50%,-50%) scale(.8)',opacity:0},
@@ -3982,22 +3986,28 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       ],{duration,easing:'ease-in-out'});
       awardFlights.add(flight);
       flight.onfinish=flight.oncancel=()=>{chip.remove();awardFlights.delete(flight);};
-      const morph=chip.animate([{opacity:1},{opacity:1}],{duration:duration*.65});
-      awardFlights.add(morph);
-      morph.onfinish=()=>{awardFlights.delete(morph);chip.textContent='+'+formatBonus.format(share);chip.classList.add('is-points');};
-      morph.oncancel=()=>awardFlights.delete(morph);
+      active[i]={chip,flight,share};
     }
     function frame(now) {
       const ms=now-start;
       while(launched<cells.length && ms>=launched*interval) {launch(cells[launched],launched);launched++;}
+      while(morphed<launched) {
+        const item=active[morphed];
+        if(item.flight.currentTime===null || item.flight.currentTime<duration*.65) break;
+        if(item.chip.isConnected){item.chip.textContent='+'+formatBonus.format(item.share);item.chip.classList.add('is-points');}
+        morphed++;
+      }
       const next=Math.min(cells.length,Math.max(0,Math.floor((ms-duration)/interval)+1));
       if(next>arrived) {
         arrived=next;
         displayed=before+Math.floor(earned*arrived/cells.length);
         showRaceScore(displayed);
-        points.getAnimations().filter(a=>a.id==='normal-award-hit').forEach(a=>a.cancel());
-        const hit=points.animate([{transform:'scale(1)'},{transform:'scale('+(arrived===cells.length?1.13:1.045)+')'},{transform:'scale(1)'}],{duration:arrived===cells.length?260:110,easing:'ease-out'});
+        if(hit) hit.cancel();
+        hit=points.animate([{transform:'scale(1)'},{transform:'scale('+(arrived===cells.length?1.13:1.045)+')'},{transform:'scale(1)'}],{duration:arrived===cells.length?260:110,easing:'ease-out'});
         hit.id='normal-award-hit';
+        awardFlights.add(hit);
+        const currentHit=hit;
+        hit.onfinish=hit.oncancel=()=>awardFlights.delete(currentHit);
       }
       if(arrived<cells.length) celebrationFrame=requestAnimationFrame(frame);
       else {showRaceScore(target);delete points.dataset.counting;celebrationFrame=0;}

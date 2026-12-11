@@ -7838,6 +7838,7 @@ document.addEventListener('visibilitychange', () => {
       openers.set(dialog, trigger);
       dialog.showModal();
       dialog.scrollTop = 0;
+      dialog.querySelector('.support-modal-body').scrollTop = 0;
       document.body.classList.add('support-modal-open');
     });
   });
@@ -8489,6 +8490,7 @@ mail.addEventListener('click',()=>show(true));
 window.addEventListener('storage',e=>{if(e.key===key)refreshDot()});
 button.addEventListener('click',()=>{if(!done)finish();else dialog.close()});
 dialog.addEventListener('cancel',e=>{e.preventDefault();if(!done)finish();else dialog.close()});
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){finish();dialog.close();}});
 dialog.addEventListener('close',()=>{clearTimeout(timer);(manualOpen?mail:document.querySelector('#game-screen button:not([hidden]):not([disabled])'))?.focus({preventScroll:true})});
 document.addEventListener('player-profile-ready',()=>{queueMicrotask(show)});
 })();
@@ -8506,6 +8508,24 @@ body :is(#info-dialog,#example-dialog) :is(.game-info,.info-section,.example-ste
 body :is(#info-dialog,#example-dialog) .info-highlight{background:#f3e2b9;border-color:#cbb389}
 body :is(#info-dialog,#example-dialog) .info-section h3{color:#795020}
 @media(prefers-reduced-motion:reduce){body :is(#info-dialog,#example-dialog)[open]{animation:none}}
+</style>
+
+<style id="maduka-support-overflow-fix">
+body dialog#info-dialog.support-modal,body dialog#example-dialog.support-modal{max-width:calc(100% - 24px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;padding:clamp(7px,2vw,12px)}
+body dialog#info-dialog[open],body dialog#example-dialog[open]{display:flex;flex-direction:column}
+body :is(#info-dialog,#example-dialog) .support-modal-header{position:relative;flex:0 0 auto;box-sizing:border-box;width:100%;min-width:0;padding:12px clamp(10px,3vw,24px)}
+body :is(#info-dialog,#example-dialog) .support-modal-header h2{min-width:0;overflow-wrap:anywhere}
+body :is(#info-dialog,#example-dialog) .support-modal-body{flex:1 1 auto;min-height:0;min-width:0;width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;overflow-wrap:break-word;padding:14px clamp(10px,3vw,24px) 20px}
+body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{display:none}
+#info-dialog .game-info,#info-dialog .info-section{box-sizing:border-box;min-width:0;max-width:100%}
+#info-dialog .game-info table{width:100%;max-width:100%;table-layout:fixed}
+#info-dialog .game-info :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:7px 5px}
+#example-dialog .example{width:100%;max-width:100%;min-width:0;margin:8px auto 16px}
+#example-dialog .example .row{display:flex;justify-content:center;min-width:0;gap:clamp(3px,1vw,7px)}
+#example-dialog .example .cell{box-sizing:border-box;flex:0 1 64px;min-width:0;max-width:calc((100% - 21px)/4);height:clamp(32px,8vw,48px)}
+#example-dialog .example-steps{margin:8px 0 12px;line-height:1.5}
+#example-dialog .example-steps li{margin-bottom:7px}
+@media(max-height:650px){#example-dialog .example .cell{height:34px;font-size:19px}#example-dialog .example{gap:4px;margin:4px auto 10px}}
 </style>
 </body>
 </html>

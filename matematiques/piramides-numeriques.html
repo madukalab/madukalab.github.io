@@ -2929,7 +2929,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   #school-ranking .school-movement { margin-left:4px; }
 }
 </style>
-</head>
+<style>
+#fever-panel[hidden]{display:none!important}#fever-panel{display:flex;align-items:center;gap:9px;margin-top:5px;height:16px}.fever-active .streak-meter{display:none}.fever-track{flex:1;height:9px;border-radius:8px;background:#35120e;position:relative;overflow:visible}.fever-track #fever-fuel{height:100%;width:100%;transform-origin:left;border-radius:8px;background:repeating-linear-gradient(110deg,#ffdb69 0 5px,#ff7c22 5px 10px);box-shadow:0 0 9px #ff8a26;position:relative}.fever-track #fever-fuel:after{content:'✦';position:absolute;right:-5px;top:-8px;color:#fff4b1;font-size:21px;text-shadow:0 0 7px #ff4b00;animation:fever-spark .22s infinite alternate}#fever-clock{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff2b0}.streak-hud.fever-active{background:linear-gradient(135deg,#852d0e,#40140d);border-color:#ffb13b;animation:fever-glow .8s infinite alternate}.streak-hud.fever-urgent{animation-duration:.25s} .fever-urgent #fever-clock{color:#ffb1a1}@keyframes fever-glow{to{box-shadow:0 0 17px #ff6b22,inset 0 0 12px #ff792b55}}@keyframes fever-spark{to{opacity:.55}}@media(prefers-reduced-motion:reduce){.streak-hud.fever-active,#fever-fuel:after{animation:none!important}}
+</style></head>
 
 <body class="entry-open">
   <header class="site-header" id="site-header" inert>
@@ -3053,7 +3055,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
                   <small>Temps</small>
                   <strong id="elapsed" role="timer" aria-label="Temps transcorregut" aria-live="off">0:00</strong>
                 </div></div></header>
-              <div id="streak-slot"><div id="streak-hud" class="streak-hud" aria-live="polite" hidden><div class="streak-top"><span class="streak-flame" aria-hidden="true">🔥</span><span class="streak-label">RATXA <b id="streak-count">0</b></span><strong id="streak-factor">×1 PUNTS</strong></div><div class="streak-meter" aria-hidden="true"><i><span></span></i><i><span></span></i><i><span></span></i><i><span></span></i><i><span></span></i></div></div></div><div id="pyramid-rows"></div>
+              <div id="streak-slot"><div id="streak-hud" class="streak-hud" aria-live="polite" hidden><div class="streak-top"><span class="streak-flame" aria-hidden="true">🔥</span><span class="streak-label">RATXA <b id="streak-count">0</b></span><strong id="streak-factor">×1 PUNTS</strong></div><div class="streak-meter" aria-hidden="true"><i><span></span></i><i><span></span></i><i><span></span></i><i><span></span></i><i><span></span></i></div><div id="fever-panel" hidden><div class="fever-track"><div id="fever-fuel"></div></div><b id="fever-clock">20.0 s</b></div></div></div><div id="pyramid-rows"></div>
             </div>
 
             <div class="mm93-smoke mm93-smoke-left" aria-hidden="true">
@@ -3589,18 +3591,34 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let qualifiesForTimedBonus = false;
   let solved = 0;
   let cleanStreak = 0, puzzleHadError = false;
-  const streakMultipliers=[1,1.1,1.2,1.3,2];
-  const maxStreakMultiplier=2;
-  const streakMultiplierFor=(count)=>streakMultipliers[Math.max(0,count-1)%5];
+  const maxStreakMultiplier=5;
+  let feverDeadline=0, feverTimer=null;
+  function resetFever(){clearInterval(feverTimer);feverTimer=null;feverDeadline=0;cleanStreak=0;}
+  function syncFever(){if(feverDeadline && performance.now()>=feverDeadline) resetFever();}
+  const streakMultiplierFor=(count)=>Math.min(5,Math.max(1,count));
+  function paintFever(){
+    const left=Math.max(0,feverDeadline-performance.now());
+    if(!left){resetFever();updateStreakHud();return;}
+    get('fever-clock').textContent=(left/1000).toFixed(1)+' s';
+    get('fever-fuel').style.transform='scaleX('+left/20000+')';
+    get('streak-hud').classList.toggle('fever-urgent',left<=5000);
+  }
+  function startFever(){feverDeadline=performance.now()+20000;clearInterval(feverTimer);feverTimer=setInterval(paintFever,50);paintFever();}
   let streakHudMotion=null, streakHudLastCount=0;
-  function updateStreakHud(factor=streakMultiplierFor(puzzleHadError?1:cleanStreak+1), step=puzzleHadError?1:cleanStreak%5+1){
+  function updateStreakHud(){
+    syncFever();
+    const active=!!feverDeadline;
+    const factor=puzzleHadError?1:active?5:streakMultiplierFor(cleanStreak+1), step=factor;
     const hud=get('streak-hud');
-    const visible=cleanStreak>=2;
+    const visible=cleanStreak>=1;
     const unlocked=hud.hidden&&visible;
     const changed=cleanStreak!==streakHudLastCount;
     streakHudLastCount=cleanStreak;
     hud.hidden=!visible;
-    hud.classList.toggle('streak-max',factor===maxStreakMultiplier);
+    hud.classList.toggle('streak-max',active);
+    hud.classList.toggle('fever-active',active);
+    if(!active)hud.classList.remove('fever-urgent');
+    get('fever-panel').hidden=!active;
     get('streak-count').textContent=formatBonus.format(cleanStreak);
     get('streak-factor').textContent='×'+formatBonus.format(factor)+(factor===maxStreakMultiplier?' SUPER RATXA':' PUNTS');
     hud.querySelectorAll('.streak-meter i').forEach((el,i)=>el.classList.toggle('active',i<step));
@@ -4601,7 +4619,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const remaining = special ? sprintRemaining(duration) : 0;
       const bonus = special ? fixedBonus93 + remaining * sprintRate : 0;
       const basePoints = pointsFor(duration);
-      const multiplier = streakMultiplierFor(puzzleHadError ? 1 : cleanStreak + 1);
+      syncFever();
+      const multiplier = puzzleHadError ? 1 : feverDeadline ? 5 : streakMultiplierFor(cleanStreak + 1);
       const ordinaryPoints = Math.round(basePoints * multiplier);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
@@ -4627,8 +4646,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       lastResult.hidden = false;
 
       solved++;
-      cleanStreak = puzzleHadError ? 0 : cleanStreak + 1;
-      updateStreakHud(multiplier,cleanStreak ? (cleanStreak-1)%5+1 : 1);
+      if(puzzleHadError) resetFever();
+      else {cleanStreak++;if(cleanStreak===4&&!feverDeadline)startFever();}
+      updateStreakHud();
 
       get('score').textContent =
       solved + (solved === 1 ? ' resolta' : ' resoltes');
@@ -4675,7 +4695,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (wrong) {
         errors++;
         puzzleHadError = true;
-        cleanStreak = 0;
+        resetFever();
         updateStreakHud();
         tile.element.setAttribute('aria-invalid', 'true');
       } else {
@@ -4744,7 +4764,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     button.addEventListener('click', () => {
       if (mode === button.dataset.mode) return;
 
-      if(puzzleStarted && transition===null) cleanStreak=0;
+      if(puzzleStarted && transition===null) resetFever();
       mode = button.dataset.mode;
 
       modes.forEach(item => {
@@ -4778,7 +4798,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   restart.addEventListener('click', () => {
     if (!puzzleStarted || transition !== null) return;
 
-    cleanStreak=0;
+    resetFever();
     puzzleHadError=true;
     updateStreakHud();
     renderPuzzle();

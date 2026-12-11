@@ -7735,6 +7735,7 @@ document.addEventListener('visibilitychange', () => {
       });
       select.append(new Option('Una altra escola…', '__other__'));
       select.value = names.includes(selected) || selected === '__other__' ? selected : '';
+      window.madukaNoticeSchoolCount = names.length;
       if (schoolRankingEntries.length) renderSchools(schoolRankingEntries);
     };
 
@@ -8469,7 +8470,7 @@ const dialog=document.getElementById('maduka-official-notice'),copy=dialog.query
 const lines=[
 ['Des que es va crear el joc de les piràmides, no ha parat d’evolucionar i incorporar novetats per aconseguir la millor versió del joc.',''],
 ['Si aquests dies observeu alguns canvis, no patiu! Continuem treballant per oferir-vos una experiència cada cop més divertida, emocionant i plena de sorpreses.',''],
-['Ja som 53 escoles inscrites! 🎉','notice-highlight'],
+['Ja som 56 escoles inscrites! 🎉','notice-highlight'],
 ['Us animem a compartir el joc amb altres escoles que conegueu. Com més escoles i jugadors siguem, més emocionant serà el rànquing!',''],
 ['Encara ens queden moltes novetats per descobrir i grans reptes per superar.',''],
 ['Gràcies per formar part d’aquesta aventura!','notice-highlight'],
@@ -8483,7 +8484,7 @@ const mail=document.getElementById('maduka-notice-mail'),dot=mail.querySelector(
 let manualOpen=false;
 function refreshDot(){dot.hidden=shown||seen()}
 refreshDot();
-function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
+function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;const count=window.madukaNoticeSchoolCount;if(Number.isInteger(count)&&count>=56){lines[2][0]=`Ja som ${count} escoles inscrites! 🎉`;nodes[2].previousElementSibling.textContent=lines[2][0];nodes[2].parentElement.setAttribute('aria-label',lines[2][0]);if(done)nodes[2].textContent=lines[2][0]}try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
 mail.addEventListener('click',()=>show(true));
 window.addEventListener('storage',e=>{if(e.key===key)refreshDot()});
 button.addEventListener('click',()=>{if(!done)finish();else dialog.close()});

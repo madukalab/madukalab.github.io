@@ -3444,7 +3444,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   <dialog id="info-dialog" class="support-modal" aria-labelledby="info-dialog-title">
     <header class="support-modal-header">
       <h2 id="info-dialog-title">Informació del joc</h2>
-      <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
+      <button type="button" class="support-modal-close" data-close-support autofocus aria-label="Tanca la finestra">×</button>
     </header>
     <div class="support-modal-body"><div class="game-info">
       <p class="info-lead"><strong>Cada casella és la suma de les dues que té just a sota.</strong> Completa tots els buits per resoldre la piràmide.</p>
@@ -3512,7 +3512,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   <dialog id="example-dialog" class="support-modal" aria-labelledby="example-dialog-title">
     <header class="support-modal-header">
       <h2 id="example-dialog-title">Un exemple, pas a pas</h2>
-      <button type="button" class="support-modal-close" data-close-support autofocus>Tanca ×</button>
+      <button type="button" class="support-modal-close" data-close-support autofocus aria-label="Tanca la finestra">×</button>
     </header>
     <div class="support-modal-body"><div
             class="example"
@@ -8548,7 +8548,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 #maduka-settings p{font:13px/1.5 system-ui;color:#715b3d;margin:6px 0}
 @media(prefers-reduced-motion:reduce){#maduka-settings[open]{animation:none}}
 </style>
-<dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button">Tanca ×</button></header><div class="settings-paper">
+<dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button" aria-label="Tanca la configuració">×</button></header><div class="settings-paper">
 <section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
 <section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
 <section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Redueix les animacions de celebració i de puntuació.</p></section>
@@ -8575,6 +8575,17 @@ document.addEventListener('fullscreenchange',()=>{$('ms-full').textContent=docum
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(ctx&&cfg.music)start()});document.addEventListener('click',()=>{if(cfg.music&&!timer)start()},{once:true});
 })();
 </script>
+<style id="maduka-modal-header-polish">
+body dialog#info-dialog.support-modal,body dialog#example-dialog.support-modal,body dialog#maduka-settings{padding:10px;gap:0;align-items:stretch}
+body :is(#info-dialog,#example-dialog) .support-modal-header,body #maduka-settings header{box-sizing:border-box;position:relative;inset:auto;display:flex;align-items:center;justify-content:space-between;align-self:stretch;flex:0 0 auto;width:100%;max-width:none;min-width:0;margin:0;padding:14px 18px;gap:12px;border:0;border-bottom:1px solid #c6a674;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#fff5d9,#ead3a3);box-shadow:none;text-shadow:none;transform:none}
+body :is(#info-dialog,#example-dialog) .support-modal-header h2,body #maduka-settings h2{flex:1;min-width:0;margin:0;color:#493722;font:850 clamp(18px,3.8vw,23px)/1.2 system-ui;text-shadow:none;letter-spacing:-.4px}
+body :is(#info-dialog,#example-dialog) .support-modal-header .support-modal-close,body #maduka-settings #ms-close{box-sizing:border-box;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-height:38px;min-width:38px;padding:0;margin:0;border:1px solid #b58a4b;border-radius:10px;background:linear-gradient(#fff0c4,#e7bd72);color:#795020;box-shadow:0 2px 0 #b58a4b;font:600 27px/1 system-ui;text-shadow:none;transform:none}
+body :is(#info-dialog,#example-dialog) .support-modal-header .support-modal-close:hover,body #maduka-settings #ms-close:hover{background:#ffdf91;color:#493722}
+body :is(#info-dialog,#example-dialog) .support-modal-close:focus,body #maduka-settings #ms-close:focus{outline:none}
+body :is(#info-dialog,#example-dialog) .support-modal-close:focus-visible,body #maduka-settings #ms-close:focus-visible{outline:2px solid #795020;outline-offset:3px}
+body :is(#info-dialog,#example-dialog) .support-modal-body,body #maduka-settings .settings-paper{box-sizing:border-box;align-self:stretch;width:100%;max-width:none;margin:0;border-radius:0 0 7px 7px}
+@media(max-width:480px){body :is(#info-dialog,#example-dialog) .support-modal-header,body #maduka-settings header{padding:12px}}
+</style>
 </body>
 </html>
 

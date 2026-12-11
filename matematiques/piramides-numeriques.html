@@ -3144,7 +3144,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         <div class="maduka-notice-toolbar"><button type="button" class="maduka-toolbar-button" data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog" aria-label="Informació del joc" title="Informació del joc"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#ffeac0" stroke="#795020" stroke-width="2"/><circle cx="16" cy="10" r="1.6" fill="#795020"/><path d="M16 14v8" stroke="#795020" stroke-width="3" stroke-linecap="round"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog" aria-label="Veure’n un exemple" title="Veure’n un exemple"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 8Q10 4 3 7v18q7-3 13 1 6-4 13-1V7q-7-3-13 1Z" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" stroke="#a87536" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" id="maduka-notice-mail" aria-label="Llegir el comunicat oficial" title="Comunicats oficials" aria-haspopup="dialog" aria-controls="maduka-official-notice">
         <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="#f8df9c" stroke="#795020" stroke-width="1.8"/><path d="M4 24 13 15m15 9-9-9" fill="none" stroke="#b37c34" stroke-width="1.5"/><path d="m4 8 12 10L28 8" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="18" r="3" fill="#a84a37"/></svg>
         <span class="notice-unread" hidden aria-hidden="true"></span>
-      </button></div>
+      </button><button type="button" class="maduka-toolbar-button" id="maduka-settings-button" aria-label="Configuració" title="Configuració" aria-haspopup="dialog" aria-controls="maduka-settings"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="#ffeac0" stroke="#795020" stroke-width="1.6"><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v3l3 3-3 5-4-1-3 2-1 3h-6l-1-3-3-2-4 1-3-5 3-3v-3l-3-3 3-5 4 1 3-2z"/><circle cx="16" cy="17" r="5" fill="#b78039"/></g></svg></button></div>
       <aside class="card" aria-labelledby="mode-title">
         <h2 id="mode-title">Quin repte vols?</h2>
 
@@ -3918,7 +3918,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
 
   let awardAudio=null, awardMuted=false, awardSoundGeneration=0, recordCelebrated=false;
-  try { awardMuted=localStorage.getItem('maduka.award.muted')==='1'; } catch {}
+  try { awardMuted=localStorage.getItem('maduka.award.muted')!=='0'; } catch {}
   const awardSoundButton=document.createElement('button');
   awardSoundButton.type='button';awardSoundButton.className='award-sound-toggle';
   function updateAwardSound(){awardSoundButton.textContent=awardMuted?'🔇':'🔊';awardSoundButton.setAttribute('aria-label',awardMuted?'Activa els sons de celebració':'Silencia els sons de celebració');awardSoundButton.setAttribute('aria-pressed',String(!awardMuted));}
@@ -3926,7 +3926,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   awardSoundButton.addEventListener('click',()=>{awardMuted=!awardMuted;awardSoundGeneration++;try{localStorage.setItem('maduka.award.muted',awardMuted?'1':'0')}catch{}updateAwardSound();if(!awardMuted)unlockAwardAudio();});
   updateAwardSound();/* Sound toggle intentionally not displayed. */
   startButton.addEventListener('click',unlockAwardAudio);
-  function awardChime(special,record){if(awardMuted||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
+  window.addEventListener('maduka-effects-change',e=>{awardMuted=!e.detail.enabled;awardSoundGeneration++;updateAwardSound();if(!awardMuted)unlockAwardAudio();});
+  window.addEventListener('maduka-effects-preview',()=>{unlockAwardAudio();if(awardAudio)awardAudio.resume().then(()=>awardChime(false,false)).catch(()=>{});});
+  function awardChime(special,record){if(awardMuted||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(Math.max(.001,.06*(window.madukaSettings?.effectsVolume??75)/100),at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
   let burstCanvas = null, burstContext = null, burstFrame = 0;
   function burstConfetti(rect,special,record) {
     if (!burstContext) {
@@ -4241,7 +4243,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const raceTimers = new Set();
 
   function raceReducedMotion() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return document.body.classList.contains('maduka-light-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   function raceLater(callback, delay) {
     const timer = setTimeout(() => {
@@ -8527,6 +8529,52 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 #example-dialog .example-steps li{margin-bottom:7px}
 @media(max-height:650px){#example-dialog .example .cell{height:34px;font-size:19px}#example-dialog .example{gap:4px;margin:4px auto 10px}}
 </style>
+<style id="maduka-settings-css">
+.maduka-notice-toolbar{flex-wrap:wrap;gap:clamp(5px,1vw,12px)}
+#maduka-settings{box-sizing:border-box;width:min(490px,calc(100% - 24px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:10px;border:4px solid #49321c;border-radius:13px 8px 17px 9px;background:linear-gradient(110deg,#8c5c2c,#c99b54 30%,#91622f 70%,#65401e);box-shadow:inset 0 0 0 3px #d4ae6c,0 8px 0 #302116,0 24px 50px #0009;color:#493722;overflow:hidden}
+#maduka-settings[open]{display:flex;flex-direction:column;animation:madukaNoticeIn .4s ease}
+#maduka-settings::backdrop{background:#0f141ec2}
+#maduka-settings header{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f1dfb5;padding:12px;border-radius:6px 6px 0 0}
+#maduka-settings h2{margin:0;color:#493722;font:900 23px system-ui}
+#maduka-settings .settings-paper{min-height:0;overflow:auto;scrollbar-width:none;background:radial-gradient(ellipse,#fffbed,#f1dfb5);padding:12px 18px 20px;border-radius:0 0 6px 6px}
+#maduka-settings .settings-paper::-webkit-scrollbar{display:none}
+#maduka-settings section{padding:12px 0;border-bottom:1px solid #cbb389}
+#maduka-settings section:last-child{border:0}
+#maduka-settings label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#493722;font:700 15px system-ui;margin:8px 0}
+#maduka-settings input[type=checkbox]{appearance:auto;width:22px;height:22px;accent-color:#a66b25;flex:none}
+#maduka-settings input[type=range]{width:100%;accent-color:#a66b25}
+#maduka-settings select{width:100%;box-sizing:border-box;background:#fff8e6;color:#493722;border:1px solid #cbb389;padding:9px;border-radius:8px}
+#maduka-settings button{border:2px solid #a35b16;border-radius:9px;background:linear-gradient(#ffdc7c,#e9a02c);color:#442600;padding:9px 12px;font-weight:800;cursor:pointer}
+#maduka-settings p{font:13px/1.5 system-ui;color:#715b3d;margin:6px 0}
+@media(prefers-reduced-motion:reduce){#maduka-settings[open]{animation:none}}
+</style>
+<dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button">Tanca ×</button></header><div class="settings-paper">
+<section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
+<section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
+<section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Redueix les animacions de celebració i de puntuació.</p></section>
+<section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
+</div></dialog>
+<script id="maduka-settings-script">
+(()=>{
+const $=id=>document.getElementById(id),d=$('maduka-settings'),op=$('maduka-settings-button'),key='maduka.settings.v1';
+let cfg={music:false,track:'adventure',volume:35,effects:false,effectsVolume:75,light:false};
+try{cfg={...cfg,...JSON.parse(localStorage.getItem(key)||'{}')};cfg.effects=localStorage.getItem('maduka.award.muted')==='0'}catch{}
+window.madukaSettings=cfg;
+let ctx,bus,timer=0,step=0;
+const songs={adventure:{notes:[57,64,69,67,65,64,60,64,55,62,67,65,64,62,59,62],beat:420,type:'triangle'},chill:{notes:[60,64,67,72,67,64,62,67,57,60,64,69,64,60,55,59],beat:680,type:'sine'},arcade:{notes:[60,67,72,76,72,67,64,67,57,64,69,72,69,64,62,67],beat:230,type:'triangle'},epic:{notes:[48,55,60,63,60,55,46,53,58,62,58,53,44,51,56,60],beat:330,type:'triangle'}};
+function stop(){clearInterval(timer);timer=0;if(bus&&ctx)bus.gain.setTargetAtTime(0,ctx.currentTime,.025)}
+function note(){if(!ctx||ctx.state!=='running'||document.hidden)return;const song=songs[cfg.track]||songs.adventure,t=ctx.currentTime,n=song.notes[step++%song.notes.length],o=ctx.createOscillator(),g=ctx.createGain();o.type=song.type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+song.beat/1000*.9);o.connect(g);g.connect(bus);o.start(t);o.stop(t+song.beat/1000)}
+function start(){stop();if(!cfg.music||document.hidden)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
+function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}document.body.classList.toggle('maduka-light-motion',cfg.light);$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
+$('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;$('ms-light').checked=cfg.light;save();
+$('ms-music').onchange=e=>{cfg.music=e.target.checked;save();start()};$('ms-track').onchange=e=>{cfg.track=e.target.value;step=0;save();start()};$('ms-volume').oninput=e=>{cfg.volume=+e.target.value;save();if(bus&&ctx&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025)};
+$('ms-effects').onchange=e=>{cfg.effects=e.target.checked;save();window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}))};$('ms-ev').oninput=e=>{cfg.effectsVolume=+e.target.value;save()};$('ms-preview').onclick=()=>window.dispatchEvent(new Event('maduka-effects-preview'));$('ms-light').onchange=e=>{cfg.light=e.target.checked;save()};
+op.onclick=()=>{d.showModal();d.querySelector('.settings-paper').scrollTop=0};$('ms-close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});d.addEventListener('close',()=>op.focus({preventScroll:true}));
+$('ms-full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen()}else throw Error();}catch{$('ms-status').textContent='Pantalla completa no disponible en aquest dispositiu.'}};
+document.addEventListener('fullscreenchange',()=>{$('ms-full').textContent=document.fullscreenElement?'Surt de pantalla completa':'⛶ Pantalla completa'});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(ctx&&cfg.music)start()});document.addEventListener('click',()=>{if(cfg.music&&!timer)start()},{once:true});
+})();
+</script>
 </body>
 </html>
 

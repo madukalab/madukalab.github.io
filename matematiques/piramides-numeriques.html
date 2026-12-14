@@ -626,15 +626,20 @@ aside details > p {
 #presence-panel {width:100%;min-width:0;text-align:center;font-size:13px;margin:0 0 16px;padding:17px;border-radius:20px;background:linear-gradient(115deg,#eefaf0,#fbfff7);border:1px solid #abd9bd;color:#22583e}
 #presence-title{display:flex;align-items:center;justify-content:center;gap:9px;font-size:clamp(17px,3vw,22px);color:#144931;margin:0}
 #online-count{font:800 15px/1.6 system-ui;background:#126540;color:white;border-radius:18px;padding:0 10px}
-#online-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px;list-style:none;padding:0;margin:13px auto}
-#online-list:empty{margin:0}
-#online-list li{display:flex;align-items:center;text-align:left;gap:11px;padding:10px 13px;background:#ffffffd9;border:1px solid #d5ecda;border-radius:14px;min-width:0;overflow-wrap:anywhere}
-#online-list b{display:block;color:#193e30;font-size:15px}
+#online-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;text-align:left;margin-top:8px;color:#214b39;font-size:14px}
+#online-table :is(th,td){padding:10px 12px;overflow-wrap:anywhere;vertical-align:middle}
+#online-table th{background:#d7f0df;color:#16543c;font-weight:850}
+#online-table td{background:#ffffffdc}
+#online-table tr>:first-child{border-radius:11px 0 0 11px}
+#online-table tr>:last-child{border-radius:0 11px 11px 0;text-align:right;font-weight:850;font-variant-numeric:tabular-nums}
+#online-table td span{display:flex;align-items:center;gap:10px}
+#online-list b{min-width:0;color:#193e30}
+@media(max-width:700px){#presence-panel.card{padding:10px 6px}#online-table{font-size:clamp(11px,2.7vw,13px)}#online-table :is(th,td){padding:9px 3px}#online-table td span{gap:3px}#online-table #online-list i{display:none}#online-table td b:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#13b96a;margin-right:3px}}
 #online-list i{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 18px system-ui;color:#183541}
 #online-list i:after{content:'';position:absolute;bottom:0;right:0;width:10px;height:10px;background:#13b96a;border:2px solid white;border-radius:50%}
 #online-more{display:block;margin:10px auto;padding:7px 18px;border:0;border-radius:18px;background:#166342;color:white;font-size:14px}
 #presence-panel [hidden]{display:none!important}
-@media(prefers-reduced-motion:no-preference){#presence-title .online-dot{animation:onlineGlow 2s infinite}#online-list li{animation:onlineArrive .25s ease-out}}
+@media(prefers-reduced-motion:no-preference){#presence-title .online-dot{animation:onlineGlow 2s infinite}#online-list tr{animation:onlineArrive .25s ease-out}}
 @keyframes onlineGlow{50%{box-shadow:0 0 0 6px #14ba690e}}
 @keyframes onlineArrive{from{opacity:0;transform:translateY(5px)}}
 .online-dot:not([hidden]) {display:inline-block;width:9px;height:9px;border-radius:50%;background:#12b96c;box-shadow:0 0 0 3px #14ba6926;flex:none;margin:0 4px;vertical-align:middle}
@@ -3144,9 +3149,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <p id="ranking-search-status" class="help" role="status" aria-live="polite"></p>
           </div>
 
-          <section id="presence-panel" class="card" hidden aria-labelledby="presence-title">
-            <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">0</span></h2>
-            <ul id="online-list"></ul>
+          <section id="presence-panel" class="card" aria-labelledby="presence-title">
+            <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
+            <table id="online-table" aria-labelledby="presence-title">
+              <colgroup><col style="width:29%"><col style="width:31%"><col style="width:22%"><col style="width:18%"></colgroup>
+              <thead><tr><th scope="col">Nom</th><th scope="col">Escola</th><th scope="col">Lloc</th><th scope="col">Punts</th></tr></thead>
+              <tbody id="online-list"></tbody>
+            </table>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
             <button type="button" id="online-more" hidden aria-controls="online-list">Mostra’n més</button>
 
@@ -4904,6 +4913,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const isAdventGift = entry => /^(?:(?:Advent26|Maduka1000)-[a-f0-9]{16}|DailyGold-\d{4}-\d{2}-\d{2}|WeeklyGold-\d{4}-\d{2}-\d{2}-[123])$/i.test(String(entry?.name || ''));
   let dailyBestResult = null;
   let applySchoolDirectory = () => {};
+  let presenceSchool = value => ({name:value,town:""});
   let schoolDisplayName = value => String(value || '');
   let resolveSchoolRegistration = () => null;
 
@@ -5192,7 +5202,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const batch = indexedEntries.slice(i,i+100).filter(e=>publicAliasAllowed(e.name));
       const ids = await Promise.all(batch.map(presenceId));
       if (run !== generation) return;
-      ids.forEach((id,j)=>next.set(id,batch[j]));
+      ids.forEach((id,j)=>{ if (!next.has(id)) next.set(id,batch[j]); });
       if (i%500===0) await new Promise(resolve=>setTimeout(resolve,0));
     }
     if (run !== generation) return;
@@ -5211,7 +5221,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && (onlineIndex.has(id) || liveAliases.has(id)))
       .map(([id])=>[id,onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
     if (localPresenceId && playerProfile && navigator.onLine !== false) {
-      rows.unshift([localPresenceId, playerProfile]);
+      rows.unshift([localPresenceId, onlineIndex.get(localPresenceId) || playerProfile]);
     }
     const count = get('online-count');
     if (count.textContent !== String(rows.length)) count.textContent = rows.length;
@@ -5225,24 +5235,27 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     for (const li of [...onlineList.children]) if (!keep.has(li.dataset.key)) li.remove();
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
-      const label = !self ? '' :
-        activeUntil.get(id)>now && (onlineIndex.has(id) || liveAliases.has(id)) ? ' · Tu' :
-        !(onlineIndex.has(id) || liveAliases.has(id)) && activeUntil.get(id)>now ? ' · Tu (pendent del rànquing)' : ' · Tu (sense confirmar)';
-      const existing = onlineList.children[i];
-      if (existing?.dataset.key===id) {
-        if (self) existing.querySelector('b').textContent = e.name + label;
-        return;
+      const school = e.school ? presenceSchool(e.school) : {};
+      const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—',
+        e.score == null ? '—' : Number(e.score).toLocaleString('ca-ES')];
+      let item = onlineList.children[i];
+      if (item?.dataset.key !== id) {
+        item = document.createElement('tr');
+        item.dataset.key = id;
+        const avatar = document.createElement('i');
+        avatar.setAttribute('aria-hidden','true');
+        avatar.style.backgroundColor = 'hsl('+parseInt(id.slice(0,4),16)%360+' 78% 86%)';
+        avatar.textContent = Array.from(e.name.trim())[0]?.toUpperCase() || '?';
+        const text = document.createElement('span');
+        text.append(avatar,document.createElement('b'));
+        for (let j=0;j<4;j++) item.append(document.createElement('td'));
+        item.children[0].append(text);
+        onlineList.insertBefore(item,onlineList.children[i] || null);
       }
-      const item = document.createElement('li'), avatar = document.createElement('i');
-      item.dataset.key = id;
-      avatar.setAttribute('aria-hidden','true');
-      avatar.style.backgroundColor = 'hsl('+parseInt(id.slice(0,4),16)%360+' 78% 86%)';
-      avatar.textContent = Array.from(e.name.trim())[0]?.toUpperCase() || '?';
-      const text = document.createElement('span'), name = document.createElement('b');
-      name.textContent = e.name + label;
-      text.append(name,e.school ? schoolDisplayName(e.school) : '');
-      item.append(avatar,text);
-      onlineList.insertBefore(item,onlineList.children[i] || null);
+      values.forEach((value,j)=>{
+        const cell = j ? item.children[j] : item.querySelector('b');
+        if (cell.textContent !== value) cell.textContent = value;
+      });
     });
   }
   onlineMore.onclick = () => {
@@ -5276,7 +5289,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   function enablePresence() {
     if (presenceReady || !window.crypto?.subtle) return;
     presenceReady = true;
-    presencePanel.hidden = false;
+
 
 
 
@@ -5518,6 +5531,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         }
       });
       if (data.presenceVersion === 1) enablePresence();
+      if (!presenceReady) get('online-empty').textContent = 'La llista encara no està disponible.';
       showRanking(data.entries, data.dailyBest);
       rankingStatus.textContent = data.entries.length ? '' : 'Encara no hi ha cap partida registrada.';
     } catch {
@@ -5526,6 +5540,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         rankingStatus.textContent = rankingHasSnapshot
           ? 'Mostrem l’última classificació guardada. S’actualitzarà automàticament.'
           : 'Esperant connexió amb la classificació. Ho tornarem a provar automàticament.';
+        if (!presenceReady) get('online-empty').textContent = 'Esperant connexió…';
         if (!rankingHasSnapshot) get('recent-players-status').textContent = 'Esperant els últims resultats…';
       }
     } finally {
@@ -6713,6 +6728,7 @@ document.addEventListener('visibilitychange', () => {
     }
 
     schoolDisplayName = schoolOptionLabel;
+    presenceSchool = schoolPresentation;
     resolveSchoolRegistration = (name, town) => {
       const canonical = canonicalSchool(name + ' · ' + town, town);
       if (hiddenSchools.has(schoolKey(canonical))) return null;

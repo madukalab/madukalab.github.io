@@ -623,6 +623,11 @@ aside details > p {
   font-weight: 700;
 }
 
+#presence-panel {text-align:center;font-size:13px;margin:6px auto 12px}
+#presence-panel label {cursor:pointer}
+#share-presence {width:16px;height:16px;vertical-align:middle;accent-color:#098457}
+.online-dot:not([hidden]) {display:inline-block;width:9px;height:9px;border-radius:50%;background:#12b96c;box-shadow:0 0 0 3px #14ba6926;flex:none;margin:0 4px;vertical-align:middle}
+.online-dot[hidden],#presence-panel[hidden] {display:none!important}
 #ranking-list li strong {
   min-width: 0;
   color: var(--ink);
@@ -3128,6 +3133,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <p id="ranking-search-status" class="help" role="status" aria-live="polite"></p>
           </div>
 
+          <div id="presence-panel" hidden>
+            <label><input type="checkbox" id="share-presence" autocomplete="off"> Mostra’m en línia al rànquing públic <span class="online-dot"></span></label>
+          </div>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
             <div class="ranking-head" aria-hidden="true">
               <span>Pos.</span>
@@ -5098,6 +5106,19 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       pointsLabel.className = 'ranking-points';
 
       player.textContent = name;
+      if (presenceReady) {
+        const dot = document.createElement('span');
+        dot.className = 'online-dot';
+        dot.hidden = true;
+        dot.title = 'En línia';
+        dot.setAttribute('role','img');
+        dot.setAttribute('aria-label','En línia');
+        player.prepend(dot);
+        presenceId(entry).then(id => {
+          dot.dataset.id = id;
+          dot.hidden = !(activeUntil.get(id) > Date.now());
+        });
+      }
       gradeLabel.textContent = grade || '—';
       schoolLabel.textContent = schoolDisplayName(school);
 
@@ -5144,6 +5165,66 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     // Les actualitzacions conserven el desplaçament; una cerca nova comença a dalt.
     viewport.scrollTop = queryChanged ? 0 : previousScrollTop;
+  }
+
+  const presencePanel = get('presence-panel');
+  const sharePresence = get('share-presence');
+  let presenceReady = false, presenceBusy = false, presenceQueued = false;
+  let activeUntil = new Map(), lastActivity = Date.now(), announced = '';
+  const playerIds = new Map();
+  function presenceId(entry) {
+    const key = rankingPlayerKey(entry) + '|' + String(entry.grade || '').trim();
+    if (!playerIds.has(key)) playerIds.set(key, crypto.subtle.digest('SHA-256',
+      new TextEncoder().encode(key)).then(bytes =>
+        Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('')));
+    return playerIds.get(key);
+  }
+  function paintPresence() {
+    const now = Date.now();
+    for (const dot of rankingList.querySelectorAll('.online-dot')) {
+      dot.hidden = !(activeUntil.get(dot.dataset.id) > now);
+    }
+  }
+  async function syncPresence() {
+    if (!presenceReady || !playerProfile || document.hidden) return;
+    if (presenceBusy) { presenceQueued = true; return; }
+    presenceBusy = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const share = sharePresence.checked && Date.now()-lastActivity < 120000;
+      const id = share ? await presenceId(playerProfile) : announced;
+      if (share) announced = id;
+      const start = Date.now();
+      const response = await fetch(rankingUrl, {method:'POST',signal:controller.signal,
+        body: JSON.stringify({action:'presence',id,leave:!share})});
+      const data = await response.json();
+      if (!data.online) return;
+      if (!share) announced = '';
+      activeUntil = new Map(Object.entries(data.online).map(([key,ttl]) => [key,start+Number(ttl)]));
+      paintPresence();
+    } catch { /* Els indicadors caduquen també sense connexió. */ }
+    finally {
+      clearTimeout(timeout);
+      presenceBusy = false;
+      if (presenceQueued) { presenceQueued = false; syncPresence(); }
+    }
+  }
+  function enablePresence() {
+    if (presenceReady || !window.crypto?.subtle) return;
+    presenceReady = true;
+    presencePanel.hidden = false;
+    sharePresence.checked = false;
+    sharePresence.addEventListener('change', syncPresence);
+    for (const type of ['pointerdown','keydown','touchstart']) {
+      document.addEventListener(type, () => { lastActivity = Date.now(); }, {passive:true,capture:true});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { paintPresence(); syncPresence(); }
+    });
+    setInterval(paintPresence, 5000);
+    setInterval(syncPresence, 60000 + Math.random()*5000);
+    syncPresence();
   }
 
   function showRanking(entries, dailyBest = null) {
@@ -5373,6 +5454,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             : 'La connexió va lenta. Ho tornem a intentar automàticament…';
         }
       });
+      if (data.presenceVersion === 1) enablePresence();
       showRanking(data.entries, data.dailyBest);
       rankingStatus.textContent = data.entries.length ? '' : 'Encara no hi ha cap partida registrada.';
     } catch {
@@ -5840,6 +5922,7 @@ document.addEventListener('visibilitychange', () => {
       schoolTown
     });
 
+    syncPresence();
     get('player-display-name').textContent = name;
     get('player-display-grade').textContent = grade;
     get('player-display-school').textContent = school;

@@ -3175,7 +3175,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       </section>
 
       <div class="maduka-challenge-column">
-        <div class="maduka-notice-toolbar"><button type="button" class="maduka-toolbar-button" data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog" aria-label="Informació del joc" title="Informació del joc"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#ffeac0" stroke="#795020" stroke-width="2"/><circle cx="16" cy="10" r="1.6" fill="#795020"/><path d="M16 14v8" stroke="#795020" stroke-width="3" stroke-linecap="round"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog" aria-label="Veure’n un exemple" title="Veure’n un exemple"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 8Q10 4 3 7v18q7-3 13 1 6-4 13-1V7q-7-3-13 1Z" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" stroke="#a87536" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" id="maduka-notice-mail" aria-label="Llegir el comunicat oficial" title="Comunicats oficials" aria-haspopup="dialog" aria-controls="maduka-official-notice">
+        <div class="maduka-notice-toolbar"><button type="button" class="maduka-toolbar-button" data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog" aria-label="Informació del joc" title="Informació del joc"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#ffeac0" stroke="#795020" stroke-width="2"/><circle cx="16" cy="10" r="1.6" fill="#795020"/><path d="M16 14v8" stroke="#795020" stroke-width="3" stroke-linecap="round"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog" aria-label="Veure’n un exemple" title="Veure’n un exemple"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 8Q10 4 3 7v18q7-3 13 1 6-4 13-1V7q-7-3-13 1Z" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" stroke="#a87536" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" id="maduka-notice-mail" aria-label="Obre la bústia de missatges" title="Comunicats oficials" aria-haspopup="dialog" aria-controls="maduka-official-notice">
         <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="#f8df9c" stroke="#795020" stroke-width="1.8"/><path d="M4 24 13 15m15 9-9-9" fill="none" stroke="#b37c34" stroke-width="1.5"/><path d="m4 8 12 10L28 8" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="18" r="3" fill="#a84a37"/></svg>
         <span class="notice-unread" hidden aria-hidden="true"></span>
       </button><button type="button" class="maduka-toolbar-button" id="maduka-settings-button" aria-label="Configuració" title="Configuració" aria-haspopup="dialog" aria-controls="maduka-settings"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="#ffeac0" stroke="#795020" stroke-width="1.6"><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v3l3 3-3 5-4-1-3 2-1 3h-6l-1-3-3-2-4 1-3-5 3-3v-3l-3-3 3-5 4 1 3-2z"/><circle cx="16" cy="17" r="5" fill="#b78039"/></g></svg></button></div>
@@ -8698,6 +8698,14 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 @keyframes madukaNoticeIn{from{opacity:0;transform:translateY(35px) scale(.86)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#maduka-official-notice[open]{animation:none}}
 </style>
+<style>
+#maduka-official-notice [hidden]{display:none!important}
+#maduka-official-notice .mail-entry{width:100%;margin:0 0 11px;text-align:left;background:#fff9e6;border:1px solid #ba8747;box-shadow:0 3px 0 #b88950;display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:13px 15px;font-size:16px}
+#maduka-official-notice .mail-entry:hover{background:#ffedb3}
+#maduka-official-notice .mail-entry time{font-size:12px;color:#86511e;grid-column:1}
+#maduka-official-notice .mail-entry strong{grid-column:1}
+#maduka-official-notice .mail-entry:after{content:'›';font-size:26px;grid-area:1/2/3/3;align-self:center}
+</style>
 <dialog id="maduka-official-notice" aria-labelledby="maduka-notice-title">
 <div class="notice-paper"><div class="notice-brand">MADUKA · COMUNICAT OFICIAL</div><h2 id="maduka-notice-title">Les vostres idees fan créixer el joc!</h2><div class="notice-rule" aria-hidden="true">❧ ───── ❧</div>
 <div class="notice-copy"></div><button type="button" autofocus>MOSTRAR TOT EL TEXT</button></div></dialog>
@@ -8714,7 +8722,43 @@ const lines=[
 ['Convideu els vostres amics i amigues a jugar i compartiu el joc amb altres escoles. Fem que cada dia siguem més alumnes jugant a les piràmides!',''],
 ['L’equip de MADUKA','notice-sign']];
 let shown=false,timer=0,done=false,index=0,offset=0;
-const nodes=lines.map(([value,cls])=>{const p=document.createElement('p');p.className='notice-line '+cls;const reserve=document.createElement(cls==='notice-highlight'?'strong':'span');reserve.className='notice-reserve';reserve.textContent=value;reserve.setAttribute('aria-hidden','true');const typed=document.createElement(cls==='notice-highlight'?'strong':'span');typed.className='notice-typed';typed.setAttribute('aria-hidden','true');p.setAttribute('aria-label',value);p.append(reserve,typed);copy.append(p);return typed});
+function buildNodes(lines){copy.replaceChildren();return lines.map(([value,cls])=>{const p=document.createElement('p');p.className='notice-line '+cls;const reserve=document.createElement(cls==='notice-highlight'?'strong':'span');reserve.className='notice-reserve';reserve.textContent=value;reserve.setAttribute('aria-hidden','true');const typed=document.createElement(cls==='notice-highlight'?'strong':'span');typed.className='notice-typed';typed.setAttribute('aria-hidden','true');p.setAttribute('aria-label',value);p.append(reserve,typed);copy.append(p);return typed});}
+const title=dialog.querySelector('h2'), brand=dialog.querySelector('.notice-brand');
+const previous=[
+['Des que es va crear el joc de les piràmides, no ha parat d’evolucionar i incorporar novetats per aconseguir la millor versió del joc.',''],
+['Si aquests dies observeu alguns canvis, no patiu! Continuem treballant per oferir-vos una experiència cada cop més divertida, emocionant i plena de sorpreses.',''],
+['Ja som 53 escoles inscrites! 🎉','notice-highlight'],
+['Us animem a compartir el joc amb altres escoles que conegueu. Com més escoles i jugadors siguem, més emocionant serà el rànquing!',''],
+['Encara ens queden moltes novetats per descobrir i grans reptes per superar.',''],
+['Gràcies per formar part d’aquesta aventura!','notice-highlight'],
+['L’equip de MADUKA','notice-sign']];
+const messages=[
+  ['2026-12-14','Jugadors en línia',title.textContent,lines],
+  ['2026-12-11','Ja som 56 escoles!','Seguim creixent!',previous.map(([t,c])=>[t.replace('53 escoles','56 escoles'),c])],
+  ['2026-12-10','Ja som 53 escoles!','Seguim creixent!',previous]
+];
+const dateLabel=date=>new Date(date+'T12:00:00').toLocaleDateString('ca-ES',{dateStyle:'long'});
+let nodes=buildNodes(lines),view='auto',selected=0;
+function inbox(){
+  clearTimeout(timer);
+  manualOpen=true;view='list';
+  title.textContent='Bústia de missatges';
+  brand.textContent='MADUKA · COMUNICATS';
+  copy.replaceChildren();
+  messages.forEach(([date,subject,heading,body],i)=>{
+    const row=document.createElement('button'),time=document.createElement('time'),text=document.createElement('strong');
+    row.type='button';row.className='mail-entry';time.dateTime=date;time.textContent=dateLabel(date);text.textContent=subject;
+    row.append(time,text);copy.append(row);
+    row.onclick=()=>{
+      selected=i;view='letter';title.textContent=heading;brand.textContent='MADUKA · '+dateLabel(date);
+      buildNodes(body).forEach((node,j)=>node.textContent=body[j][0]);
+      button.textContent='‹ TORNA A LA BÚSTIA';button.focus({preventScroll:true});dialog.scrollTop=0;
+    };
+  });
+  button.textContent='TANCA';
+  if(!dialog.open)dialog.showModal();
+  copy.children[selected].focus({preventScroll:true});dialog.scrollTop=0;
+}
 function seen(){try{return localStorage.getItem(key)==='1'}catch{return false}}
 function finish(){clearTimeout(timer);done=true;nodes.forEach((n,i)=>n.textContent=lines[i][0]);button.textContent='CONTINUAR L’AVENTURA'}
 function tick(){if(!dialog.open)return;const value=lines[index][0];offset=Math.min(value.length,offset+2);nodes[index].textContent=value.slice(0,offset);if(offset>=value.length){index++;offset=0;if(index>=lines.length){finish();return}timer=setTimeout(tick,180)}else timer=setTimeout(tick,22)}
@@ -8722,12 +8766,12 @@ const mail=document.getElementById('maduka-notice-mail'),dot=mail.querySelector(
 let manualOpen=false;
 function refreshDot(){dot.hidden=shown||seen()}
 refreshDot();
-function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
-mail.addEventListener('click',()=>show(true));
+function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;view='auto';title.textContent=messages[0][2];brand.textContent='MADUKA · '+dateLabel(messages[0][0]);nodes=buildNodes(lines);try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
+mail.addEventListener('click',inbox);
 window.addEventListener('storage',e=>{if(e.key===key)refreshDot()});
-button.addEventListener('click',()=>{if(!done)finish();else dialog.close()});
-dialog.addEventListener('cancel',e=>{e.preventDefault();if(!done)finish();else dialog.close()});
- dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){finish();dialog.close();}});
+button.addEventListener('click',()=>{if(view==='letter')inbox();else if(view==='auto'&&!done)finish();else dialog.close()});
+dialog.addEventListener('cancel',e=>{e.preventDefault();button.click()});
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){if(view==='auto')finish();dialog.close();}});
 dialog.addEventListener('close',()=>{clearTimeout(timer);(manualOpen?mail:document.querySelector('#game-screen button:not([hidden]):not([disabled])'))?.focus({preventScroll:true})});
 document.addEventListener('player-profile-ready',()=>{queueMicrotask(show)});
 })();

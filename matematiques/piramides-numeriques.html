@@ -631,7 +631,7 @@ aside details > p {
 #online-table th{background:#d7f0df;color:#16543c;font-weight:850}
 #online-table td{background:#ffffffdc}
 #online-table tr>:first-child{border-radius:11px 0 0 11px}
-#online-table tr>:last-child{border-radius:0 11px 11px 0;text-align:right;font-weight:850;font-variant-numeric:tabular-nums}
+#online-table tr>:last-child{border-radius:0 11px 11px 0;text-align:left}
 #online-table td span{display:flex;align-items:center;gap:10px}
 #online-list b{min-width:0;color:#193e30}
 @media(max-width:700px){#presence-panel.card{padding:10px 6px}#online-table{font-size:clamp(11px,2.7vw,13px)}#online-table :is(th,td){padding:9px 3px}#online-table td span{gap:3px}#online-table #online-list i{width:24px;height:24px}#online-table #online-list i:after{width:6px;height:6px;border-width:1px}}
@@ -2975,7 +2975,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       <h1 id="entry-title">Qui jugarà?</h1>
 
       <form id="entry-form">
-        <label for="entry-name">Àlies</label><small>Tria un pseudònim. Quan entris, apareixeràs a la llista pública de jugadors en línia.</small>
+        <label for="entry-name">Àlies</label><small>Tria un pseudònim. La llista pública mostrarà el teu àlies, l’escola i la població mentre estiguis en línia.</small>
         <input
           class="text-input"
           id="entry-name"
@@ -3152,8 +3152,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           <section id="presence-panel" class="card" aria-labelledby="presence-title">
             <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
             <table id="online-table" aria-labelledby="presence-title">
-              <colgroup><col style="width:29%"><col style="width:31%"><col style="width:22%"><col style="width:18%"></colgroup>
-              <thead><tr><th scope="col">Nom</th><th scope="col">Escola</th><th scope="col">Lloc</th><th scope="col">Punts</th></tr></thead>
+              <colgroup><col style="width:34%"><col style="width:38%"><col style="width:28%"></colgroup>
+              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
@@ -5224,9 +5224,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   function paintPresence() {
     const now = Date.now();
     const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && (onlineIndex.has(id) || liveAliases.has(id)))
-      .map(([id])=>[id,onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
+      .map(([id])=>[id,liveAliases.get(id)?.school ? liveAliases.get(id) : onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
     if (localPresenceId && playerProfile && navigator.onLine !== false) {
-      rows.unshift([localPresenceId, onlineIndex.get(localPresenceId) || playerProfile]);
+      rows.unshift([localPresenceId, playerProfile]);
     }
     const count = get('online-count');
     if (count.textContent !== String(rows.length)) count.textContent = rows.length;
@@ -5241,8 +5241,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
       const school = e.school ? presenceSchool(e.school) : {};
-      const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—',
-        e.score == null ? '—' : Number(e.score).toLocaleString('ca-ES')];
+      const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—'];
       let item = onlineList.children[i];
       if (item?.dataset.key !== id) {
         item = document.createElement('tr');
@@ -5251,7 +5250,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         avatar.setAttribute('aria-hidden','true');
         const text = document.createElement('span');
         text.append(avatar,document.createElement('b'));
-        for (let j=0;j<4;j++) item.append(document.createElement('td'));
+        for (let j=0;j<3;j++) item.append(document.createElement('td'));
         item.children[0].append(text);
         onlineList.insertBefore(item,onlineList.children[i] || null);
       }
@@ -5277,23 +5276,31 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     onlineLimit = onlineMore.textContent === 'Mostra’n menys' ? 6 : onlineLimit+6;
     paintPresence();
   };
-  async function syncPresence() {
+  let lastSent = 0, lastRead = 0, panelVisible = false, profilesSupported = false;
+  async function syncPresence(poll = false) {
     if (!presenceReady || !playerProfile || document.hidden) return;
-    if (presenceBusy) { presenceQueued = true; return; }
+    if (presenceBusy) { if (!poll) presenceQueued = true; return; }
+    const readOnly = poll && profilesSupported && Date.now()-lastSent < 35000;
+    if (readOnly && (!panelVisible || Date.now()-lastRead < 9000)) return;
+    if (poll && !profilesSupported && Date.now()-lastSent < 35000) return;
     presenceBusy = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const id = await presenceId(playerProfile);
       const start = Date.now();
+      const school = presenceSchool(playerProfile.school);
       const response = await fetch(rankingUrl, {method:'POST',signal:controller.signal,
-        body: JSON.stringify({action:'presence',id,avatar:currentAvatar(),alias:publicAliasAllowed(playerProfile.name) ? playerProfile.name : ''})});
+        body: JSON.stringify(readOnly ? {action:'presence'} : {action:'presence',id,school:school.name,town:school.town || playerProfile.schoolTown,avatar:currentAvatar(),alias:publicAliasAllowed(playerProfile.name) ? playerProfile.name : ''})});
       const data = await response.json();
       if (!data.online) return;
+      lastRead = start;
+      profilesSupported = !!data.profiles;
+      if (!readOnly && data.online[id]) lastSent = start;
       onlineAvatars = data.avatars || {};
-      liveAliases = new Map(Object.entries(data.aliases || {}).filter(([,name]) => typeof name==='string' && publicAliasAllowed(name)).map(([key,name])=>[key,{name,school:''}]));
+      liveAliases = new Map(Object.entries(data.aliases || {}).filter(([,name]) => typeof name==='string' && publicAliasAllowed(name)).map(([key,name])=>[key,{name,school:data.profiles?.[key]?.school || '',schoolTown:data.profiles?.[key]?.town || ''}]));
       activeUntil = new Map(Object.entries(data.online).map(([key,ttl]) => [key,start+Number(ttl)]));
-      await indexPlayers();
+      if (!profilesSupported) await indexPlayers();
       paintPresence();
     } catch { /* Els indicadors caduquen també sense connexió. */ }
     finally {
@@ -5314,7 +5321,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (!document.hidden) { paintPresence(); syncPresence(); }
     });
     setInterval(paintPresence, 5000);
-    setInterval(syncPresence, 60000 + Math.random()*5000);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry])=>{
+        panelVisible=entry.isIntersecting;
+        if (panelVisible && Date.now()-lastRead>5000 && !presenceBusy) syncPresence();
+      }).observe(presencePanel);
+    } else panelVisible=true;
+    setInterval(()=>syncPresence(true), 10000);
     syncPresence();
   }
 
@@ -5349,7 +5362,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     });
 
     rankingEntries = sortedEntries;
-    indexPlayers();
+    if (!profilesSupported) indexPlayers();
     rankingMovements = movements;
     if (!previousRankPositions) previousRankPositions = new Map(currentPositions);
     else currentPositions.forEach((position, key) => {
@@ -6016,8 +6029,8 @@ document.addEventListener('visibilitychange', () => {
       schoolTown
     });
 
-    showLocalPresence();
-    syncPresence();
+    if (!presenceReady) enablePresence();
+    else { showLocalPresence(); syncPresence(); }
     get('player-display-name').textContent = name;
     get('player-display-grade').textContent = grade;
     get('player-display-school').textContent = school;

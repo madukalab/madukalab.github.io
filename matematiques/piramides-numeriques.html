@@ -7633,9 +7633,32 @@ document.addEventListener('visibilitychange', () => {
     // Reutilitza les dades que ja carrega el rànquing individual.
     // S’actualitza també quan es registra una puntuació.
 
+    // Unificació autoritzada de dos àlies de 6è. Les partides escolars
+    // ja s'acumulen al servidor. Conservem el màxim per àlies com abans.
+    function mergeCerveraPlayer(entries) {
+      const school = 'Escola Jaume Balmes · Cervera';
+      const totals = new Map();
+      let latest = null, score = 0;
+      const others = entries.filter(entry => {
+        const alias = String(entry.name || '').trim().toLowerCase();
+        if ((alias !== 'elocaramelo' && alias !== 'elocaramelo 19') ||
+            String(entry.grade || '').trim() !== '6è' ||
+            canonicalSchool(entry.school) !== school) return true;
+        score += Number(entry.score);
+        totals.set(alias, Math.max(totals.get(alias) || 0, Number(entry.schoolScore ?? entry.score)));
+        if (!latest || participationTimestamp(entry) > participationTimestamp(latest)) latest = entry;
+        return false;
+      });
+      if (!latest) return entries;
+      others.push({...latest, name: 'elocaramelo', school, score,
+        schoolScore: [...totals.values()].reduce((a,b) => a+b, 0)});
+      return others;
+    }
+
     const originalShowRanking = showRanking;
 
     showRanking = function(entries, dailyBest) {
+      entries = mergeCerveraPlayer(entries);
       originalShowRanking(entries, dailyBest);
       renderSchools(entries);
     };

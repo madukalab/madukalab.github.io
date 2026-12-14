@@ -5200,10 +5200,19 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     next.forEach((e,id)=>onlineIndex.set(id,e));
     paintPresence();
   }
+  let localPresenceId = '';
+  async function showLocalPresence() {
+    if (!playerProfile || !presenceReady) return;
+    localPresenceId = await presenceId(playerProfile);
+    paintPresence();
+  }
   function paintPresence() {
     const now = Date.now();
-    const rows = [...activeUntil].filter(([id,end])=>end>now && onlineIndex.has(id))
+    const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && onlineIndex.has(id))
       .map(([id])=>[id,onlineIndex.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
+    if (localPresenceId && playerProfile && navigator.onLine !== false) {
+      rows.unshift([localPresenceId, playerProfile]);
+    }
     const count = get('online-count');
     if (count.textContent !== String(rows.length)) count.textContent = rows.length;
     const empty = get('online-empty');
@@ -5215,14 +5224,22 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const keep = new Set(shown.map(([id])=>id));
     for (const li of [...onlineList.children]) if (!keep.has(li.dataset.key)) li.remove();
     shown.forEach(([id,e],i)=>{
-      if (onlineList.children[i]?.dataset.key===id) return;
+      const self = id === localPresenceId;
+      const label = !self ? '' : !sharePresence.checked ? ' · Tu (només tu ho veus)' :
+        activeUntil.get(id)>now && onlineIndex.has(id) ? ' · Tu' :
+        !onlineIndex.has(id) && activeUntil.get(id)>now ? ' · Tu (pendent del rànquing)' : ' · Tu (sense confirmar)';
+      const existing = onlineList.children[i];
+      if (existing?.dataset.key===id) {
+        if (self) existing.querySelector('b').textContent = e.name + label;
+        return;
+      }
       const item = document.createElement('li'), avatar = document.createElement('i');
       item.dataset.key = id;
       avatar.setAttribute('aria-hidden','true');
       avatar.style.backgroundColor = 'hsl('+parseInt(id.slice(0,4),16)%360+' 78% 86%)';
       avatar.textContent = Array.from(e.name.trim())[0]?.toUpperCase() || '?';
       const text = document.createElement('span'), name = document.createElement('b');
-      name.textContent = e.name;
+      name.textContent = e.name + label;
       text.append(name,schoolDisplayName(e.school));
       item.append(avatar,text);
       onlineList.insertBefore(item,onlineList.children[i] || null);
@@ -5264,7 +5281,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     presencePanel.hidden = false;
     get('presence-setting').hidden = false;
     sharePresence.checked = false;
-    sharePresence.addEventListener('change', syncPresence);
+    sharePresence.addEventListener('change', () => { paintPresence(); syncPresence(); });
+    showLocalPresence();
     for (const type of ['pointerdown','keydown','touchstart']) {
       document.addEventListener(type, () => { lastActivity = Date.now(); }, {passive:true,capture:true});
     }
@@ -5972,6 +5990,7 @@ document.addEventListener('visibilitychange', () => {
       schoolTown
     });
 
+    showLocalPresence();
     syncPresence();
     get('player-display-name').textContent = name;
     get('player-display-grade').textContent = grade;

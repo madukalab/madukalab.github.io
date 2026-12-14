@@ -623,7 +623,21 @@ aside details > p {
   font-weight: 700;
 }
 
-#presence-panel {text-align:center;font-size:13px;margin:6px auto 12px}
+#presence-panel {width:100%;min-width:0;text-align:center;font-size:13px;margin:0 0 16px;padding:17px;border-radius:20px;background:linear-gradient(115deg,#eefaf0,#fbfff7);border:1px solid #abd9bd;color:#22583e}
+#presence-title{display:flex;align-items:center;justify-content:center;gap:9px;font-size:clamp(17px,3vw,22px);color:#144931;margin:0}
+#online-count{font:800 15px/1.6 system-ui;background:#126540;color:white;border-radius:18px;padding:0 10px}
+#online-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px;list-style:none;padding:0;margin:13px auto}
+#online-list:empty{margin:0}
+#online-list li{display:flex;align-items:center;text-align:left;gap:11px;padding:10px 13px;background:#ffffffd9;border:1px solid #d5ecda;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+#online-list b{display:block;color:#193e30;font-size:15px}
+#online-list i{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 18px system-ui;color:#183541}
+#online-list i:after{content:'';position:absolute;bottom:0;right:0;width:10px;height:10px;background:#13b96a;border:2px solid white;border-radius:50%}
+#online-more{display:block;margin:10px auto;padding:7px 18px;border:0;border-radius:18px;background:#166342;color:white;font-size:14px}
+#presence-panel [hidden]{display:none!important}
+#presence-panel label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+@media(prefers-reduced-motion:no-preference){#presence-title .online-dot{animation:onlineGlow 2s infinite}#online-list li{animation:onlineArrive .25s ease-out}}
+@keyframes onlineGlow{50%{box-shadow:0 0 0 6px #14ba690e}}
+@keyframes onlineArrive{from{opacity:0;transform:translateY(5px)}}
 #presence-panel label {cursor:pointer}
 #share-presence {width:16px;height:16px;vertical-align:middle;accent-color:#098457}
 .online-dot:not([hidden]) {display:inline-block;width:9px;height:9px;border-radius:50%;background:#12b96c;box-shadow:0 0 0 3px #14ba6926;flex:none;margin:0 4px;vertical-align:middle}
@@ -3133,9 +3147,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <p id="ranking-search-status" class="help" role="status" aria-live="polite"></p>
           </div>
 
-          <div id="presence-panel" hidden>
-            <label><input type="checkbox" id="share-presence" autocomplete="off"> Mostra’m en línia al rànquing públic <span class="online-dot"></span></label>
-          </div>
+          <section id="presence-panel" class="card" hidden aria-labelledby="presence-title">
+            <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">0</span></h2>
+            <ul id="online-list"></ul>
+            <p id="online-empty">Consultant qui hi ha en línia…</p>
+            <button type="button" id="online-more" hidden aria-controls="online-list">Mostra’n més</button>
+            <label><input type="checkbox" id="share-presence" autocomplete="off"> Mostra’m en aquesta llista pública</label>
+          </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
             <div class="ranking-head" aria-hidden="true">
               <span>Pos.</span>
@@ -5106,19 +5124,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       pointsLabel.className = 'ranking-points';
 
       player.textContent = name;
-      if (presenceReady) {
-        const dot = document.createElement('span');
-        dot.className = 'online-dot';
-        dot.hidden = true;
-        dot.title = 'En línia';
-        dot.setAttribute('role','img');
-        dot.setAttribute('aria-label','En línia');
-        player.prepend(dot);
-        presenceId(entry).then(id => {
-          dot.dataset.id = id;
-          dot.hidden = !(activeUntil.get(id) > Date.now());
-        });
-      }
       gradeLabel.textContent = grade || '—';
       schoolLabel.textContent = schoolDisplayName(school);
 
@@ -5179,12 +5184,57 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('')));
     return playerIds.get(key);
   }
+  const onlineList = get('online-list'), onlineMore = get('online-more');
+  let onlineLimit = 6, indexedEntries, generation = 0;
+  const onlineIndex = new Map();
+  async function indexPlayers() {
+    if (!presenceReady || !activeUntil.size || indexedEntries === rankingEntries) return;
+    indexedEntries = rankingEntries;
+    const run = ++generation, next = new Map();
+    for (let i=0; i<indexedEntries.length; i+=100) {
+      const batch = indexedEntries.slice(i,i+100).filter(e=>publicAliasAllowed(e.name));
+      const ids = await Promise.all(batch.map(presenceId));
+      if (run !== generation) return;
+      ids.forEach((id,j)=>next.set(id,batch[j]));
+      if (i%500===0) await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    if (run !== generation) return;
+    onlineIndex.clear();
+    next.forEach((e,id)=>onlineIndex.set(id,e));
+    paintPresence();
+  }
   function paintPresence() {
     const now = Date.now();
-    for (const dot of rankingList.querySelectorAll('.online-dot')) {
-      dot.hidden = !(activeUntil.get(dot.dataset.id) > now);
-    }
+    const rows = [...activeUntil].filter(([id,end])=>end>now && onlineIndex.has(id))
+      .map(([id])=>[id,onlineIndex.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
+    const count = get('online-count');
+    if (count.textContent !== String(rows.length)) count.textContent = rows.length;
+    const empty = get('online-empty');
+    empty.hidden = rows.length>0;
+    empty.textContent = 'Ara mateix no hi ha cap jugador visible.';
+    onlineMore.hidden = rows.length<=6;
+    onlineMore.textContent = rows.length>onlineLimit ? 'Mostra’n més' : 'Mostra’n menys';
+    const shown = rows.slice(0,onlineLimit);
+    const keep = new Set(shown.map(([id])=>id));
+    for (const li of [...onlineList.children]) if (!keep.has(li.dataset.key)) li.remove();
+    shown.forEach(([id,e],i)=>{
+      if (onlineList.children[i]?.dataset.key===id) return;
+      const item = document.createElement('li'), avatar = document.createElement('i');
+      item.dataset.key = id;
+      avatar.setAttribute('aria-hidden','true');
+      avatar.style.backgroundColor = 'hsl('+parseInt(id.slice(0,4),16)%360+' 78% 86%)';
+      avatar.textContent = Array.from(e.name.trim())[0]?.toUpperCase() || '?';
+      const text = document.createElement('span'), name = document.createElement('b');
+      name.textContent = e.name;
+      text.append(name,schoolDisplayName(e.school));
+      item.append(avatar,text);
+      onlineList.insertBefore(item,onlineList.children[i] || null);
+    });
   }
+  onlineMore.onclick = () => {
+    onlineLimit = onlineMore.textContent === 'Mostra’n menys' ? 6 : onlineLimit+6;
+    paintPresence();
+  };
   async function syncPresence() {
     if (!presenceReady || !playerProfile || document.hidden) return;
     if (presenceBusy) { presenceQueued = true; return; }
@@ -5202,6 +5252,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (!data.online) return;
       if (!share) announced = '';
       activeUntil = new Map(Object.entries(data.online).map(([key,ttl]) => [key,start+Number(ttl)]));
+      await indexPlayers();
       paintPresence();
     } catch { /* Els indicadors caduquen també sense connexió. */ }
     finally {
@@ -5258,6 +5309,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     });
 
     rankingEntries = sortedEntries;
+    indexPlayers();
     rankingMovements = movements;
     if (!previousRankPositions) previousRankPositions = new Map(currentPositions);
     else currentPositions.forEach((position, key) => {
@@ -6865,7 +6917,7 @@ document.addEventListener('visibilitychange', () => {
         window.addEventListener('resize', updateRecentTicker);
       }
       layout.before(recentCard);
-      recentCard.after(get("weekly-podium"));
+      recentCard.after(presencePanel, get("weekly-podium"));
     }
 
 

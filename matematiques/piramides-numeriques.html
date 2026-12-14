@@ -634,12 +634,9 @@ aside details > p {
 #online-list i:after{content:'';position:absolute;bottom:0;right:0;width:10px;height:10px;background:#13b96a;border:2px solid white;border-radius:50%}
 #online-more{display:block;margin:10px auto;padding:7px 18px;border:0;border-radius:18px;background:#166342;color:white;font-size:14px}
 #presence-panel [hidden]{display:none!important}
-#presence-panel label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
 @media(prefers-reduced-motion:no-preference){#presence-title .online-dot{animation:onlineGlow 2s infinite}#online-list li{animation:onlineArrive .25s ease-out}}
 @keyframes onlineGlow{50%{box-shadow:0 0 0 6px #14ba690e}}
 @keyframes onlineArrive{from{opacity:0;transform:translateY(5px)}}
-#presence-panel label {cursor:pointer}
-#share-presence {width:16px;height:16px;vertical-align:middle;accent-color:#098457}
 .online-dot:not([hidden]) {display:inline-block;width:9px;height:9px;border-radius:50%;background:#12b96c;box-shadow:0 0 0 3px #14ba6926;flex:none;margin:0 4px;vertical-align:middle}
 .online-dot[hidden],#presence-panel[hidden] {display:none!important}
 #ranking-list li strong {
@@ -3152,7 +3149,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <ul id="online-list"></ul>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
             <button type="button" id="online-more" hidden aria-controls="online-list">Mostra’n més</button>
-            <label><input type="checkbox" id="share-presence" autocomplete="off"> Mostra’m en aquesta llista pública</label>
+            <section id="presence-setting" hidden><label for="share-presence">Mostra’m en línia<input type="checkbox" id="share-presence" autocomplete="off"></label><p>El teu àlies i l’escola apareixeran a la llista pública durant aquesta sessió.</p></section>
           </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
             <div class="ranking-head" aria-hidden="true">
@@ -5265,6 +5262,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if (presenceReady || !window.crypto?.subtle) return;
     presenceReady = true;
     presencePanel.hidden = false;
+    get('presence-setting').hidden = false;
     sharePresence.checked = false;
     sharePresence.addEventListener('change', syncPresence);
     for (const type of ['pointerdown','keydown','touchstart']) {
@@ -8745,6 +8743,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 <section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Redueix les animacions de celebració i de puntuació.</p></section>
 <section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
 </div></dialog>
+<script>document.getElementById('ms-full').parentElement.before(document.getElementById('presence-setting'));</script>
 <script id="maduka-settings-script">
 (()=>{
 const $=id=>document.getElementById(id),d=$('maduka-settings'),op=$('maduka-settings-button'),key='maduka.settings.v1';

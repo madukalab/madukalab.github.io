@@ -2970,7 +2970,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       <h1 id="entry-title">Qui jugarà?</h1>
 
       <form id="entry-form">
-        <label for="entry-name">Àlies</label>
+        <label for="entry-name">Àlies</label><small>Tria un pseudònim. Quan entris, apareixeràs a la llista pública de jugadors en línia.</small>
         <input
           class="text-input"
           id="entry-name"
@@ -3149,7 +3149,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <ul id="online-list"></ul>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
             <button type="button" id="online-more" hidden aria-controls="online-list">Mostra’n més</button>
-            <section id="presence-setting" hidden><label for="share-presence">Mostra’m en línia<input type="checkbox" id="share-presence" autocomplete="off"></label><p>El teu àlies i l’escola apareixeran a la llista pública durant aquesta sessió.</p></section>
+
           </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
             <div class="ranking-head" aria-hidden="true">
@@ -5170,9 +5170,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
 
   const presencePanel = get('presence-panel');
-  const sharePresence = get('share-presence');
+
   let presenceReady = false, presenceBusy = false, presenceQueued = false;
-  let activeUntil = new Map(), lastActivity = Date.now(), announced = '';
+  let activeUntil = new Map(), liveAliases = new Map();
   const playerIds = new Map();
   function presenceId(entry) {
     const key = rankingPlayerKey(entry) + '|' + String(entry.grade || '').trim();
@@ -5208,8 +5208,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
   function paintPresence() {
     const now = Date.now();
-    const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && onlineIndex.has(id))
-      .map(([id])=>[id,onlineIndex.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
+    const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && (onlineIndex.has(id) || liveAliases.has(id)))
+      .map(([id])=>[id,onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
     if (localPresenceId && playerProfile && navigator.onLine !== false) {
       rows.unshift([localPresenceId, playerProfile]);
     }
@@ -5225,9 +5225,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     for (const li of [...onlineList.children]) if (!keep.has(li.dataset.key)) li.remove();
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
-      const label = !self ? '' : !sharePresence.checked ? ' · Tu (només tu ho veus)' :
-        activeUntil.get(id)>now && onlineIndex.has(id) ? ' · Tu' :
-        !onlineIndex.has(id) && activeUntil.get(id)>now ? ' · Tu (pendent del rànquing)' : ' · Tu (sense confirmar)';
+      const label = !self ? '' :
+        activeUntil.get(id)>now && (onlineIndex.has(id) || liveAliases.has(id)) ? ' · Tu' :
+        !(onlineIndex.has(id) || liveAliases.has(id)) && activeUntil.get(id)>now ? ' · Tu (pendent del rànquing)' : ' · Tu (sense confirmar)';
       const existing = onlineList.children[i];
       if (existing?.dataset.key===id) {
         if (self) existing.querySelector('b').textContent = e.name + label;
@@ -5240,7 +5240,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       avatar.textContent = Array.from(e.name.trim())[0]?.toUpperCase() || '?';
       const text = document.createElement('span'), name = document.createElement('b');
       name.textContent = e.name + label;
-      text.append(name,schoolDisplayName(e.school));
+      text.append(name,e.school ? schoolDisplayName(e.school) : '');
       item.append(avatar,text);
       onlineList.insertBefore(item,onlineList.children[i] || null);
     });
@@ -5256,15 +5256,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      const share = sharePresence.checked && Date.now()-lastActivity < 120000;
-      const id = share ? await presenceId(playerProfile) : announced;
-      if (share) announced = id;
+      const id = await presenceId(playerProfile);
       const start = Date.now();
       const response = await fetch(rankingUrl, {method:'POST',signal:controller.signal,
-        body: JSON.stringify({action:'presence',id,leave:!share})});
+        body: JSON.stringify({action:'presence',id,alias:publicAliasAllowed(playerProfile.name) ? playerProfile.name : ''})});
       const data = await response.json();
       if (!data.online) return;
-      if (!share) announced = '';
+      liveAliases = new Map(Object.entries(data.aliases || {}).filter(([,name]) => typeof name==='string' && publicAliasAllowed(name)).map(([key,name])=>[key,{name,school:''}]));
       activeUntil = new Map(Object.entries(data.online).map(([key,ttl]) => [key,start+Number(ttl)]));
       await indexPlayers();
       paintPresence();
@@ -5279,13 +5277,10 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if (presenceReady || !window.crypto?.subtle) return;
     presenceReady = true;
     presencePanel.hidden = false;
-    get('presence-setting').hidden = false;
-    sharePresence.checked = false;
-    sharePresence.addEventListener('change', () => { paintPresence(); syncPresence(); });
+
+
+
     showLocalPresence();
-    for (const type of ['pointerdown','keydown','touchstart']) {
-      document.addEventListener(type, () => { lastActivity = Date.now(); }, {passive:true,capture:true});
-    }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) { paintPresence(); syncPresence(); }
     });
@@ -8762,7 +8757,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 <section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Redueix les animacions de celebració i de puntuació.</p></section>
 <section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
 </div></dialog>
-<script>document.getElementById('ms-full').parentElement.before(document.getElementById('presence-setting'));</script>
+
 <script id="maduka-settings-script">
 (()=>{
 const $=id=>document.getElementById(id),d=$('maduka-settings'),op=$('maduka-settings-button'),key='maduka.settings.v1';

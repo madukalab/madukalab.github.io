@@ -8683,19 +8683,19 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 @media(prefers-reduced-motion:reduce){#maduka-official-notice[open]{animation:none}}
 </style>
 <dialog id="maduka-official-notice" aria-labelledby="maduka-notice-title">
-<div class="notice-paper"><div class="notice-brand">MADUKA · COMUNICAT OFICIAL</div><h2 id="maduka-notice-title">Seguim creixent!</h2><div class="notice-rule" aria-hidden="true">❧ ───── ❧</div>
+<div class="notice-paper"><div class="notice-brand">MADUKA · COMUNICAT OFICIAL</div><h2 id="maduka-notice-title">Les vostres idees fan créixer el joc!</h2><div class="notice-rule" aria-hidden="true">❧ ───── ❧</div>
 <div class="notice-copy"></div><button type="button" autofocus>MOSTRAR TOT EL TEXT</button></div></dialog>
 <script id="maduka-official-notice-script">
 (()=>{
-const key='maduka:piramides:official-notice:2026-12-10:v1';
+const key='maduka:piramides:official-notice:2026-12-14:v2';
 const dialog=document.getElementById('maduka-official-notice'),copy=dialog.querySelector('.notice-copy'),button=dialog.querySelector('button');
 const lines=[
-['Des que es va crear el joc de les piràmides, no ha parat d’evolucionar i incorporar novetats per aconseguir la millor versió del joc.',''],
-['Si aquests dies observeu alguns canvis, no patiu! Continuem treballant per oferir-vos una experiència cada cop més divertida, emocionant i plena de sorpreses.',''],
-['Ja som 66 escoles inscrites! 🎉','notice-highlight'],
-['Us animem a compartir el joc amb altres escoles que conegueu. Com més escoles i jugadors siguem, més emocionant serà el rànquing!',''],
-['Encara ens queden moltes novetats per descobrir i grans reptes per superar.',''],
-['Gràcies per formar part d’aquesta aventura!','notice-highlight'],
+['Sabíeu que molts dels canvis que fem a Piràmides numèriques neixen de les idees que ens feu arribar a classe?',''],
+['Gràcies per fer que el joc sigui cada cop millor!','notice-highlight'],
+['L’última novetat ens la va proposar una alumna. Volia saber qui més estava jugant al mateix moment que ella.',''],
+['Ja podeu consultar la llista de jugadors en línia! 🟢','notice-highlight'],
+['La trobareu just a sota dels últims resultats.',''],
+['Convideu els vostres amics i amigues a jugar i compartiu el joc amb altres escoles. Fem que cada dia siguem més alumnes jugant a les piràmides!',''],
 ['L’equip de MADUKA','notice-sign']];
 let shown=false,timer=0,done=false,index=0,offset=0;
 const nodes=lines.map(([value,cls])=>{const p=document.createElement('p');p.className='notice-line '+cls;const reserve=document.createElement(cls==='notice-highlight'?'strong':'span');reserve.className='notice-reserve';reserve.textContent=value;reserve.setAttribute('aria-hidden','true');const typed=document.createElement(cls==='notice-highlight'?'strong':'span');typed.className='notice-typed';typed.setAttribute('aria-hidden','true');p.setAttribute('aria-label',value);p.append(reserve,typed);copy.append(p);return typed});
@@ -8706,7 +8706,7 @@ const mail=document.getElementById('maduka-notice-mail'),dot=mail.querySelector(
 let manualOpen=false;
 function refreshDot(){dot.hidden=shown||seen()}
 refreshDot();
-function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;const count=window.madukaNoticeSchoolCount;if(Number.isInteger(count)&&count>=56){lines[2][0]=`Ja som ${count} escoles inscrites! 🎉`;nodes[2].previousElementSibling.textContent=lines[2][0];nodes[2].parentElement.setAttribute('aria-label',lines[2][0]);if(done)nodes[2].textContent=lines[2][0]}try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
+function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
 mail.addEventListener('click',()=>show(true));
 window.addEventListener('storage',e=>{if(e.key===key)refreshDot()});
 button.addEventListener('click',()=>{if(!done)finish();else dialog.close()});

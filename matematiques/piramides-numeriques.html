@@ -5107,7 +5107,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const movement =
       rankingMovements.get(rankingPlayerKey(entry)) || 0;
 
-      if (movement !== 0) {
+      if (movement !== 0 && !(name === 'elocaramelo' && grade === '6è' && school === 'Escola Jaume Balmes · Cervera')) {
         const badge = document.createElement('span');
         const up = movement > 0;
         const positions = Math.abs(movement);

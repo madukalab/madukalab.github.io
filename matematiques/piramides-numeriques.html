@@ -637,9 +637,23 @@ aside details > p {
 @media(max-width:700px){#presence-panel.card{padding:10px 6px}#online-table{font-size:clamp(11px,2.7vw,13px)}#online-table :is(th,td){padding:9px 3px}#online-table td span{gap:3px}#online-table #online-list i{width:24px;height:24px}#online-table #online-list i:after{width:6px;height:6px;border-width:1px}}
 #online-list i{background-size:400% 200%;background-repeat:no-repeat;position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 18px system-ui;color:#183541}
 #online-list i:after{content:'';position:absolute;bottom:0;right:0;width:10px;height:10px;background:#13b96a;border:2px solid white;border-radius:50%}
-#online-more{display:block;margin:10px auto;padding:7px 18px;border:0;border-radius:18px;background:#166342;color:white;font-size:14px}
+#online-count:before{content:'';height:9px;width:9px;border-radius:50%;background:#58ef94}
+#presence-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%208L26%202l22%206v18Q48%2042%2026%2054Q4%2042%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23155140%22%20d%3D%22M8%2011l18-5%2018%205v15q0%2013-18%2023Q8%2039%208%2026Z%22%2F%3E%3Cg%20fill%3D%22%23ffdb58%22%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2220%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2223%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2223%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M16%2037a10%2010%200%200%201%2020%200ZM10%2034q0-7%208-6l-4%206ZM42%2034q0-7-8-6l4%206Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+#presence-panel #online-count{display:inline-flex;align-items:center;gap:8px;background:#083b30;color:white;padding:3px 12px;border:1px solid #ffffff50;box-shadow:0 2px #082a23}
+#online-viewport{max-height:min(420px,55vh);overflow-y:auto;overflow-x:hidden;scrollbar-color:#86b7a3 var(--paper);scrollbar-width:thin;border:1px solid #b6d5c6;border-radius:14px;background:var(--paper)}
+#online-viewport:focus-visible{outline:2px solid #148264;outline-offset:2px}
+#online-viewport::-webkit-scrollbar{width:9px}
+#online-viewport::-webkit-scrollbar-thumb{background:#86b7a3;border-radius:10px}
+#online-viewport #online-table{margin:0;border-spacing:0}
+#online-viewport th{position:sticky;top:0;z-index:2;background:#123f39;color:white;box-shadow:0 2px #106754}
+#online-viewport tr>:is(th,td){border-radius:0}
+#online-viewport td{border-bottom:1px solid #dcebe3}
+#online-viewport tr:nth-child(even) td{background:#eef7f1}
+#online-viewport tr:hover td{background:#def2e8}
+#online-viewport td:last-child{color:#106754}
+@media(max-width:480px){body:not(.marquez-theme) #presence-panel #presence-title{font-size:17px;--badge-size:29px;padding-right:9px}#presence-panel #online-count{font-size:13px;padding:3px 8px}}
 #presence-panel [hidden]{display:none!important}
-@media(prefers-reduced-motion:no-preference){#presence-title .online-dot{animation:onlineGlow 2s infinite}#online-list tr{animation:onlineArrive .25s ease-out}}
+@media(prefers-reduced-motion:no-preference){#online-count:before{animation:onlineGlow 2s infinite}#online-list tr{animation:onlineArrive .25s ease-out}}
 @keyframes onlineGlow{50%{box-shadow:0 0 0 6px #14ba690e}}
 @keyframes onlineArrive{from{opacity:0;transform:translateY(5px)}}
 .online-dot:not([hidden]) {display:inline-block;width:9px;height:9px;border-radius:50%;background:#12b96c;box-shadow:0 0 0 3px #14ba6926;flex:none;margin:0 4px;vertical-align:middle}
@@ -3150,14 +3164,15 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           </div>
 
           <section id="presence-panel" class="card" aria-labelledby="presence-title">
-            <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
+            <h2 id="presence-title">Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
+            <div id="online-viewport" tabindex="0" role="region" aria-label="Jugadors en línia. Desplaça’t per veure tots els jugadors.">
             <table id="online-table" aria-labelledby="presence-title">
               <colgroup><col style="width:29%"><col style="width:29%"><col style="width:23%"><col style="width:19%"></colgroup>
               <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
+            </div>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
-            <button type="button" id="online-more" hidden aria-controls="online-list">Mostra’n més</button>
 
           </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
@@ -5191,8 +5206,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('')));
     return playerIds.get(key);
   }
-  const onlineList = get('online-list'), onlineMore = get('online-more');
-  let onlineLimit = 6, indexedEntries, generation = 0;
+  const onlineList = get('online-list');
+  let indexedEntries, generation = 0;
   const onlineIndex = new Map();
   let onlineAvatars = {};
   const currentAvatar = () => Number(get('maduka-avatar').dataset.avatar);
@@ -5233,9 +5248,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const empty = get('online-empty');
     empty.hidden = rows.length>0;
     empty.textContent = 'Ara mateix no hi ha cap jugador visible.';
-    onlineMore.hidden = rows.length<=6;
-    onlineMore.textContent = rows.length>onlineLimit ? 'Mostra’n més' : 'Mostra’n menys';
-    const shown = rows.slice(0,onlineLimit);
+    const shown = rows;
     const keep = new Set(shown.map(([id])=>id));
     for (const li of [...onlineList.children]) if (!keep.has(li.dataset.key)) li.remove();
     shown.forEach(([id,e],i)=>{
@@ -5273,10 +5286,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       });
     });
   }
-  onlineMore.onclick = () => {
-    onlineLimit = onlineMore.textContent === 'Mostra’n menys' ? 6 : onlineLimit+6;
-    paintPresence();
-  };
   let lastSent = 0, lastRead = 0, panelVisible = false, profilesSupported = false;
   async function syncPresence(poll = false) {
     if (!presenceReady || !playerProfile || document.hidden) return;
@@ -8418,17 +8427,17 @@ body:not(.marquez-theme) .rankings-layout :is(#ranking-viewport,#school-ranking-
 }
 </style>
 <style id="maduka-game-windows">
-body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){
+body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#presence-panel,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){
  --panel-dark:#312762;--panel-bright:#554098;--panel-edge:#beb5e2;--panel-soft:#f1eeff;
  --pad:clamp(11px,1.4vw,16px);--badge-size:38px;
  border:1px solid var(--panel-edge);border-radius:22px;
  background:linear-gradient(var(--panel-soft),var(--paper) 205px);
  box-shadow:0 4px var(--panel-edge),0 9px 18px #1729450c;
 }
-body:not(.marquez-theme) :is(.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,#info-dialog){
+body:not(.marquez-theme) :is(.recent-participants-card,#presence-panel,#weekly-podium,#mapa-escoles,.school-community-stats,#info-dialog){
  --panel-dark:#123f39;--panel-bright:#106754;--panel-edge:#a3c8b7;--panel-soft:#eaf6ee;
 }
-body:not(.marquez-theme) :is(aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.entry-card){padding:var(--pad)}
+body:not(.marquez-theme) :is(aside.card[aria-labelledby="mode-title"],.recent-participants-card,#presence-panel,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.entry-card){padding:var(--pad)}
 body:not(.marquez-theme) #mode-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M14%2013h4v26h-4zM20%2014l18%206-18%207z%22%2F%3E%3C%2Fsvg%3E")}
 body:not(.marquez-theme) .recent-ticker-heading{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M28%2010%2014%2028h10l-2%2012%2016-21H27Z%22%2F%3E%3C%2Fsvg%3E")}
 body:not(.marquez-theme) .weekly-heading{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M17%2013h18v3h5v4q0%207-8%208l-4%203v3h6v4H18v-4h6v-3l-4-3q-8-1-8-8v-4h5Zm0%206h-2q0%204%203%205Zm18%200-1%205q3-1%203-5Z%22%2F%3E%3C%2Fsvg%3E")}
@@ -8437,7 +8446,7 @@ body:not(.marquez-theme) #school-community-title{--badge:url("data:image/svg+xml
 body:not(.marquez-theme) #game-guide-title{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M13%2018h26v15H13zm3%203v3h3v-3zm6%200v3h3v-3zm6%200v3h3v-3zm6%200v3h2v-3zm-14%206v3h12v-3z%22%2F%3E%3C%2Fsvg%3E")}
 body:not(.marquez-theme) .support-modal-header{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M23%2013h6v6h-6zm-2%209h8v10h3v4H20v-4h4v-6h-3z%22%2F%3E%3C%2Fsvg%3E")}
 body:not(.marquez-theme) #example-dialog .support-modal-header{--badge:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2056%22%3E%3Cpath%20fill%3D%22%23ed9822%22%20d%3D%22M3%209%2026%202l23%207v20q0%2015-23%2026Q3%2044%203%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23ffe183%22%20stroke%3D%22%23fff4b7%22%20stroke-width%3D%222%22%20d%3D%22M4%207%2026%201.5%2048%207v19q0%2014-22%2025Q4%2040%204%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23643617%22%20d%3D%22M8%2011%2026%206l18%205v15q0%2011-18%2020Q8%2037%208%2026Z%22%2F%3E%3Cpath%20fill%3D%22%23ffce46%22%20fill-rule%3D%22evenodd%22%20d%3D%22M22%2014h8v6h-8zm-5%208h8v6h-8zm10%200h8v6h-8zM12%2030h8v6h-8zm10%200h8v6h-8zm10%200h8v6h-8z%22%2F%3E%3C%2Fsvg%3E")}
-body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){
+body:not(.marquez-theme) :is(#mode-title,#presence-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){
  box-sizing:border-box;min-width:0;min-height:62px;
  margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 13px;
  padding:12px 14px 12px calc(var(--badge-size) + 25px);
@@ -8449,7 +8458,7 @@ body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,
  display:flex;align-items:center;justify-content:space-between;gap:8px;
  color:white;font-size:clamp(19px,1.8vw,24px);font-weight:900;letter-spacing:-.5px;line-height:1.16;text-align:left;text-transform:none;text-shadow:0 2px #0002;
 }
-body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title) :is(h2,h3),body:not(.marquez-theme) #weekly-podium .weekly-heading h3{
+body:not(.marquez-theme) :is(#mode-title,#presence-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title) :is(h2,h3),body:not(.marquez-theme) #weekly-podium .weekly-heading h3{
  color:inherit;font:inherit;letter-spacing:inherit;margin:0;text-transform:none
 }
 body:not(.marquez-theme) :is(#school-map-title,#school-community-title,#recent-players-title,#weekly-title)::before{content:none}
@@ -8484,8 +8493,8 @@ body:not(.marquez-theme) .school-community-metric,body:not(.marquez-theme) .rece
 body:not(.marquez-theme) .school-community-metric strong{color:var(--panel-dark)}
 body:not(.marquez-theme) #mapa-escoles .territory-tabs button[aria-pressed="true"]{background:var(--panel-dark);color:white}
 @media(max-width:600px){
- body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){--badge-size:29px}
- body:not(.marquez-theme) :is(#mode-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){min-height:53px;padding-right:10px}
+ body:not(.marquez-theme) :is(.layout > .card[aria-labelledby="puzzle-title"],aside.card[aria-labelledby="mode-title"],.recent-participants-card,#presence-panel,#weekly-podium,#mapa-escoles,.school-community-stats,.game-guide-card,.support-modal,.entry-card){--badge-size:29px}
+ body:not(.marquez-theme) :is(#mode-title,#presence-title,.recent-ticker-heading,.weekly-heading,.school-map-heading,#school-community-title,#game-guide-title,.support-modal-header,#entry-title,#milestone-title){min-height:53px;padding-right:10px}
  body:not(.marquez-theme) .play-scorebar{padding:6px 6px 8px;gap:5px}
  body:not(.marquez-theme) .play-scorebar #points{padding:7px 5px;font-size:clamp(13px,3.8vw,17px)}
  body:not(.marquez-theme) #weekly-podium .weekly-heading{justify-content:space-between}

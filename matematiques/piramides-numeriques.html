@@ -6047,6 +6047,9 @@ document.addEventListener('visibilitychange', () => {
     // Els municipis diferents es mantenen separats.
 
     const schoolGroups = [
+  ["Escola Puig d'Arques · Cassà de la Selva",["perdona,registra l'escola · Puig D'arques de Cassà de la selva"]],
+  ["Escola Sant Jordi · Vilanova i la Geltrú",[]],
+  ["Escola Mare de Déu de Montserrat · Les Borges Blanques",[]],
   ["Escola Montserrat Solà · Mataró",["Montserrat Solà · Mataró"]],
   ["Escola L'Estel · Sant Guim de Freixenet",["Escolá estel · Sant guim de freixenet","Escola Estel · Sant Guim de Freixenet"]],
   ["Escola Lluís Millet · Santa Coloma de Gramenet",["Lluís millet · Santa coloma"]],
@@ -6402,7 +6405,8 @@ document.addEventListener('visibilitychange', () => {
   [
     "Escola Sot del Camp · Sant Vicenç de Montalt",
     [
-      "Sot del Camp · Sant Vicenç de Montalt"
+      "Sot del Camp · Sant Vicenç de Montalt",
+      "escolasotdelcamp · sant viçents de montalt"
     ]
   ],
   [
@@ -6573,6 +6577,7 @@ document.addEventListener('visibilitychange', () => {
     const hiddenSchools = new Set(
     [
       'Yousuf67676767676767 · Escola Josep Masclans',
+      'carlesii · les borges',
       'Prova · Prova',
       "Esc de prova · Lliçà d'Amunt",
       'Escola inventada',
@@ -6778,6 +6783,9 @@ document.addEventListener('visibilitychange', () => {
 
 
     const schoolTowns = {
+      "Escola Puig d'Arques · Cassà de la Selva": "Cassà de la Selva",
+      "Escola Sant Jordi · Vilanova i la Geltrú": "Vilanova i la Geltrú",
+      "Escola Mare de Déu de Montserrat · Les Borges Blanques": "Les Borges Blanques",
       "Escola Montserrat Solà · Mataró": "Mataró",
       "Escola L'Estel · Sant Guim de Freixenet": "Sant Guim de Freixenet",
       "Escola Lluís Millet · Santa Coloma de Gramenet": "Santa Coloma de Gramenet",
@@ -7291,7 +7299,7 @@ document.addEventListener('visibilitychange', () => {
       Lleida: ['Sant Guim de Freixenet','Lleida','Aitona','Tremp','Guissona','Torres de Segre','Almacelles','Ivars d’Urgell','Torà','Les Borges Blanques','Juneda','Cervera','Ponts','Fondarella','Torregrossa','Albatàrrec','Artesa de Segre'],
       Barcelona: ['Santa Coloma de Gramenet','El Prat de Llobregat',"Vallbona d'Anoia",'Vilanova i la Geltrú','Cornellà de Llobregat','Mataró','Vic','La Garriga','Calella','Malgrat de Mar','Pineda de Mar','Sant Vicenç de Montalt','Arenys de Mar','Santa Susanna','La Llagosta','Sitges','Òdena','Igualada'],
       Tarragona: ['Santa Oliva','Montbrió del Camp','Tarragona','Pla de Santa Maria','Valls','Montblanc','Deltebre','La Ràpita','Amposta','Santa Bàrbara'],
-      Girona: ['Girona','Fornells de la Selva']
+      Girona: ['Cassà de la Selva','Girona','Fornells de la Selva']
     };
     const provinceByTown = new Map(Object.entries(provinceTowns).flatMap(([province,towns])=>towns.map(t=>[mapTownKey(t),province])));
     function territoryTotals(mode) {
@@ -8493,7 +8501,7 @@ const dialog=document.getElementById('maduka-official-notice'),copy=dialog.query
 const lines=[
 ['Des que es va crear el joc de les piràmides, no ha parat d’evolucionar i incorporar novetats per aconseguir la millor versió del joc.',''],
 ['Si aquests dies observeu alguns canvis, no patiu! Continuem treballant per oferir-vos una experiència cada cop més divertida, emocionant i plena de sorpreses.',''],
-['Ja som 56 escoles inscrites! 🎉','notice-highlight'],
+['Ja som 66 escoles inscrites! 🎉','notice-highlight'],
 ['Us animem a compartir el joc amb altres escoles que conegueu. Com més escoles i jugadors siguem, més emocionant serà el rànquing!',''],
 ['Encara ens queden moltes novetats per descobrir i grans reptes per superar.',''],
 ['Gràcies per formar part d’aquesta aventura!','notice-highlight'],

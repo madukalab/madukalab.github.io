@@ -631,7 +631,7 @@ aside details > p {
 #online-table th{background:#d7f0df;color:#16543c;font-weight:850}
 #online-table td{background:#ffffffdc}
 #online-table tr>:first-child{border-radius:11px 0 0 11px}
-#online-table tr>:last-child{border-radius:0 11px 11px 0;text-align:left}
+#online-table tr>:last-child{border-radius:0 11px 11px 0;text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
 #online-table td span{display:flex;align-items:center;gap:10px}
 #online-list b{min-width:0;color:#193e30}
 @media(max-width:700px){#presence-panel.card{padding:10px 6px}#online-table{font-size:clamp(11px,2.7vw,13px)}#online-table :is(th,td){padding:9px 3px}#online-table td span{gap:3px}#online-table #online-list i{width:24px;height:24px}#online-table #online-list i:after{width:6px;height:6px;border-width:1px}}
@@ -3152,8 +3152,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           <section id="presence-panel" class="card" aria-labelledby="presence-title">
             <h2 id="presence-title"><span class="online-dot"></span> Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
             <table id="online-table" aria-labelledby="presence-title">
-              <colgroup><col style="width:34%"><col style="width:38%"><col style="width:28%"></colgroup>
-              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th></tr></thead>
+              <colgroup><col style="width:29%"><col style="width:29%"><col style="width:23%"><col style="width:19%"></colgroup>
+              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
             <p id="online-empty">Consultant qui hi ha en línia…</p>
@@ -5241,7 +5241,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
       const school = e.school ? presenceSchool(e.school) : {};
-      const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—'];
+      const score = onlineIndex.get(id)?.score;
+      const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—', score == null ? '—' : Number(score).toLocaleString('ca-ES')];
       let item = onlineList.children[i];
       if (item?.dataset.key !== id) {
         item = document.createElement('tr');
@@ -5250,7 +5251,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         avatar.setAttribute('aria-hidden','true');
         const text = document.createElement('span');
         text.append(avatar,document.createElement('b'));
-        for (let j=0;j<3;j++) item.append(document.createElement('td'));
+        for (let j=0;j<4;j++) item.append(document.createElement('td'));
         item.children[0].append(text);
         onlineList.insertBefore(item,onlineList.children[i] || null);
       }
@@ -5300,7 +5301,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       onlineAvatars = data.avatars || {};
       liveAliases = new Map(Object.entries(data.aliases || {}).filter(([,name]) => typeof name==='string' && publicAliasAllowed(name)).map(([key,name])=>[key,{name,school:data.profiles?.[key]?.school || '',schoolTown:data.profiles?.[key]?.town || ''}]));
       activeUntil = new Map(Object.entries(data.online).map(([key,ttl]) => [key,start+Number(ttl)]));
-      if (!profilesSupported) await indexPlayers();
+      await indexPlayers();
       paintPresence();
     } catch { /* Els indicadors caduquen també sense connexió. */ }
     finally {
@@ -5362,7 +5363,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     });
 
     rankingEntries = sortedEntries;
-    if (!profilesSupported) indexPlayers();
+    indexPlayers();
     rankingMovements = movements;
     if (!previousRankPositions) previousRankPositions = new Map(currentPositions);
     else currentPositions.forEach((position, key) => {

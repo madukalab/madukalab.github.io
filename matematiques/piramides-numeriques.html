@@ -3993,13 +3993,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const awardSoundButton=document.createElement('button');
   awardSoundButton.type='button';awardSoundButton.className='award-sound-toggle';
   function updateAwardSound(){awardSoundButton.textContent=awardMuted?'🔇':'🔊';awardSoundButton.setAttribute('aria-label',awardMuted?'Activa els sons de celebració':'Silencia els sons de celebració');awardSoundButton.setAttribute('aria-pressed',String(!awardMuted));}
-  function unlockAwardAudio(){if(awardMuted)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!awardAudio)awardAudio=new C();if(awardAudio.state==='suspended')awardAudio.resume().catch(()=>{});}catch{}}
-  awardSoundButton.addEventListener('click',()=>{awardMuted=!awardMuted;awardSoundGeneration++;try{localStorage.setItem('maduka.award.muted',awardMuted?'1':'0')}catch{}updateAwardSound();if(!awardMuted)unlockAwardAudio();});
+  function unlockAwardAudio(preview=false){if(awardMuted&&preview!==true)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!awardAudio)awardAudio=new C();if(awardAudio.state==='suspended')awardAudio.resume().catch(()=>{});}catch{}}
+  awardSoundButton.addEventListener('click',()=>{awardMuted=!awardMuted;if(window.madukaSettings)window.madukaSettings.effects=!awardMuted;awardSoundGeneration++;try{localStorage.setItem('maduka.award.muted',awardMuted?'1':'0')}catch{}updateAwardSound();if(!awardMuted)unlockAwardAudio();});
   updateAwardSound();/* Sound toggle intentionally not displayed. */
   startButton.addEventListener('click',unlockAwardAudio);
   window.addEventListener('maduka-effects-change',e=>{awardMuted=!e.detail.enabled;awardSoundGeneration++;updateAwardSound();if(!awardMuted)unlockAwardAudio();});
-  window.addEventListener('maduka-effects-preview',()=>{unlockAwardAudio();if(awardAudio)awardAudio.resume().then(()=>awardChime(false,false)).catch(()=>{});});
-  function awardChime(special,record){if(awardMuted||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(Math.max(.001,.06*(window.madukaSettings?.effectsVolume??75)/100),at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
+  window.addEventListener('maduka-effects-preview',e=>{unlockAwardAudio(true);if(awardAudio)awardAudio.resume().then(()=>awardChime(false,false,e.detail)).catch(()=>{});});
+  function awardChime(special,record,preview){if((awardMuted&&preview==null)||!awardAudio||awardAudio.state!=='running')return;try{const t=awardAudio.currentTime;const notes=special?[392,523,659,784,1047]:record?[523,659,784,1047]:[523,659,784];notes.forEach((hz,i)=>{const o=awardAudio.createOscillator(),g=awardAudio.createGain();o.type='sine';o.frequency.value=hz;const at=t+.10+i*.11;g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(Math.max(.001,.06*(preview??window.madukaSettings?.effectsVolume??75)/100),at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.17);o.connect(g);g.connect(awardAudio.destination);o.start(at);o.stop(at+.18);});}catch{}}
   let burstCanvas = null, burstContext = null, burstFrame = 0;
   function burstConfetti(rect,special,record) {
     if (!burstContext) {
@@ -4009,7 +4009,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if(!burstContext)return;
     }
     cancelAnimationFrame(burstFrame);
-    const balanced=document.body.classList.contains('maduka-balanced');
+    const balanced=window.madukaSettings?.particles===1;
     const dpr=Math.min(window.devicePixelRatio||1,balanced?1:1.5),w=window.innerWidth,h=window.innerHeight;
     burstCanvas.width=Math.round(w*dpr);burstCanvas.height=Math.round(h*dpr);burstContext.setTransform(dpr,0,0,dpr,0,0);
     const colors=special?['#ff3838','#ffd34d','#ffffff']:['#ffc63d','#82bc51','#ff795f','#69a8ef'];
@@ -4023,6 +4023,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
   // One composited light wave per reward, without a particle loop.
   function rewardLight(x,y,size,impact=false){
+    if(window.madukaSettings?.lights===false)return;
     const wave=document.createElement('span');
     wave.setAttribute('aria-hidden','true');
     Object.assign(wave.style,{position:'fixed',left:x+'px',top:y+'px',width:size+'px',height:size+'px',borderRadius:'50%',pointerEvents:'none',zIndex:impact?'10021':'1001',background:'radial-gradient(circle, transparent 34%, #fff2a54d 45%, #ffd45bbf 51%, #fff8d9 55%, #ffc04a80 59%, transparent 70%)',willChange:'transform, opacity'});
@@ -4040,9 +4041,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const record=!!(previous&&Number(previous.score)>0&&totalPoints>Number(previous.score)&&!recordCelebrated);
     if(record)recordCelebrated=true;
     awardChime(special,record);
-    if(document.hidden||raceReducedMotion()||!stage.animate)return;
+    if(document.hidden||systemReduced()||!stage.animate)return;
+    const fx=window.madukaSettings||{};
+    const apex=stage.querySelector('.row .cell');if(!apex)return;
+    const rect=apex.getBoundingClientRect();
+    if(fx.particles!==0)burstConfetti(rect,special||marquezEnabled,record);
+    if(fx.win===0)return;
     const rows=[...stage.querySelectorAll('.row')].reverse();
-    if (!movePieces('win')) {
+    if (fx.win!==1 && !movePieces('win')) {
       for (let rowIndex=0; rowIndex<rows.length; rowIndex++) {
         const cellsInRow=rows[rowIndex].querySelectorAll('.cell');
         for (const cell of cellsInRow) {
@@ -4055,8 +4061,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         }
       }
     }
-    const apex=stage.querySelector('.row .cell');if(!apex)return;
-    const rect=apex.getBoundingClientRect();
     const banner=document.createElement('div');banner.className='victory-banner'+((special||marquezEnabled)?' victory-93':'');banner.setAttribute('aria-hidden','true');
     const tiers={base:['MOLT BÉ!','GENIAL!'],mixed:['GENIAL!','FANTÀSTIC!'],decimal:['ESPECTACULAR!','INCREÏBLE!'],'decimal-mixed':['LLEGENDARI!','BRUTAL!']};
     const tier=puzzle.levelMode;
@@ -4073,10 +4077,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     banner.style.left=centerX+'px';banner.style.top=centerY+'px';document.body.appendChild(banner);
     const b=banner.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.45)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.13)',offset:.17},{opacity:1,transform:'translate(-50%,-50%) scale(.96)',offset:.29},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.40},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.78},{opacity:0,transform:'translate(-50%,-58%) scale(1.06)'}],{duration:special?1900:1400,easing:'linear'});awardFlights.add(b);b.onfinish=b.oncancel=()=>{banner.remove();awardFlights.delete(b)};
     rewardLight(centerX,centerY,Math.min(540,Math.max(180,base.width*1.12)));
-    burstConfetti(rect,special||marquezEnabled,record);
   }
   function animateNormalAward(earned) {
-    if (raceReducedMotion() || document.hidden || !points.animate) { showRaceScore(totalPoints); return; }
+    if (systemReduced() || window.madukaSettings?.flight===false || document.hidden || !points.animate) { showRaceScore(totalPoints); return; }
     cancelAnimationFrame(celebrationFrame);
     const before = totalPoints - earned, target = totalPoints;
     const cells = [...stage.querySelectorAll('.row')].reverse().flatMap(row => [...row.querySelectorAll('.cell')]);
@@ -4153,7 +4156,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     delete ticket.dataset.wave;
     const apex = stage.querySelector('.row .cell');
     const rows = [...stage.querySelectorAll('.row')].reverse();
-    const compact = raceReducedMotion() || document.hidden;
+    const compact = systemReduced() || window.madukaSettings?.win===0 || document.hidden;
     function subtotal(n) {
       bonusFace.textContent = '+' + formatBonus.format(n);
     }
@@ -4314,6 +4317,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const raceLaunchLabel = raceLaunch.querySelector('.race-launch-label');
   const raceTimers = new Set();
 
+  function systemReduced(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches}
   function raceReducedMotion() {
     return document.body.classList.contains('maduka-light-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -4550,7 +4554,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     renderPuzzle();
     updateStreakHud();
-    if(fromVictory && !special && !document.hidden && !raceReducedMotion() && stage.animate){
+    if(fromVictory && !special && !document.hidden && !raceReducedMotion() && window.madukaSettings?.motion!==1 && stage.animate){
       [...get('pyramid-rows').querySelectorAll('.row')].reverse().forEach((row,i)=>{
         row.animate([{opacity:.25,transform:'translateY(9px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:190,delay:i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
       });
@@ -4982,7 +4986,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const previous = get('recent-ticker-copy');
     if (previous) previous.remove();
     viewport.classList.remove('is-moving');
-    if (list.children.length < 2 || document.body.classList.contains('maduka-light-motion')) return;
+    if (list.children.length < 2 || document.body.classList.contains('ms-static')) return;
     viewport.scrollLeft = 0;
     const copy = list.cloneNode(true);
     copy.id = 'recent-ticker-copy';
@@ -8851,68 +8855,140 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 #maduka-settings h2{margin:0;color:#493722;font:900 23px system-ui}
 #maduka-settings .settings-paper{min-height:0;overflow:auto;scrollbar-width:none;background:radial-gradient(ellipse,#fffbed,#f1dfb5);padding:12px 18px 20px;border-radius:0 0 6px 6px}
 #maduka-settings .settings-paper::-webkit-scrollbar{display:none}
-#maduka-settings section{padding:12px 0;border-bottom:1px solid #cbb389}
-#maduka-settings section:last-child{border:0}
-#maduka-settings label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#493722;font:700 15px system-ui;margin:8px 0}
-#maduka-settings input[type=checkbox]{appearance:auto;width:22px;height:22px;accent-color:#a66b25;flex:none}
-#maduka-settings input[type=range]{width:100%;accent-color:#a66b25}
-#maduka-settings select{width:100%;box-sizing:border-box;background:#fff8e6;color:#493722;border:1px solid #cbb389;padding:9px;border-radius:8px}
 #maduka-settings button{border:2px solid #a35b16;border-radius:9px;background:linear-gradient(#ffdc7c,#e9a02c);color:#442600;padding:9px 12px;font-weight:800;cursor:pointer}
 #maduka-settings p{font:13px/1.5 system-ui;color:#715b3d;margin:6px 0}
 @media(prefers-reduced-motion:reduce){#maduka-settings[open]{animation:none}}
 </style>
-<dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button" aria-label="Tanca la configuració">×</button></header><div class="settings-paper">
-<section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
-<section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
-<section id="ms-performance">
-<div class="ms-mode"><strong>✨ Gràfics</strong></div>
-<div id="ms-levels">
-<button type="button">Baix</button><button type="button">Mitjà</button><button type="button">Alt</button>
-</div>
-<div id="ms-rail"><input id="ms-quality" aria-label="Nivell de qualitat gràfica" type="range" min="0" max="2" step="1"></div>
-</section>
-<section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
-</div></dialog>
+<dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><span id="ms-meter">— FPS</span><button id="ms-close" type="button" aria-label="Tanca la configuració">×</button></header>
+<div class="ms-tabs"><button>Gràfics</button><button>Àudio</button><button>General</button></div>
+<div class="settings-paper"><div id="ms-panel"></div>
+<button id="ms-preview" hidden>Prova el so</button>
+<div id="ms-general" hidden><button id="ms-full">⛶ Pantalla completa</button><p>El canvi de pantalla és immediat.</p></div>
+<p id="ms-status" role="status"></p></div>
+<div class="ms-actions"><button id="ms-back">Torna</button><button id="ms-reset">Restableix</button><button id="ms-apply">Aplica</button></div>
+</dialog><span id="ms-fps" hidden></span>
 
 <script id="maduka-settings-script">
 (()=>{
 const $=id=>document.getElementById(id),d=$('maduka-settings'),op=$('maduka-settings-button'),key='maduka.settings.v1';
 let cfg={music:false,track:'adventure',volume:35,effects:false,effectsVolume:75,light:false};
 try{cfg={...cfg,...JSON.parse(localStorage.getItem(key)||'{}')};cfg.effects=localStorage.getItem('maduka.award.muted')==='0'}catch{}
-window.madukaSettings=cfg;
 let ctx,bus,timer=0,step=0;
 const songs={adventure:{notes:[57,64,69,67,65,64,60,64,55,62,67,65,64,62,59,62],beat:420,type:'triangle'},chill:{notes:[60,64,67,72,67,64,62,67,57,60,64,69,64,60,55,59],beat:680,type:'sine'},arcade:{notes:[60,67,72,76,72,67,64,67,57,64,69,72,69,64,62,67],beat:230,type:'triangle'},epic:{notes:[48,55,60,63,60,55,46,53,58,62,58,53,44,51,56,60],beat:330,type:'triangle'}};
 function stop(){clearInterval(timer);timer=0;if(bus&&ctx)bus.gain.setTargetAtTime(0,ctx.currentTime,.025)}
 function note(){if(!ctx||ctx.state!=='running'||document.hidden)return;const song=songs[cfg.track]||songs.adventure,t=ctx.currentTime,n=song.notes[step++%song.notes.length],o=ctx.createOscillator(),g=ctx.createGain();o.type=song.type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+song.beat/1000*.9);o.connect(g);g.connect(bus);o.start(t);o.stop(t+song.beat/1000)}
 function start(){stop();if(!cfg.music||document.hidden)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
-function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
-$('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;const quality=$('ms-quality'), levels=['light','balanced','high'];
-if(!levels.includes(cfg.quality)) cfg.quality=cfg.light?'light':'balanced';
-const choices=[...$('ms-levels').querySelectorAll('button')];
-function setQuality(){
-  const level=levels.indexOf(cfg.quality);
-  const classes=document.body.classList, before=classes.contains('maduka-light-motion');
-  classes.toggle('maduka-balanced',level===1);
-  classes.toggle('maduka-light-motion',level===0);
-  if(before!==(level===0)) window.dispatchEvent(new Event('maduka-motion-change'));
-  quality.value=String(level);
-  quality.setAttribute('aria-valuetext',choices[level].textContent);
-  $('ms-rail').style.setProperty('--fill',level*50+'%');
-  choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===level)));
+const presets={
+ light:{motion:0,win:0,particles:0,shadows:false,lights:false,background:false,flight:false},
+ balanced:{motion:1,win:1,particles:1,shadows:true,lights:false,background:false,flight:true},
+ high:{motion:2,win:2,particles:2,shadows:true,lights:true,background:true,flight:true}
+};
+const defaults={music:false,track:'adventure',volume:35,effects:false,effectsVolume:75,fps:false,quality:'balanced',...presets.balanced};
+const base=Object.prototype.hasOwnProperty.call(presets,cfg.quality)?cfg.quality:cfg.light?'light':'balanced';
+cfg={...defaults,...cfg,...(cfg.quality==='custom'?{}:presets[base]),quality:cfg.quality==='custom'?'custom':base};
+window.madukaSettings=cfg;
+let draft,tab=0;
+const yes=[false,true],amount=[0,1,2],volumes=Array.from({length:21},(_,i)=>i*5);
+const groups=[
+ [['quality','Qualitat gràfica',Object.keys(presets)],['motion','Animacions',amount],['win','Celebracions',amount],['particles','Partícules i confeti',amount],['shadows','Ombres',yes],['lights','Efectes de llum',yes],['background','Animacions de fons',yes],['flight','Números voladors',yes],['fps','Mostra els FPS',yes]],
+ [['music','Música de fons',yes],['track','Estil musical',Object.keys(songs)],['volume','Volum de la música',volumes],['effects','Sons de celebració',yes],['effectsVolume','Volum dels efectes',volumes]],
+ []
+];
+const names={light:'Baixa',balanced:'Mitjana',high:'Alta',custom:'Personalitzada',adventure:'Aventura',chill:'Concentració',arcade:'Arcade',epic:'Èpica'};
+function label(k,v){
+ if(typeof v==='boolean')return v?'Sí':'No';
+ if(k==='volume'||k==='effectsVolume')return v+' %';
+ if(typeof v==='number')return (k==='particles'?['Cap','Poques','Moltes']:['No','Simples','Completes'])[v];
+ return names[v];
 }
-function chooseQuality(value){
-  cfg.quality=value;
-  cfg.light=value==='light';
-  setQuality();
-  save();
+const panel=$('ms-panel'), tabs=[...d.querySelectorAll('.ms-tabs button')];
+function refresh(){
+ for(const [k] of groups[tab])$('ms-value-'+k).textContent=label(k,draft[k]);
+ $('ms-preview').disabled=!draft.effects;
 }
-quality.oninput=()=>chooseQuality(levels[Number(quality.value)]);
-choices.forEach((button,i)=>button.onclick=()=>chooseQuality(levels[i]));
-setQuality();
-save();
-$('ms-music').onchange=e=>{cfg.music=e.target.checked;save();start()};$('ms-track').onchange=e=>{cfg.track=e.target.value;step=0;save();start()};$('ms-volume').oninput=e=>{cfg.volume=+e.target.value;save();if(bus&&ctx&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025)};
-$('ms-effects').onchange=e=>{cfg.effects=e.target.checked;save();window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}))};$('ms-ev').oninput=e=>{cfg.effectsVolume=+e.target.value;save()};$('ms-preview').onclick=()=>window.dispatchEvent(new Event('maduka-effects-preview'));
-op.onclick=()=>{d.showModal();d.querySelector('.settings-paper').scrollTop=0};$('ms-close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});d.addEventListener('close',()=>op.focus({preventScroll:true}));
+function change(k,opts,dir){
+ $('ms-status').textContent='';
+ const old=draft[k], i=opts.indexOf(old);
+ if(opts===volumes)draft[k]=Math.max(0,Math.min(100,(dir>0?Math.floor(old/5)+1:Math.ceil(old/5)-1)*5));
+ else draft[k]=opts[i<0?(dir>0?0:opts.length-1):(i+dir+opts.length)%opts.length];
+ if(k==='quality')Object.assign(draft,presets[draft.quality]);
+ else if(Object.prototype.hasOwnProperty.call(presets.high,k))draft.quality='custom';
+ refresh();
+}
+function render(index){
+ tab=index;
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
+ panel.replaceChildren();
+ for(const [k,title,opts] of groups[tab]){
+  const row=document.createElement('div');
+  row.className='ms-row';
+  const name=document.createElement('span'),value=document.createElement('span');
+  name.textContent=title;value.id='ms-value-'+k;value.setAttribute('aria-live','polite');
+  function arrow(dir){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=dir<0?'◀':'▶';
+   b.setAttribute('aria-label',title+(dir<0?' · anterior':' · següent'));
+   b.setAttribute('aria-describedby',value.id);
+   b.onclick=()=>change(k,opts,dir);
+   b.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();change(k,opts,e.key==='ArrowLeft'?-1:1)}};
+   return b;
+  }
+  row.append(name,arrow(-1),value,arrow(1));panel.append(row);
+ }
+ $('ms-preview').hidden=tab!==1;
+ $('ms-general').hidden=tab!==2;
+ $('ms-status').textContent='';
+ d.querySelector('.settings-paper').scrollTop=0;
+ refresh();
+}
+tabs.forEach((btn,i)=>btn.onclick=()=>render(i));
+let fpsFrame=null,frames=0,since=0;
+function measure(now){
+ if(!since)since=now;
+ else frames++;
+ if(now-since>=1000){
+  const n=Math.round(frames*1000/(now-since));
+  for(const el of [$('ms-fps'),$('ms-meter')]){
+   el.textContent=n+' FPS';el.style.color=n>=55?'#a1f89d':n>=35?'#ffcd70':'#ff948a';
+  }
+  since=now;frames=0;
+ }
+ fpsFrame=requestAnimationFrame(measure);
+}
+function meter(){
+ cancelAnimationFrame(fpsFrame);since=frames=0;
+ $('ms-fps').hidden=!cfg.fps||d.open;
+ if(!document.hidden&&(cfg.fps||d.open))fpsFrame=requestAnimationFrame(measure);
+}
+document.addEventListener('visibilitychange',meter);
+function applyGraphics(){
+ const c=document.body.classList,changed=c.contains('ms-static')===cfg.background;
+ c.toggle('maduka-light-motion',cfg.motion===0);
+ c.toggle('ms-static',!cfg.background);
+ c.toggle('ms-flat',!cfg.shadows);
+ c.toggle('ms-unlit',!cfg.lights);
+ document.body.dataset.msMotion=cfg.motion;
+ if(changed)window.dispatchEvent(new Event('maduka-motion-change'));
+ meter();
+}
+applyGraphics();
+op.onclick=()=>{draft={...cfg};render(0);d.showModal();meter()};
+d.addEventListener('close',()=>{meter();op.focus({preventScroll:true})});
+d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
+$('ms-close').onclick=$('ms-back').onclick=()=>d.close();
+$('ms-reset').onclick=()=>{draft={...defaults};refresh();$('ms-status').textContent='Valors inicials preparats. Prem Aplica per desar-los.'};
+$('ms-preview').onclick=()=>window.dispatchEvent(new CustomEvent('maduka-effects-preview',{detail:draft.effectsVolume}));
+$('ms-apply').onclick=()=>{
+ $('ms-status').textContent='';
+ const restart=cfg.track!==draft.track||cfg.music!==draft.music;
+ Object.assign(cfg,draft,{light:draft.motion===0});
+ applyGraphics();
+ window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}));
+ if(restart){step=0;start()}else if(bus&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);
+ try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}
+ catch{$('ms-status').textContent='Canvis aplicats només per a aquesta sessió.';return}
+ if(!$('ms-status').textContent)d.close();
+};
 $('ms-full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen()}else throw Error();}catch{$('ms-status').textContent='Pantalla completa no disponible en aquest dispositiu.'}};
 document.addEventListener('fullscreenchange',()=>{$('ms-full').textContent=document.fullscreenElement?'Surt de pantalla completa':'⛶ Pantalla completa'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(ctx&&cfg.music)start()});document.addEventListener('click',()=>{if(cfg.music&&!timer)start()},{once:true});
@@ -8930,30 +9006,39 @@ body :is(#info-dialog,#example-dialog) .support-modal-body,body #maduka-settings
 @media(max-width:480px){body :is(#info-dialog,#example-dialog) .support-modal-header,body #maduka-settings header{padding:12px}}
 </style>
 <style id="maduka-performance">
-#ms-performance{container-type:inline-size;color:#493722}
-#ms-performance .ms-mode{margin:8px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font:800 16px system-ui}
-#ms-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#ms-levels button{min-width:0;margin:0;padding:7px 0;background:none;border:0;box-shadow:none;font:750 13px system-ui;font-size:clamp(10px,4.2cqi,15px);color:#715b3d;cursor:pointer}
-#ms-levels button[aria-pressed=true]{color:#fff9e6;background:#714416}
-#ms-rail{position:relative;margin:0 16.666667%;height:38px;display:flex;align-items:center}
-#ms-rail:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#79501d 4px,transparent 5px) center/100% 100%,linear-gradient(to right,#b97118 var(--fill),#d6be8f var(--fill)) center/100% 7px no-repeat}
-#ms-rail #ms-quality{position:relative;appearance:none;width:calc(100% + 24px);flex:none;margin:0 -12px;height:38px;padding:0;border:0;background:transparent;cursor:pointer;touch-action:pan-y}
-#ms-quality::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border:3px solid #804510;background:linear-gradient(#fff0a5,#eea52a);border-radius:50%;box-shadow:0 2px 3px #44260055}
-#ms-quality::-moz-range-thumb{width:18px;height:18px;border:3px solid #804510;background:linear-gradient(#fff0a5,#eea52a);border-radius:50%}
-#ms-quality::-moz-range-track{background:transparent}
-#ms-performance :focus-visible{outline:3px solid #306343;outline-offset:2px}
-
-body.maduka-balanced :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,.race-fog,.race-streak),
-body.maduka-balanced .race-atmosphere::before,
-body.maduka-balanced #online-count::before {animation:none!important}
-body.maduka-balanced .race-fog {filter:none}
-body.maduka-light-motion :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,
-.race-watermark,.race-fog,.race-streak,#stage .cell,#recent-ticker-track),
-body.maduka-light-motion .race-atmosphere::before,
-body.maduka-light-motion #online-count::before,
-body.maduka-light-motion #fever-fuel::after { animation:none!important }
-body.maduka-light-motion .recent-ticker-viewport {overflow-x:auto}
-body.maduka-light-motion .race-fog {filter:none}
+body dialog#maduka-settings{width:min(640px,calc(100% - 16px));font-family:system-ui;max-height:calc(100dvh - 20px)}
+#maduka-settings :is(.ms-tabs,.ms-actions){display:flex;gap:6px;flex:none;padding:9px;background:#392a20}
+#maduka-settings :is(.ms-tabs,.ms-actions) button{flex:1;min-width:0;font:900 clamp(11px,2.4vw,16px)/1.2 system-ui;text-transform:uppercase;padding:10px 1px;border:1px solid #977646;background:#513d2b;color:#fff4d8;box-shadow:0 2px 0 #21170d}
+#maduka-settings .ms-tabs [aria-pressed=true],#maduka-settings #ms-apply{background:linear-gradient(#ffdf80,#f2aa3a);color:#3a230c;border-color:#ffc361}
+#maduka-settings .ms-actions{border-radius:0 0 7px 7px}
+body #maduka-settings .settings-paper{border-radius:0;padding:6px 14px;overscroll-behavior:contain}
+#maduka-settings .ms-row{display:grid;grid-template-columns:1fr 38px 29% 38px;align-items:center;text-align:left;gap:3px;min-height:clamp(39px,5.6vh,52px);border-bottom:1px solid #95653138;font:750 clamp(14px,2.6vw,17px)/1.2 system-ui}
+#maduka-settings .ms-row:last-child{border:0}
+#maduka-settings .ms-row span+button+span{text-align:center;color:#774207;font-weight:900;overflow-wrap:anywhere}
+#maduka-settings .ms-row button{width:100%;height:36px;padding:0;background:transparent;color:#985415;font-size:18px;border:0;box-shadow:none}
+#maduka-settings .ms-row button:hover{background:#ffde8a}
+#maduka-settings button:focus-visible{outline:3px solid #328578;outline-offset:-3px}
+#maduka-settings button:active{transform:translateY(1px)}
+#maduka-settings [hidden],#ms-fps[hidden],#ms-status:empty{display:none!important}
+#ms-fps,#ms-meter{font:800 14px monospace;white-space:nowrap;background:#1a271f;color:#fff;padding:6px 9px;border-radius:7px;pointer-events:none}
+#ms-fps{position:fixed;top:8px;left:8px;z-index:2147483646}
+#ms-general,#ms-preview{margin:12px auto}
+@media(max-width:480px){
+body dialog#maduka-settings{padding:5px}
+body #maduka-settings .settings-paper{padding:4px 6px}
+#maduka-settings .ms-row{grid-template-columns:1fr 30px 34% 30px;font-size:clamp(11px,3.35vw,14px);gap:0}
+#maduka-settings .ms-row span+button+span{font-size:clamp(10px,3vw,13px)}
+#maduka-settings :is(.ms-tabs,.ms-actions){gap:3px;padding:6px 4px}
+body #maduka-settings header{padding:6px;gap:4px}
+body #maduka-settings h2{font-size:clamp(14px,4.6vw,18px)}
+#ms-meter{font-size:11px;padding:4px}
+}
+body.ms-flat :is(#stage,#stage .cell,.streak-hud,.award-chip,.victory-banner,.victory-banner *,#points,.game-card,.panel,.card,#stage .row){box-shadow:none!important;text-shadow:none!important}
+body.ms-unlit .race-atmosphere::before,body.ms-unlit .race-streak,body.ms-unlit #fever-fuel::after,body.ms-unlit #online-count::before{opacity:0!important;animation:none!important}
+body.ms-static :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,.race-watermark,.race-fog,.race-streak,#stage .cell,#recent-ticker-track),
+body.ms-static .race-atmosphere::before,body.ms-static #online-count::before,body.ms-static #fever-fuel::after{animation:none!important}
+body.ms-static .recent-ticker-viewport{overflow-x:auto}
+body.ms-static .race-fog{filter:none}
 </style>
 </body>
 </html>

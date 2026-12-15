@@ -3506,14 +3506,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           <p class="info-highlight"><strong>I si el buit és a sota?</strong> Fes una resta: si a sobre hi ha 10 i una de les caselles de sota és 4, l’altra és 10 − 4 = 6.</p></div>
   </dialog>
 
-  <script src="./piramides-seguretat.js"></script>
   <script>
 (() => {
   'use strict';
   // 1. JOC, RELLOTGES, PUNTS, SO I CLASSIFICACIÓ INDIVIDUAL
 
   const get = id => document.getElementById(id);
-  const pyramidSecurity = window.MadukaPyramidSecurity;
 
   // ELEMENTS DEL JOC
 
@@ -3621,13 +3619,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let totalPoints = 0;
   let startedAt = 0;
   let pyramidStartedAt = 0;
-  let puzzleRandom = null;
-  let currentPuzzleIndex = 0;
-  let verifiedGameSession = null;
   let puzzle;
   let tiles = [];
   let transition = null;
-  let waitingForNextChallenge = false;
   let timer = null;
   let deadline = 0;
 
@@ -3684,16 +3678,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     do {
       base = Array.from(
       { length: 4 },
-      () => 1 + Math.floor(gameRandom() * 9)
+      () => 1 + Math.floor(Math.random() * 9)
       );
     } while (used.has(base.join('')));
 
     used.add(base.join(''));
     return base;
-  }
-
-  function gameRandom() {
-    return puzzleRandom ? puzzleRandom() : Math.random();
   }
 
   function formatValue(value, decimal) {
@@ -4231,7 +4221,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   // EFECTES D’ENTRADA DEL BONUS
 
   function randomSpecial93Gap() {
-    return 1200 + Math.floor(gameRandom() * 1301);
+    return 1200 + Math.floor(Math.random() * 1301);
   }
 
   function stopSpecial93Effects() {
@@ -4457,7 +4447,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     }
   }
 
-  function newPuzzle(serverChallenge = null) {
+  function newPuzzle() {
     const fromVictory=transition!==null;
     puzzleHadError = false;
     clearTimeout(transition);
@@ -4467,43 +4457,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     stopSpecial93Effects();
 
     puzzleStarted = sessionStarted;
-    if (serverChallenge && pyramidSecurity.isServerChallenge(serverChallenge)) {
-      verifiedGameSession.currentChallenge = serverChallenge;
-      persistVerifiedGameSession();
-    }
 
-    const activeChallenge = serverChallenge ||
-      (sessionStarted ? verifiedGameSession?.currentChallenge : null);
-    if (activeChallenge) {
-      mode = activeChallenge.levelMode;
-      modes.forEach(button => button.setAttribute(
-        'aria-pressed', String(button.dataset.mode === mode)
-      ));
-      timed = activeChallenge.timedMode;
-      timedButton.setAttribute('aria-pressed', String(timed));
-      marquezEnabled = activeChallenge.marquezMode;
-      marquezToggle.checked = marquezEnabled;
-      document.body.classList.toggle('marquez-theme', marquezEnabled);
-      document.querySelector('meta[name="theme-color"]').content =
-        marquezEnabled ? '#101012' : '#20382c';
-    }
-    const special = activeChallenge
-      ? activeChallenge.special93
-      : marquezEnabled && sessionStarted &&
-        (special93Active || totalPoints >= nextSpecial93At);
+    const special =
+    marquezEnabled &&
+    sessionStarted &&
+    (special93Active || totalPoints >= nextSpecial93At);
 
-    if (activeChallenge) {
-      currentPuzzleIndex = activeChallenge.puzzleIndex;
-      puzzle = {
-        rows:pyramid(activeChallenge.baseValues),
-        clues:activeChallenge.clues,
-        decimal:activeChallenge.decimal,
-        special93:activeChallenge.special93,
-        levelMode:activeChallenge.levelMode,
-        proofIndex:activeChallenge.puzzleIndex,
-        challengeId:activeChallenge.challengeId
-      };
-    } else if (special) {
+    if (special) {
       if (!special93Active) {
         special93IntroPlayed = false;
       }
@@ -4521,8 +4481,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         clues: [...baseClues],
         decimal: false,
         special93: true,
-        levelMode: mode,
-        proofIndex: currentPuzzleIndex
+        levelMode: mode
       };
     } else {
       const decimal =
@@ -4541,7 +4500,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       const values = decimal
       ? base.map(value =>
-      value * 10 + 1 + Math.floor(gameRandom() * 9)
+      value * 10 + 1 + Math.floor(Math.random() * 9)
       )
       : base;
 
@@ -4550,8 +4509,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         clues,
         decimal,
         special93: false,
-        levelMode: mode,
-        proofIndex: currentPuzzleIndex
+        levelMode: mode
       };
     }
 
@@ -4695,8 +4653,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const ordinaryPoints = Math.round(basePoints * multiplier);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
-      latestPuzzleSubmission = null;
-      recordCompletedPuzzle();
 
       if (special) {
         special93Active = false;
@@ -4753,18 +4709,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       victoryBurst(earned,special,basePoints,multiplier,bonus);
 
       transition = setTimeout(() => {
-        if (verifiedGameSession?.sessionToken && puzzle.challengeId) {
-          waitingForNextChallenge = true;
-          if (pyramidSecurity.isServerChallenge(verifiedGameSession.currentChallenge)) {
-            waitingForNextChallenge = false;
-            newPuzzle(verifiedGameSession.currentChallenge);
-          } else {
-            rankingStatus.textContent = 'Esperant el pròxim repte del servidor…';
-            void flushRegistrationQueue();
-          }
-        } else {
-          newPuzzle();
-        }
+        newPuzzle();
       }, special ? finish93Duration : 1500);
 
       return;
@@ -4799,69 +4744,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   // CONTROLS DEL JOC
 
-  let startingGame = false;
-  let preparationTimer;
-  let preparation;
-  const synchronizedSessions = new WeakSet();
-  function matchesSelection(challenge) {
-    return pyramidSecurity.isServerChallenge(challenge) &&
-      challenge.levelMode === mode && challenge.timedMode === timed &&
-      challenge.marquezMode === marquezEnabled;
-  }
-
-  function schedulePreparation() {
-    clearTimeout(preparationTimer);
-    if (!playerProfile || sessionStarted || startingGame || waitingForLights) return;
-    preparationTimer = setTimeout(() => {
-      if (!sessionStarted && !startingGame && !waitingForLights) void prepareFirstPuzzle();
-    }, 350);
-  }
-
-  function prepareFirstPuzzle() {
-    if (preparation) return preparation;
-    preparation = (async () => {
-      if (!await ensureVerifiedGameSession(playerProfile)) return null;
-      if (!synchronizedSessions.has(verifiedGameSession)) {
-        await recoverVerifiedGameSession();
-      }
-      const session = verifiedGameSession;
-      if (!session || profileIdentity(session.profile) !== profileIdentity(playerProfile)) return null;
-      if (!pyramidSecurity.isServerChallenge(session.currentChallenge)) {
-        await issueVerifiedPuzzleChallenge();
-      }
-      // A server-issued puzzle is bound to the options used to create it.
-      if (session.currentChallenge && !matchesSelection(session.currentChallenge)) {
-        if (!await ensureVerifiedGameSession(playerProfile, true)) return null;
-      }
-      return verifiedGameSession?.currentChallenge || null;
-    })().catch(() => null).finally(() => { preparation = null; });
-    return preparation;
-  }
-  startButton.addEventListener('click', async () => {
+  startButton.addEventListener('click', () => {
     if (!playerProfile || sessionStarted || waitingForLights) return;
-    if (startingGame) return;
-    startingGame = true;
-    clearTimeout(preparationTimer);
-    startButton.disabled = true;
-    startButton.textContent = 'Preparant partida…';
-    startButton.setAttribute('aria-busy', 'true');
-    try {
-      let challenge = await prepareFirstPuzzle();
-      if (challenge && !matchesSelection(challenge)) challenge = await prepareFirstPuzzle();
-      used.clear();
-      if (matchesSelection(challenge)) {
-        newPuzzle(challenge);
-        rankingStatus.textContent = 'Partida verificada. El servidor controla els reptes i el temps.';
-      } else {
-        newPuzzle();
-        rankingStatus.textContent = 'El servei de validació no està disponible. Pots jugar, però aquesta partida no es podrà registrar.';
-      }
-    } finally {
-      startingGame = false;
-      startButton.disabled = false;
-      startButton.textContent = 'Comença';
-      startButton.removeAttribute('aria-busy');
-    }
     if (marquezEnabled) raceShowLaunch();
     else startSession();
   });
@@ -4913,7 +4797,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       if(puzzleStarted && transition===null) resetFever();
       mode = button.dataset.mode;
-    schedulePreparation();
 
       modes.forEach(item => {
         item.setAttribute(
@@ -4928,7 +4811,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   timedButton.addEventListener('click', () => {
     timed = !timed;
-    schedulePreparation();
 
     if (!timed) {
       qualifiesForTimedBonus = false;
@@ -4962,7 +4844,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   marquezToggle.addEventListener('change', () => {
     marquezEnabled = marquezToggle.checked;
-    schedulePreparation();
     if(marquezEnabled){
       const bike=document.querySelector('.mm93-bike-art');
       if(!bike.hasAttribute('src'))bike.src='./assets/piramides-moto-93.svg';
@@ -5013,174 +4894,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const rankingUrl =
   'https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChCE-r8rM7kWGsoMWG9RFl3ngeTcihUcjdTPHMPgqDiqz-2vrk/exec';
 
-  const verifiedSessionStorageKey = 'maduka:piramides:verified-session:v2';
-  const proofProtocolVersion = pyramidSecurity.protocolVersion;
-  let proofPersistenceWarned = false;
-  const profileIdentity = profile => {
-    const clean = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ca');
-    return JSON.stringify([clean(profile?.name),clean(profile?.school),clean(profile?.grade)]);
-  };
-  function readVerifiedGameSession() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(verifiedSessionStorageKey) || 'null');
-      if (!saved || saved.protocolVersion !== proofProtocolVersion ||
-          !/^[a-f0-9]{32}$/.test(saved.sessionId) || !/^[a-f0-9]{64}$/.test(saved.clientNonce) ||
-          typeof saved.sessionToken !== 'string' || !saved.sessionToken ||
-          !Number.isFinite(Date.parse(saved.expiresAt)) || !Array.isArray(saved.proofs)) return null;
-      return {
-        ...saved,
-        currentChallenge:pyramidSecurity.isServerChallenge(saved.currentChallenge)
-          ? saved.currentChallenge : null,
-        proofs:[]
-      };
-    } catch { return null; }
-  }
-  function persistVerifiedGameSession() {
-    if (!verifiedGameSession) return false;
-    try {
-      localStorage.setItem(verifiedSessionStorageKey,JSON.stringify(verifiedGameSession));
-      return true;
-    } catch {
-      if (!proofPersistenceWarned) {
-        rankingStatus.textContent = 'No es pot desar la sessió verificada en aquest navegador. No es podrà recuperar si es tanca la pàgina.';
-        proofPersistenceWarned = true;
-      }
-      return false;
-    }
-  }
-  async function postVerifiedAction(payload) {
-    const data = await requestRanking({
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({...payload,protocolVersion:proofProtocolVersion,compact:true})
-    },{compact:true,attempts:1});
-    if (data.protocolVersion !== proofProtocolVersion) throw new Error('Cal actualitzar el servei de validació del rànquing.');
-    return data;
-  }
-  let verifiedSessionRequest = null;
-  async function ensureVerifiedGameSession(profile, renew = false) {
-    if (navigator.onLine === false) return false;
-    if (verifiedSessionRequest) return verifiedSessionRequest.catch(() => false);
-    if (!renew && verifiedGameSession?.sessionToken &&
-        profileIdentity(verifiedGameSession.profile) === profileIdentity(profile) &&
-        Date.parse(verifiedGameSession.expiresAt) > Date.now()) return true;
-    verifiedSessionRequest = (async () => {
-      const session = pyramidSecurity.createSession(profile);
-      try {
-        const data = await postVerifiedAction({
-          action:'beginVerifiedGame',
-          sessionId:session.sessionId,
-          clientNonce:session.clientNonce,
-          challengeRequestId:session.challengeRequestId,
-          levelMode:mode,
-          timedMode:timed,
-          marquezMode:marquezEnabled,
-          profile:session.profile
-        });
-        if (data.ok !== true || data.sessionId !== session.sessionId ||
-            typeof data.sessionToken !== 'string' || !data.sessionToken ||
-            !pyramidSecurity.isServerChallenge(data.challenge) ||
-            !Number.isFinite(Date.parse(data.expiresAt)) || Date.parse(data.expiresAt) <= Date.now()) {
-          throw new Error(data.error || 'El servidor no ha emès una sessió vàlida.');
-        }
-        Object.assign(session,{
-          sessionToken:data.sessionToken,
-          expiresAt:data.expiresAt,
-          currentChallenge:data.challenge,
-          challengeRequestId:pyramidSecurity.createChallengeRequestId(),
-          proofs:[]
-        });
-        verifiedGameSession = session;
-        synchronizedSessions.add(session);
-        registeredPoints = null;
-        persistVerifiedGameSession();
-        return true;
-      } finally {
-        verifiedSessionRequest = null;
-      }
-    })();
-    try { return await verifiedSessionRequest; }
-    catch {
-      verifiedSessionRequest = null;
-      verifiedGameSession = null;
-      return false;
-    }
-  }
-  const pendingRecoveries = new WeakMap();
-  function recoverVerifiedGameSession() {
-    const session = verifiedGameSession;
-    if (!session) return Promise.resolve(false);
-    if (!pendingRecoveries.has(session)) {
-      pendingRecoveries.set(session, fetchVerifiedStatus().finally(() => pendingRecoveries.delete(session)));
-    }
-    return pendingRecoveries.get(session);
-  }
-  async function fetchVerifiedStatus() {
-    const session = verifiedGameSession;
-    if (!session?.sessionToken || navigator.onLine === false) return false;
-    try {
-      const data = await postVerifiedAction({
-        action:'getVerifiedStatus',
-        sessionId:session.sessionId,
-        clientNonce:session.clientNonce,
-        sessionToken:session.sessionToken,
-        profile:session.profile,
-        submissionIds:registrationQueue.filter(item => item.payload.sessionId === session.sessionId)
-          .map(item => item.payload.submissionId)
-      });
-      if (data.sessionId !== session.sessionId ||
-          !Number.isSafeInteger(data.sessionTotalPoints) || data.sessionTotalPoints < 0 ||
-          !Array.isArray(data.acceptedPuzzleIndexes) || !Array.isArray(data.submissions)) {
-        throw new Error('L’estat de la partida no és vàlid.');
-      }
-      if (session !== verifiedGameSession) return false;
-      synchronizedSessions.add(session);
-      const acknowledged = new Set(data.submissions.map(item => item.submissionId));
-      const lastResponse = data.submissions.at(-1);
-      session.currentChallenge = pyramidSecurity.isServerChallenge(data.activeChallenge)
-        ? data.activeChallenge
-        : pyramidSecurity.isServerChallenge(lastResponse?.nextChallenge)
-          ? lastResponse.nextChallenge : null;
-      registrationQueue = registrationQueue.filter(item => !acknowledged.has(item.payload.submissionId));
-      registeredPoints = data.sessionTotalPoints;
-      if (latestPuzzleSubmission && acknowledged.has(latestPuzzleSubmission)) {
-        confirmedPuzzleSubmission = latestPuzzleSubmission;
-      }
-      persistVerifiedGameSession();
-      persistRegistrationQueue();
-      updateRegistrationButton();
-      return true;
-    } catch { return false; }
-  }
-
-  async function issueVerifiedPuzzleChallenge() {
-    const session = verifiedGameSession;
-    if (!session?.sessionToken || navigator.onLine === false) return null;
-    const requestId = session.challengeRequestId || pyramidSecurity.createChallengeRequestId();
-    session.challengeRequestId = requestId;
-    persistVerifiedGameSession();
-    try {
-      const data = await postVerifiedAction({
-        action:'issuePuzzleChallenge',
-        sessionId:session.sessionId,
-        clientNonce:session.clientNonce,
-        sessionToken:session.sessionToken,
-        profile:session.profile,
-        requestId,
-        levelMode:mode,
-        timedMode:timed,
-        marquezMode:marquezEnabled
-      });
-      if (data.ok !== true || data.sessionId !== session.sessionId ||
-          !pyramidSecurity.isServerChallenge(data.challenge)) {
-        throw new Error(data.error || 'El servidor no ha emès un repte vàlid.');
-      }
-      session.currentChallenge = data.challenge;
-      session.challengeRequestId = pyramidSecurity.createChallengeRequestId();
-      persistVerifiedGameSession();
-      return data.challenge;
-    } catch { return null; }
-  }
   const rankingForm = get('ranking-form');
   const rankingList = get('ranking-list');
   const rankingStatus = get('ranking-status');
@@ -5910,7 +5623,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         const compactAck = writing && policy.compact && data.ok === true && (data.compact === true || (policy.schoolRegistration && !!data.registeredSchool?.name));
         if (data.ok === false || (!compactAck && !Array.isArray(data.entries)) || (writing && data.ok !== true)) {
           const error = new Error(data.error || 'Resposta incompleta del servidor.');
-          error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg|sessió.*caducat|prova.*incorrecta|repte.*incorrect|repte.*caducat|solució enviada|fora del temps permès|cal esperar|límit.*reptes|no coincideix|ja s’ha utilitzat|identificador.*utilitzat|fora de seqüència|límit.*piràmides/i.test(error.message);
+          error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg/i.test(error.message);
           throw error;
         }
         if(!writing && policy.background && sessionStarted){
@@ -6130,32 +5843,27 @@ rankingRefresh.textContent = '↻ Actualitza';
 // ESTATS DEL BOTÓ DE REGISTRE
 
 let registeredPoints = null;
-let latestPuzzleSubmission = null;
-let confirmedPuzzleSubmission = null;
 let registrationSaving = false;
 let registrationFeedback = '';
 let registrationFeedbackTimer = null;
 let registrationMessage = 'Registrant…';
 let registrationRetryTimer = null;
-const registrationQueueKey = 'maduka:piramides:pending-proofs:v2';
+const registrationSessionId = globalThis.crypto?.randomUUID?.() || ('game-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2).padEnd(12,'0'));
+const registrationQueueKey = 'maduka:piramides:pending-scores:v1';
 let registrationQueue = readRegistrationQueue();
-verifiedGameSession = readVerifiedGameSession();
 
 rankingSubmit.setAttribute('aria-live', 'polite');
 rankingSubmit.setAttribute('aria-atomic', 'true');
 
 function updateRegistrationButton() {
-  const queued = playerProfile && registrationQueue.find(item => !item.blocked &&
-    profileIdentity(item.payload.profile) === profileIdentity(playerProfile));
-  const alreadyRegistered = totalPoints > 0 && registeredPoints > 0 &&
-    !!verifiedGameSession?.sessionToken && !!latestPuzzleSubmission &&
-    latestPuzzleSubmission === confirmedPuzzleSubmission && !queued;
+  const alreadyRegistered = registeredPoints === totalPoints;
+  const queued = playerProfile && registrationQueue.find(item => !item.blocked && item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === registrationIdentity(playerProfile) && item.payload.score >= totalPoints);
 
   rankingSubmit.disabled =
-    !queued ||
+    !!queued ||
     !playerProfile ||
-    !verifiedGameSession?.sessionToken ||
-    registrationSaving;
+    totalPoints <= 0 ||
+    alreadyRegistered;
 
   rankingSubmit.setAttribute(
     'aria-busy',
@@ -6169,25 +5877,17 @@ function updateRegistrationButton() {
     return;
   }
 
-  if (totalPoints === 0) {
-    rankingSubmit.dataset.state = 'ready';
-    rankingSubmit.textContent = 'Registra la puntuació';
-    rankingSubmit.removeAttribute('title');
-    return;
-  }
-
-  if (!verifiedGameSession?.sessionToken) {
-    rankingSubmit.dataset.state = 'error';
-    rankingSubmit.textContent = 'Cal validar la partida al servidor';
-    return;
-  }
-
   if (registrationFeedback === 'success' && alreadyRegistered) {
     rankingSubmit.dataset.state = 'success';
     rankingSubmit.textContent = '✓ Puntuació registrada!';
     return;
   }
 
+  if (registrationFeedback === 'pending' && totalPoints <= 0) {
+    rankingSubmit.dataset.state = 'pending';
+    rankingSubmit.textContent = 'Enviament pendent';
+    return;
+  }
 
   if (registrationFeedback === 'error') {
     rankingSubmit.dataset.state = 'error';
@@ -6201,7 +5901,7 @@ function updateRegistrationButton() {
     rankingSubmit.textContent = '✓ Registrada';
   } else if (totalPoints > 0) {
     rankingSubmit.textContent =
-      'Punts provisionals · ' +
+      'Registra · ' +
       totalPoints.toLocaleString('ca-ES') +
       ' punts';
   } else {
@@ -6226,53 +5926,35 @@ updateRegistrationButton();
 function readRegistrationQueue() {
   try {
     const items = JSON.parse(localStorage.getItem(registrationQueueKey) || '[]');
-    return Array.isArray(items) ? items.filter(item => pyramidSecurity.isQueuedSubmission(item) &&
-      Number.isSafeInteger(item.failures) && item.failures >= 0) : [];
+    return Array.isArray(items) ? items.filter(item => item && typeof item.id === 'string' &&
+      item.payload && typeof item.payload.name === 'string' && typeof item.payload.school === 'string' &&
+      Number.isSafeInteger(item.payload.score) && item.payload.score > 0) : [];
   } catch { return []; }
 }
 
 function persistRegistrationQueue() {
   try { localStorage.setItem(registrationQueueKey, JSON.stringify(registrationQueue)); }
-  catch {
-    if (!proofPersistenceWarned) {
-      rankingStatus.textContent = 'No es poden desar les proves pendents. Si es tanca la pàgina abans de confirmar-les, no es podran recuperar.';
-      proofPersistenceWarned = true;
-    }
-  }
+  catch { /* Es manté pendent a la memòria d’aquesta pàgina. */ }
 }
 
-function recordCompletedPuzzle() {
-  const session = verifiedGameSession;
-  const challenge = session?.currentChallenge;
-  if (!session?.sessionToken || !pyramidSecurity.isServerChallenge(challenge) ||
-      challenge.challengeId !== puzzle.challengeId) return false;
-  try {
-    const payload = pyramidSecurity.createSubmission(
-      session,
-      challenge,
-      puzzle.rows.flat(),
-      {levelMode:mode,timedMode:timed,marquezMode:marquezEnabled}
-    );
-    latestPuzzleSubmission = payload.submissionId;
-    registrationQueue.push({
-      id:payload.submissionId,sessionId:session.sessionId,payload,
-      puzzleIndex:challenge.puzzleIndex,failures:0
-    });
-    session.currentChallenge = null;
-    persistVerifiedGameSession();
-    persistRegistrationQueue();
-    updateRegistrationButton();
-    void flushRegistrationQueue();
-    return true;
-  } catch (error) {
-    rankingStatus.textContent = 'No s’ha pogut preparar la prova de la piràmide: ' + error.message;
-    return false;
-  }
+function registrationIdentity(payload) {
+  const clean = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ca');
+  return JSON.stringify([clean(payload.name), clean(payload.school)]);
 }
 
-function queueRegistration() {
-  if (!verifiedGameSession?.sessionToken) throw new Error('Aquesta partida no té una sessió de validació del servidor.');
-  return registrationQueue.find(item => item.payload.sessionId === verifiedGameSession.sessionId);
+function queueRegistration(payload) {
+  payload = {...payload, sessionId:registrationSessionId};
+  const key = registrationIdentity(payload);
+  const sameSession = item => item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === key;
+  const existing = registrationQueue.find(sameSession);
+  // Cada partida conserva la seva aportació màxima, independentment de les altres.
+  if (existing && existing.payload.score > payload.score) { existing.blocked = false; persistRegistrationQueue(); return existing; }
+  const item = {id:Date.now().toString(36) + Math.random().toString(36).slice(2),
+    sessionId:registrationSessionId, payload:{...payload}, failures:0};
+  registrationQueue = registrationQueue.filter(previous => !sameSession(previous));
+  registrationQueue.push(item);
+  persistRegistrationQueue();
+  return item;
 }
 
 function scheduleRegistrationRetry(delay = 15000 + Math.random() * 10000) {
@@ -6294,7 +5976,8 @@ function celebrateDailyLeader() {
 }
 async function flushRegistrationQueue() {
   if (rankingBusy) {scheduleRegistrationRetry(5000+Math.random()*5000);return;}
-  const item = registrationQueue.find(entry => !entry.blocked);
+  const item = registrationQueue.find(entry => !entry.blocked && entry.sessionId === registrationSessionId) ||
+    registrationQueue.find(entry => !entry.blocked);
   if (!item) return;
   if (navigator.onLine === false) {
     registrationFeedback = 'pending';
@@ -6318,42 +6001,21 @@ async function flushRegistrationQueue() {
       registrationMessage = 'Connexió lenta · reintentant…';
       updateRegistrationButton();
     }});
-    if (data.protocolVersion !== proofProtocolVersion ||
-        data.submissionId !== item.payload.submissionId ||
-        !Number.isSafeInteger(data.acceptedPoints) || data.acceptedPoints < 0 ||
-        !Number.isSafeInteger(data.sessionTotalPoints) || data.sessionTotalPoints < data.acceptedPoints ||
-        !(data.nextChallenge === null || pyramidSecurity.isServerChallenge(data.nextChallenge))) {
-      throw new Error('La confirmació de la puntuació no és vàlida.');
-    }
     const previousLeader = dailyBestResult;
     if (Array.isArray(data.entries)) showRanking(data.entries, data.dailyBest);
-    const leader = data.dailyBest || dailyBestResult;
-    if (data.newDailyLeader === true && leader && leader.day === madridDayKey() &&
-        rankingPlayerKey(leader) === rankingPlayerKey(item.payload.profile) &&
-        (!previousLeader || previousLeader.day !== leader.day || Number(previousLeader.score) < Number(leader.score))) {
-      celebrateDailyLeader();
-    }
+    const leader = data.compact ? data.dailyBest : dailyBestResult;
+    if (leader && leader.day === madridDayKey() &&
+        rankingPlayerKey(leader) === rankingPlayerKey(item.payload) &&
+        Number(leader.score) === Number(item.payload.score) &&
+        (!previousLeader || previousLeader.day !== leader.day || Number(previousLeader.score) < Number(leader.score)) &&
+        item.sessionId === registrationSessionId) celebrateDailyLeader();
     registrationQueue = registrationQueue.filter(entry => entry.id !== item.id);
     persistRegistrationQueue();
-    if (verifiedGameSession?.sessionId === item.payload.sessionId) {
-      verifiedGameSession.currentChallenge = data.nextChallenge;
-      persistVerifiedGameSession();
-      registeredPoints = data.sessionTotalPoints;
-      if (data.submissionId === latestPuzzleSubmission && data.acceptedPoints > 0) {
-        confirmedPuzzleSubmission = data.submissionId;
-      }
-      registrationFeedback = registrationQueue.some(entry => entry.payload.sessionId === item.payload.sessionId)
-        ? '' : 'success';
+    if (item.sessionId === registrationSessionId && playerProfile &&
+        registrationIdentity(item.payload) === registrationIdentity(playerProfile)) {
+      registeredPoints = item.payload.score;
+      registrationFeedback = totalPoints === item.payload.score ? 'success' : '';
       registrationFeedbackTimer = setTimeout(() => { registrationFeedback = ''; updateRegistrationButton(); }, 3500);
-      if (waitingForNextChallenge && data.nextChallenge) {
-        waitingForNextChallenge = false;
-        newPuzzle(data.nextChallenge);
-      } else if (waitingForNextChallenge) {
-        waitingForNextChallenge = false;
-        puzzleStarted = false;
-        check.disabled = true;
-        rankingStatus.textContent = 'Aquesta sessió ha arribat al límit de reptes verificats.';
-      }
     }
     rankingStatus.textContent = '';
   } catch (error) {
@@ -6367,20 +6029,15 @@ async function flushRegistrationQueue() {
     registrationSaving = false;
     setRankingBusy(false);
     scheduleRegistrationRetry(!registrationQueue.includes(item) ? 0 : item.failures ? Math.min(180000, 10000 * 2**Math.min(item.failures,4)) + Math.random()*15000 : 1000+Math.random()*4000);
-    if (!registrationQueue.includes(item)) void refreshRanking(true);
-    else scheduleRankingRefresh();
+    scheduleRankingRefresh();
   }
 }
 
 rankingForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (!playerProfile || !verifiedGameSession?.sessionToken) return;
-  try {
-    queueRegistration();
-  } catch (error) {
-    rankingStatus.textContent = error.message;
-    return;
-  }
+  if (!playerProfile || totalPoints <= 0 || registeredPoints === totalPoints) return;
+  const {name,school,grade,schoolTown} = playerProfile;
+  queueRegistration({name,school,grade,schoolTown,score:totalPoints});
   registrationFeedback = 'pending';
   updateRegistrationButton();
   if (!rankingBusy) void flushRegistrationQueue();
@@ -6389,13 +6046,11 @@ rankingForm.addEventListener('submit', event => {
 window.addEventListener('online', () => {
   if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
   else refreshRanking();
-  void recoverVerifiedGameSession();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
   else if (Date.now() - rankingLastSynced > 120000) refreshRanking();
-  void recoverVerifiedGameSession();
 });
 
   // Controls de la classificació.
@@ -6500,7 +6155,6 @@ document.addEventListener('visibilitychange', () => {
 
     document.dispatchEvent(new Event('player-profile-ready'));
     startButton.focus({ preventScroll: true });
-    schedulePreparation();
   });
 
   // FOCUS DE LA FINESTRA INICIAL
@@ -7626,155 +7280,95 @@ document.addEventListener('visibilitychange', () => {
     refreshGiftReady();
     let giftBusy = false;
     let giftRetryTimer, giftFailures=0;
-    const giftStorageKey = 'maduka:piramides:milestone1000:request:v2';
+    function scheduleGiftRetry(){
+      clearTimeout(giftRetryTimer);
+      if(giftTestMode || !readGiftClaim() || readGiftClaim()?.done) return;
+      giftRetryTimer=setTimeout(()=>{if(navigator.onLine===false || giftBusy){scheduleGiftRetry();return;}giftButton.click();},Math.min(180000,10000*2**Math.min(giftFailures,4))+Math.random()*8000);
+    }
+    const giftStorageKey = 'maduka:piramides:milestone1000:device:v1';
+    function readGiftBackup(){try{const v=document.cookie.split('; ').find(x=>x.startsWith('madukaGiftV1='));return v?JSON.parse(decodeURIComponent(v.slice('madukaGiftV1='.length))):null}catch{return null}}
+    function writeGiftClaim(claim){let stored=false;try{localStorage.setItem(giftStorageKey,JSON.stringify(claim));stored=true}catch{}try{document.cookie='madukaGiftV1='+encodeURIComponent(JSON.stringify(claim))+'; Max-Age=31536000; Path=/; SameSite=Lax; Secure';stored=stored||!!readGiftBackup()}catch{}if(!stored)throw Error('No es pot recordar el regal en aquest navegador')}
+    window.madukaReadGiftClaim=readGiftClaim;
     function readGiftClaim() {
-      try {
-        const claim = JSON.parse(localStorage.getItem(giftStorageKey) || 'null');
-        return claim?.protocolVersion === proofProtocolVersion && /^[a-f0-9]{32}$/.test(claim.claimId) &&
-          claim.profile && typeof claim.profile.name === 'string' && typeof claim.profile.school === 'string'
-          ? claim : null;
-      } catch { return null; }
+      let local=null;try{local=JSON.parse(localStorage.getItem(giftStorageKey)||'null')}catch{}const backup=readGiftBackup();const claim=local?.done?local:backup?.done?backup:local||backup;if(claim)try{writeGiftClaim(claim)}catch{}return claim;
     }
-    function writeGiftClaim(claim) {
-      try { localStorage.setItem(giftStorageKey,JSON.stringify(claim)); return true; }
-      catch {
-        giftStatus.textContent = 'No es pot desar l’identificador del regal. No tanquis aquesta pàgina fins que el servidor el confirmi.';
-        return false;
-      }
-    }
-    window.madukaReadGiftClaim = readGiftClaim;
-    function giftProfileFromForm() {
-      const name = get('entry-name').value.normalize('NFKC').trim().replace(/\s+/g,' ');
-      const grade = get('entry-form').querySelector('input[name="grade"]:checked')?.value;
-      const choice = get('entry-school-choice').value;
-      if (!name || name.length > 30 || !grade || !choice || choice === '__other__') return null;
-      const school = canonicalSchool(choice);
-      return {name,school,schoolTown:schoolTowns[school] || '',grade};
-    }
-    let giftConfirmed = false;
     function displayGiftClaim(claim) {
-      if (!claim?.claimed || claim.awardedPoints !== 10000) return;
-      giftConfirmed = true;
+      if (!claim?.done) return;
       giftButton.disabled = true;
       giftReminder.hidden = true;
-      giftCta.textContent = '✓ REGAL CONFIRMAT';
+      giftCta.textContent = '✓ REGAL RECOLLIT';
       giftButton.classList.add('is-open');
       giftButton.querySelector('.gift-icon').textContent = '✓';
-      giftStatus.textContent = 'El servidor ha confirmat +10.000 punts per a ' + claim.school + '.';
+      giftStatus.textContent = 'Regal ja recollit en aquest navegador: +10.000 punts per a ' + claim.school + '.';
     }
-    async function refreshGiftStatus(profile) {
-      if (!profile || navigator.onLine === false) return false;
-      const ready = await ensureVerifiedGameSession(profile);
-      if (!ready) return false;
-      const data = await postVerifiedAction({
-        action:'getGiftStatus',
-        sessionId:verifiedGameSession.sessionId,
-        clientNonce:verifiedGameSession.clientNonce,
-        sessionToken:verifiedGameSession.sessionToken,
-        profile
-      });
-      if (data.claimed === true && data.awardedPoints === 10000) {
-        displayGiftClaim({claimed:true,awardedPoints:10000,school:data.school || profile.school});
-        return true;
+    try { if (!giftTestMode) displayGiftClaim(readGiftClaim()); }
+    catch { giftButton.disabled = true; giftStatus.textContent = 'Cal permetre l’emmagatzematge local per recollir el regal.'; }
+    window.addEventListener('storage', event => {
+      if (!giftTestMode && event.key === giftStorageKey) {
+        try { displayGiftClaim(readGiftClaim()); } catch {}
       }
-      if (data.claimed !== false) throw new Error('L’estat del regal no és vàlid.');
-      giftConfirmed = false;
-      giftButton.disabled = false;
-      return false;
-    }
-    async function claimMilestoneGift(profileOverride) {
-      const profile = profileOverride || giftProfileFromForm();
-      if (!profile) {
-        giftStatus.textContent = 'Primer omple les dades del jugador. Després obre el regal!';
-        get('entry-form').scrollIntoView({block:'center',behavior:'smooth'});
-        if (!get('entry-name').value.trim()) get('entry-name').focus();
-        else if (!get('entry-form').querySelector('input[name="grade"]:checked')) get('entry-form').querySelector('input[name="grade"]')?.focus();
-        else get('entry-school-choice')?.focus();
-        return;
-      }
-      if (!await ensureVerifiedGameSession(profile)) throw new Error('El servei de validació del regal no està disponible.');
+    });
+    async function claimMilestoneGift() {
       let claim = readGiftClaim();
-      if (!claim || profileIdentity(claim.profile) !== profileIdentity(profile)) {
-        claim = pyramidSecurity.createGiftClaim(profile);
-        if (!writeGiftClaim(claim)) return;
+      if (claim?.done) { displayGiftClaim(claim); return; }
+      if (!claim) {
+        const name = get('entry-name').value.normalize('NFKC').trim();
+        const grade = get('entry-form').querySelector('input[name="grade"]:checked')?.value;
+        const choice = get('entry-school-choice').value;
+        if (!name || name.length>30 || !grade || !choice || choice==='__other__') {
+          giftStatus.textContent = 'Primer omple les dades del jugador. Després obre el regal!';
+          get('entry-form').scrollIntoView({block:'center',behavior:'smooth'});
+          if (!name || name.length>30) get('entry-name').focus();
+          else if (!grade) get('entry-form').querySelector('input[name="grade"]')?.focus();
+          else get('entry-school-choice')?.focus();
+          return;
+        }
+        const school = canonicalSchool(choice);
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        claim = {token:'Maduka1000-'+Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join(''),school,schoolTown:schoolTowns[school] || '',grade,done:false};
+        writeGiftClaim(claim);
       }
       giftButton.classList.add('is-open');
       giftButton.querySelector('.gift-icon').textContent='🎉';
       giftCta.textContent = 'REGAL EN PROCÉS';
-      giftStatus.textContent = 'El servidor està comprovant el regal per a '+profile.school+'.';
-      const data = await postVerifiedAction({
-        action:'claimMilestoneGift',
-        sessionId:verifiedGameSession.sessionId,
-        clientNonce:verifiedGameSession.clientNonce,
-        sessionToken:verifiedGameSession.sessionToken,
-        claimId:claim.claimId,
-        profile
-      });
-      if (data.claimed !== true || data.awardedPoints !== 10000 ||
-          (data.claimId && data.claimId !== claim.claimId && data.alreadyClaimed !== true)) {
-        throw new Error(data.error || 'El servidor no ha confirmat el regal.');
+      giftStatus.textContent = 'Estem enviant el regal a '+claim.school+'. Ja pots començar a jugar.';
+      get('entry-form').querySelector('button[type="submit"]').disabled=false;
+      const matches = e => String(e.name).toLowerCase()===claim.token.toLowerCase() && schoolKey(canonicalSchool(e.school))===schoolKey(claim.school) && Number(e.score)>=10000;
+      if (!schoolRankingEntries.some(matches)) {
+        const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},keepalive:true,body:JSON.stringify({name:claim.token,school:claim.school,schoolTown:claim.schoolTown,grade:claim.grade,score:10000})});
+        showRanking(data.entries,data.dailyBest);
+        if (!data.entries.some(matches)) throw new Error('Regal no confirmat');
       }
-      writeGiftClaim({...claim,serverConfirmedAt:Date.now()});
+      claim.done = true;
+      writeGiftClaim(claim);
       clearTimeout(giftRetryTimer); giftFailures=0;
-      displayGiftClaim({claimed:true,awardedPoints:10000,school:data.school || profile.school});
-      if (Array.isArray(data.entries)) showRanking(data.entries,data.dailyBest);
-      else void refreshRanking(true);
-    }
-    async function retryGiftClaim() {
-      const pending = readGiftClaim();
-      if (!pending) return;
-      try {
-        if (await refreshGiftStatus(pending.profile)) return;
-        await claimMilestoneGift(pending.profile);
-      } catch {
-        giftFailures++;
-        scheduleGiftRetry();
-      }
-    }
-    function scheduleGiftRetry() {
-      clearTimeout(giftRetryTimer);
-      if (giftTestMode || !readGiftClaim()) return;
-      giftRetryTimer=setTimeout(()=>{
-        if (navigator.onLine === false || giftBusy) scheduleGiftRetry();
-        else void retryGiftClaim();
-      },Math.min(180000,10000*2**Math.min(giftFailures,4))+Math.random()*8000);
-    }
-    if (!giftTestMode) {
-      window.addEventListener('storage',event=>{
-        if (event.key === giftStorageKey) {
-          const claim=readGiftClaim();
-          if (claim) void retryGiftClaim();
-          else if (playerProfile) void refreshGiftStatus(playerProfile);
-        }
-      });
-      document.addEventListener('player-profile-ready',()=>{
-        void refreshGiftStatus(playerProfile).catch(()=>{});
-      });
-      window.addEventListener('online',()=>{
-        if (!giftBusy && readGiftClaim()) void retryGiftClaim();
-        else if (playerProfile) void refreshGiftStatus(playerProfile).catch(()=>{});
-      });
-      if (readGiftClaim()) scheduleGiftRetry();
+      displayGiftClaim(claim);
+      giftButton.querySelector('.gift-icon').textContent='🎉';
+      giftStatus.textContent = '+10.000 punts per a '+claim.school+'! Regal recollit.';
     }
     giftButton.addEventListener('click', async () => {
       if (giftTestMode || giftBusy) return;
       clearTimeout(giftRetryTimer); giftBusy=true; giftButton.disabled=true;
       const entryButton=get('entry-form').querySelector('button[type="submit"]');
       try {
-        if (navigator.locks?.request) await navigator.locks.request(giftStorageKey,()=>claimMilestoneGift());
+        if (navigator.locks?.request) await navigator.locks.request(giftStorageKey,claimMilestoneGift);
         else await claimMilestoneGift();
       } catch {
         giftButton.classList.remove('is-open');
         giftButton.querySelector('.gift-icon').textContent='🎁';
         giftCta.textContent='REGAL PENDENT';
-        giftStatus.textContent='El servidor encara no ha confirmat el regal. El reintentarem amb el mateix identificador.';
+        giftStatus.textContent='El regal està pendent. Ho tornarem a intentar automàticament.';
         giftFailures++;
         scheduleGiftRetry();
       } finally {
         giftBusy=false; entryButton.disabled=false;
-        giftButton.disabled=giftConfirmed;
+        try { giftButton.disabled=!!readGiftClaim()?.done; } catch { giftButton.disabled=true; }
       }
     });
+    if(!giftTestMode){
+      window.addEventListener('online',()=>{if(!giftBusy && readGiftClaim() && !readGiftClaim()?.done) scheduleGiftRetry();});
+      if(readGiftClaim() && !readGiftClaim()?.done) scheduleGiftRetry();
+    }
     function updateCommunityStats(schools) {
       if (!rankingHasSnapshot) return;
       const totalRecords = schoolRankingEntries.filter(entry => String(entry.name || '').trim() && Number.isSafeInteger(Number(entry.score)) && Number(entry.score)>0 && !isAdventGift(entry)).length;
@@ -8640,7 +8234,6 @@ document.addEventListener('visibilitychange', () => {
     restoreRankingCache();
     if (registrationQueue.some(item => !item.blocked)) flushRegistrationQueue();
     else refreshRanking();
-    void recoverVerifiedGameSession();
   }, 0));
   get('entry-name').focus({ preventScroll: true });
 

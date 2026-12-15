@@ -4695,6 +4695,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const ordinaryPoints = Math.round(basePoints * multiplier);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
+      latestPuzzleSubmission = null;
       recordCompletedPuzzle();
 
       if (special) {
@@ -5142,6 +5143,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           ? lastResponse.nextChallenge : null;
       registrationQueue = registrationQueue.filter(item => !acknowledged.has(item.payload.submissionId));
       registeredPoints = data.sessionTotalPoints;
+      if (latestPuzzleSubmission && acknowledged.has(latestPuzzleSubmission)) {
+        confirmedPuzzleSubmission = latestPuzzleSubmission;
+      }
       persistVerifiedGameSession();
       persistRegistrationQueue();
       updateRegistrationButton();
@@ -6126,6 +6130,8 @@ rankingRefresh.textContent = '↻ Actualitza';
 // ESTATS DEL BOTÓ DE REGISTRE
 
 let registeredPoints = null;
+let latestPuzzleSubmission = null;
+let confirmedPuzzleSubmission = null;
 let registrationSaving = false;
 let registrationFeedback = '';
 let registrationFeedbackTimer = null;
@@ -6141,7 +6147,9 @@ rankingSubmit.setAttribute('aria-atomic', 'true');
 function updateRegistrationButton() {
   const queued = playerProfile && registrationQueue.find(item => !item.blocked &&
     profileIdentity(item.payload.profile) === profileIdentity(playerProfile));
-  const alreadyRegistered = !!verifiedGameSession && registeredPoints !== null && !queued;
+  const alreadyRegistered = totalPoints > 0 && registeredPoints > 0 &&
+    !!verifiedGameSession?.sessionToken && !!latestPuzzleSubmission &&
+    latestPuzzleSubmission === confirmedPuzzleSubmission && !queued;
 
   rankingSubmit.disabled =
     !queued ||
@@ -6161,7 +6169,14 @@ function updateRegistrationButton() {
     return;
   }
 
-  if (totalPoints > 0 && !verifiedGameSession?.sessionToken) {
+  if (totalPoints === 0) {
+    rankingSubmit.dataset.state = 'ready';
+    rankingSubmit.textContent = 'Registra la puntuació';
+    rankingSubmit.removeAttribute('title');
+    return;
+  }
+
+  if (!verifiedGameSession?.sessionToken) {
     rankingSubmit.dataset.state = 'error';
     rankingSubmit.textContent = 'Cal validar la partida al servidor';
     return;
@@ -6173,11 +6188,6 @@ function updateRegistrationButton() {
     return;
   }
 
-  if (registrationFeedback === 'pending' && totalPoints <= 0) {
-    rankingSubmit.dataset.state = 'pending';
-    rankingSubmit.textContent = 'Enviament pendent';
-    return;
-  }
 
   if (registrationFeedback === 'error') {
     rankingSubmit.dataset.state = 'error';
@@ -6243,6 +6253,7 @@ function recordCompletedPuzzle() {
       puzzle.rows.flat(),
       {levelMode:mode,timedMode:timed,marquezMode:marquezEnabled}
     );
+    latestPuzzleSubmission = payload.submissionId;
     registrationQueue.push({
       id:payload.submissionId,sessionId:session.sessionId,payload,
       puzzleIndex:challenge.puzzleIndex,failures:0
@@ -6328,6 +6339,9 @@ async function flushRegistrationQueue() {
       verifiedGameSession.currentChallenge = data.nextChallenge;
       persistVerifiedGameSession();
       registeredPoints = data.sessionTotalPoints;
+      if (data.submissionId === latestPuzzleSubmission && data.acceptedPoints > 0) {
+        confirmedPuzzleSubmission = data.submissionId;
+      }
       registrationFeedback = registrationQueue.some(entry => entry.payload.sessionId === item.payload.sessionId)
         ? '' : 'success';
       registrationFeedbackTimer = setTimeout(() => { registrationFeedback = ''; updateRegistrationButton(); }, 3500);

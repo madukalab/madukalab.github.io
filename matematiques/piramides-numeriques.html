@@ -4775,7 +4775,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   function startSession() {
     sessionStarted = true;
-    window.dispatchEvent(new Event('maduka-play'));
     puzzleStarted = true;
     qualifiesForTimedBonus = timed;
 
@@ -8866,9 +8865,9 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 <section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
 <section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
 <section id="ms-performance">
-<div class="ms-mode"><strong>✨ Rendiment</strong><label for="ms-auto">Automàtic<input id="ms-auto" type="checkbox" role="switch"></label></div>
+<div class="ms-mode"><strong>✨ Gràfics</strong></div>
 <div id="ms-levels">
-<button type="button">Fluïdesa</button><button type="button">Equilibri</button><button type="button">Qualitat</button>
+<button type="button">Baix</button><button type="button">Mitjà</button><button type="button">Alt</button>
 </div>
 <div id="ms-rail"><input id="ms-quality" aria-label="Nivell de qualitat gràfica" type="range" min="0" max="2" step="1"></div>
 </section>
@@ -8888,53 +8887,18 @@ function note(){if(!ctx||ctx.state!=='running'||document.hidden)return;const son
 function start(){stop();if(!cfg.music||document.hidden)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
 function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
 $('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;const quality=$('ms-quality'), levels=['light','balanced','high'];
-if(!['auto',...levels].includes(cfg.quality)) cfg.quality=cfg.light?'light':'auto';
-const automatic=$('ms-auto'), choices=[...$('ms-levels').querySelectorAll('button')];
-let level=2, candidate=-1, votes=0, frameId=null, since=null, frames=0, activeUntil=0, playing=false;
-function applyLevel(next){
-  level=next;
+if(!levels.includes(cfg.quality)) cfg.quality=cfg.light?'light':'balanced';
+const choices=[...$('ms-levels').querySelectorAll('button')];
+function setQuality(){
+  const level=levels.indexOf(cfg.quality);
   const classes=document.body.classList, before=classes.contains('maduka-light-motion');
   classes.toggle('maduka-balanced',level===1);
   classes.toggle('maduka-light-motion',level===0);
   if(before!==(level===0)) window.dispatchEvent(new Event('maduka-motion-change'));
-  automatic.checked=cfg.quality==='auto';
   quality.value=String(level);
   quality.setAttribute('aria-valuetext',choices[level].textContent);
   $('ms-rail').style.setProperty('--fill',level*50+'%');
   choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===level)));
-}
-function sample(fps){
-  // Require sustained drops and a wider margin for recovery.
-  const target=fps<35?0:level===0?(fps>=40?1:0):level===1?(fps>=57?2:1):fps<55?1:2;
-  if(target===level){votes=0;return;}
-  if(candidate!==target){candidate=target;votes=0;}
-  if(++votes >= (target<level?2:5)){votes=0;applyLevel(target);}
-}
-function stopSampling(){
-  if(frameId!==null)cancelAnimationFrame(frameId);
-  frameId=null;since=null;frames=votes=0;
-}
-function measure(now){
-  if(document.hidden||now>=activeUntil||cfg.quality!=='auto'){stopSampling();return;}
-  if(since===null)since=now;
-  else if(++frames && now-since>=1000){
-    sample(frames*1000/(now-since));
-    frames=0;since=now;
-  }
-  frameId=requestAnimationFrame(measure);
-}
-function wake(){
-  if(!playing||document.hidden||cfg.quality!=='auto')return;
-  activeUntil=performance.now()+12000;
-  if(frameId===null)frameId=requestAnimationFrame(measure);
-}
-window.addEventListener('maduka-play',()=>{playing=true;wake()});
-for(const event of ['pointerdown','keydown','scroll']) document.addEventListener(event,wake,{passive:true,capture:true});
-document.addEventListener('visibilitychange',()=>document.hidden?stopSampling():wake());
-function setQuality(){
-  stopSampling();
-  applyLevel(cfg.quality==='auto'?2:levels.indexOf(cfg.quality));
-  wake();
 }
 function chooseQuality(value){
   cfg.quality=value;
@@ -8944,7 +8908,6 @@ function chooseQuality(value){
 }
 quality.oninput=()=>chooseQuality(levels[Number(quality.value)]);
 choices.forEach((button,i)=>button.onclick=()=>chooseQuality(levels[i]));
-automatic.onchange=()=>chooseQuality(automatic.checked?'auto':levels[level]);
 setQuality();
 save();
 $('ms-music').onchange=e=>{cfg.music=e.target.checked;save();start()};$('ms-track').onchange=e=>{cfg.track=e.target.value;step=0;save();start()};$('ms-volume').oninput=e=>{cfg.volume=+e.target.value;save();if(bus&&ctx&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025)};
@@ -8968,11 +8931,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body,body #maduka-settings
 </style>
 <style id="maduka-performance">
 #ms-performance{container-type:inline-size;color:#493722}
-#ms-performance .ms-mode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font:800 16px system-ui}
-#ms-performance #ms-auto{appearance:none;box-sizing:border-box;width:38px;height:22px;border:1px solid #866337;border-radius:20px;background:#b9a98b;cursor:pointer;margin:0;padding:2px}
-#ms-performance #ms-auto:checked{background:#387349}
-#ms-auto:before{content:"";display:block;width:16px;height:16px;background:#fff9e6;border-radius:50%;box-shadow:0 1px 3px #44260066}
-#ms-auto:checked:before{transform:translateX(16px)}
+#ms-performance .ms-mode{margin:8px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font:800 16px system-ui}
 #ms-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #ms-levels button{min-width:0;margin:0;padding:7px 0;background:none;border:0;box-shadow:none;font:750 13px system-ui;font-size:clamp(10px,4.2cqi,15px);color:#715b3d;cursor:pointer}
 #ms-levels button[aria-pressed=true]{color:#fff9e6;background:#714416}

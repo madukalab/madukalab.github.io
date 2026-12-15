@@ -4799,25 +4799,58 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   // CONTROLS DEL JOC
 
   let startingGame = false;
+  let preparationTimer;
+  let preparation;
+  const synchronizedSessions = new WeakSet();
+  function matchesSelection(challenge) {
+    return pyramidSecurity.isServerChallenge(challenge) &&
+      challenge.levelMode === mode && challenge.timedMode === timed &&
+      challenge.marquezMode === marquezEnabled;
+  }
+
+  function schedulePreparation() {
+    clearTimeout(preparationTimer);
+    if (!playerProfile || sessionStarted || startingGame || waitingForLights) return;
+    preparationTimer = setTimeout(() => {
+      if (!sessionStarted && !startingGame && !waitingForLights) void prepareFirstPuzzle();
+    }, 350);
+  }
+
+  function prepareFirstPuzzle() {
+    if (preparation) return preparation;
+    preparation = (async () => {
+      if (!await ensureVerifiedGameSession(playerProfile)) return null;
+      if (!synchronizedSessions.has(verifiedGameSession)) {
+        await recoverVerifiedGameSession();
+      }
+      const session = verifiedGameSession;
+      if (!session || profileIdentity(session.profile) !== profileIdentity(playerProfile)) return null;
+      if (!pyramidSecurity.isServerChallenge(session.currentChallenge)) {
+        await issueVerifiedPuzzleChallenge();
+      }
+      // A server-issued puzzle is bound to the options used to create it.
+      if (session.currentChallenge && !matchesSelection(session.currentChallenge)) {
+        if (!await ensureVerifiedGameSession(playerProfile, true)) return null;
+      }
+      return verifiedGameSession?.currentChallenge || null;
+    })().catch(() => null).finally(() => { preparation = null; });
+    return preparation;
+  }
   startButton.addEventListener('click', async () => {
     if (!playerProfile || sessionStarted || waitingForLights) return;
     if (startingGame) return;
     startingGame = true;
+    clearTimeout(preparationTimer);
     startButton.disabled = true;
+    startButton.textContent = 'Preparant partida…';
+    startButton.setAttribute('aria-busy', 'true');
     try {
-      const verified = await ensureVerifiedGameSession(playerProfile);
-      if (verified) {
-        await recoverVerifiedGameSession();
-        used.clear();
-        const challenge = verifiedGameSession?.currentChallenge ||
-          await issueVerifiedPuzzleChallenge();
-        if (challenge) {
-          newPuzzle(challenge);
-          rankingStatus.textContent = 'Partida verificada. El servidor controla els reptes i el temps.';
-        } else {
-          newPuzzle();
-          rankingStatus.textContent = 'No s’ha pogut obtenir un repte verificat. Pots jugar, però aquesta partida no es registrarà.';
-        }
+      let challenge = await prepareFirstPuzzle();
+      if (challenge && !matchesSelection(challenge)) challenge = await prepareFirstPuzzle();
+      used.clear();
+      if (matchesSelection(challenge)) {
+        newPuzzle(challenge);
+        rankingStatus.textContent = 'Partida verificada. El servidor controla els reptes i el temps.';
       } else {
         newPuzzle();
         rankingStatus.textContent = 'El servei de validació no està disponible. Pots jugar, però aquesta partida no es podrà registrar.';
@@ -4825,6 +4858,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     } finally {
       startingGame = false;
       startButton.disabled = false;
+      startButton.textContent = 'Comença';
+      startButton.removeAttribute('aria-busy');
     }
     if (marquezEnabled) raceShowLaunch();
     else startSession();
@@ -4877,6 +4912,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       if(puzzleStarted && transition===null) resetFever();
       mode = button.dataset.mode;
+    schedulePreparation();
 
       modes.forEach(item => {
         item.setAttribute(
@@ -4891,6 +4927,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   timedButton.addEventListener('click', () => {
     timed = !timed;
+    schedulePreparation();
 
     if (!timed) {
       qualifiesForTimedBonus = false;
@@ -4924,6 +4961,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   marquezToggle.addEventListener('change', () => {
     marquezEnabled = marquezToggle.checked;
+    schedulePreparation();
     if(marquezEnabled){
       const bike=document.querySelector('.mm93-bike-art');
       if(!bike.hasAttribute('src'))bike.src='./assets/piramides-moto-93.svg';
@@ -5019,10 +5057,10 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     return data;
   }
   let verifiedSessionRequest = null;
-  async function ensureVerifiedGameSession(profile) {
+  async function ensureVerifiedGameSession(profile, renew = false) {
     if (navigator.onLine === false) return false;
-    if (verifiedSessionRequest) return verifiedSessionRequest;
-    if (verifiedGameSession?.sessionToken &&
+    if (verifiedSessionRequest) return verifiedSessionRequest.catch(() => false);
+    if (!renew && verifiedGameSession?.sessionToken &&
         profileIdentity(verifiedGameSession.profile) === profileIdentity(profile) &&
         Date.parse(verifiedGameSession.expiresAt) > Date.now()) return true;
     verifiedSessionRequest = (async () => {
@@ -5052,6 +5090,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           proofs:[]
         });
         verifiedGameSession = session;
+        synchronizedSessions.add(session);
         registeredPoints = null;
         persistVerifiedGameSession();
         return true;
@@ -5066,7 +5105,16 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       return false;
     }
   }
-  async function recoverVerifiedGameSession() {
+  const pendingRecoveries = new WeakMap();
+  function recoverVerifiedGameSession() {
+    const session = verifiedGameSession;
+    if (!session) return Promise.resolve(false);
+    if (!pendingRecoveries.has(session)) {
+      pendingRecoveries.set(session, fetchVerifiedStatus().finally(() => pendingRecoveries.delete(session)));
+    }
+    return pendingRecoveries.get(session);
+  }
+  async function fetchVerifiedStatus() {
     const session = verifiedGameSession;
     if (!session?.sessionToken || navigator.onLine === false) return false;
     try {
@@ -5084,6 +5132,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           !Array.isArray(data.acceptedPuzzleIndexes) || !Array.isArray(data.submissions)) {
         throw new Error('L’estat de la partida no és vàlid.');
       }
+      if (session !== verifiedGameSession) return false;
+      synchronizedSessions.add(session);
       const acknowledged = new Set(data.submissions.map(item => item.submissionId));
       const lastResponse = data.submissions.at(-1);
       session.currentChallenge = pyramidSecurity.isServerChallenge(data.activeChallenge)
@@ -6436,6 +6486,7 @@ document.addEventListener('visibilitychange', () => {
 
     document.dispatchEvent(new Event('player-profile-ready'));
     startButton.focus({ preventScroll: true });
+    schedulePreparation();
   });
 
   // FOCUS DE LA FINESTRA INICIAL

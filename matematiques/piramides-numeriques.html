@@ -5901,11 +5901,12 @@ function updateRegistrationButton() {
 
   if (queued) {
     rankingSubmit.dataset.state = registrationSaving ? 'saving' : 'pending';
-    rankingSubmit.textContent = 'Puntuació pendent · enviament automàtic';
+    rankingSubmit.textContent = navigator.onLine === false ? 'Sense connexió · Enviament pendent' :
+      queued.failures ? 'Ho reintentarem · Continua jugant' : 'Enviament en curs · Continua jugant';
     return;
   }
 
-  if (registrationFeedback === 'success') {
+  if (registrationFeedback === 'success' && alreadyRegistered) {
     rankingSubmit.dataset.state = 'success';
     rankingSubmit.textContent = '✓ Puntuació registrada!';
     return;
@@ -6004,7 +6005,8 @@ function celebrateDailyLeader() {
 }
 async function flushRegistrationQueue() {
   if (rankingBusy) {scheduleRegistrationRetry(5000+Math.random()*5000);return;}
-  const item = registrationQueue.find(entry => !entry.blocked);
+  const item = registrationQueue.find(entry => !entry.blocked && entry.sessionId === registrationSessionId) ||
+    registrationQueue.find(entry => !entry.blocked);
   if (!item) return;
   if (navigator.onLine === false) {
     registrationFeedback = 'pending';
@@ -6055,7 +6057,7 @@ async function flushRegistrationQueue() {
   } finally {
     registrationSaving = false;
     setRankingBusy(false);
-    scheduleRegistrationRetry(item.failures ? Math.min(180000, 10000 * 2**Math.min(item.failures,4)) + Math.random()*15000 : 1000+Math.random()*4000);
+    scheduleRegistrationRetry(!registrationQueue.includes(item) ? 0 : item.failures ? Math.min(180000, 10000 * 2**Math.min(item.failures,4)) + Math.random()*15000 : 1000+Math.random()*4000);
     scheduleRankingRefresh();
   }
 }
@@ -6067,7 +6069,7 @@ rankingForm.addEventListener('submit', event => {
   queueRegistration({name,school,grade,schoolTown,score:totalPoints});
   registrationFeedback = 'pending';
   updateRegistrationButton();
-  if (!rankingBusy && !registrationRetryTimer) scheduleRegistrationRetry(500 + Math.random()*4500);
+  if (!rankingBusy) void flushRegistrationQueue();
 });
 
 window.addEventListener('online', () => {

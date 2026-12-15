@@ -3646,7 +3646,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   function paintFever(){
     const left=Math.max(0,feverDeadline-performance.now());
     if(!left){resetFever();updateStreakHud();return;}
-    get('fever-clock').textContent=(left/1000).toFixed(1)+' s';
+    if(document.hidden) return;
+    writeClock(get('fever-clock'),(left/1000).toFixed(1)+' s');
     get('fever-fuel').style.transform='scaleX('+left/20000+')';
     get('streak-hud').classList.toggle('fever-urgent',left<=5000);
   }
@@ -3882,12 +3883,16 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     return Math.max(0, Math.floor((now - startedAt) / 1000));
   }
 
+  function writeClock(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
   function updateClock() {
     if (!sessionStarted) return;
 
     const now = performance.now();
 
-    elapsed.textContent = formatTime(elapsedGameSeconds(now));
+    writeClock(elapsed, formatTime(elapsedGameSeconds(now)));
 
     if (!puzzleStarted || transition !== null || !timed) return;
 
@@ -3898,8 +3903,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     const seconds = Math.ceil((deadline - now) / 1000);
 
-    countdown.textContent = formatTime(seconds);
-    clock.dataset.urgent = String(seconds <= 5);
+    writeClock(countdown, formatTime(seconds));
+    const urgent = String(seconds <= 5);
+    if (clock.dataset.urgent !== urgent) clock.dataset.urgent = urgent;
   }
 
   function startClock() {
@@ -4966,6 +4972,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
+  window.addEventListener('maduka-motion-change', updateRecentTicker);
   function updateRecentTicker() {
     const viewport = get('recent-ticker-viewport');
     const track = get('recent-ticker-track');
@@ -4974,7 +4981,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const previous = get('recent-ticker-copy');
     if (previous) previous.remove();
     viewport.classList.remove('is-moving');
-    if (list.children.length < 2) return;
+    if (list.children.length < 2 || document.body.classList.contains('maduka-light-motion')) return;
+    viewport.scrollLeft = 0;
     const copy = list.cloneNode(true);
     copy.id = 'recent-ticker-copy';
     copy.setAttribute('aria-hidden', 'true');
@@ -5237,6 +5245,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     paintPresence();
   }
   function paintPresence() {
+    if (document.hidden || (document.body.classList.contains('maduka-light-motion') && !panelVisible)) return;
     const now = Date.now();
     const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && (onlineIndex.has(id) || liveAliases.has(id)))
       .map(([id])=>[id,liveAliases.get(id)?.school ? liveAliases.get(id) : onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
@@ -5334,9 +5343,10 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry])=>{
         panelVisible=entry.isIntersecting;
+        if (panelVisible) paintPresence();
         if (panelVisible && Date.now()-lastRead>5000 && !presenceBusy) syncPresence();
       }).observe(presencePanel);
-    } else panelVisible=true;
+    } else { panelVisible=true; paintPresence(); }
     setInterval(()=>syncPresence(true), 10000);
     syncPresence();
   }
@@ -6115,7 +6125,7 @@ document.addEventListener('visibilitychange', () => {
     let bonusTimer = null;
 
     function reducedMotion() {
-      return window.matchMedia(
+      return document.body.classList.contains('maduka-light-motion') || window.matchMedia(
       '(prefers-reduced-motion: reduce)'
       ).matches;
     }
@@ -8853,7 +8863,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 <dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button" aria-label="Tanca la configuració">×</button></header><div class="settings-paper">
 <section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
 <section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
-<section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Redueix les animacions de celebració i de puntuació.</p></section>
+<section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Per a ordinadors lents. Simplifica les celebracions i pausa les animacions de fons. Pots desplaçar els últims resultats manualment.</p></section>
 <section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
 </div></dialog>
 
@@ -8868,7 +8878,10 @@ const songs={adventure:{notes:[57,64,69,67,65,64,60,64,55,62,67,65,64,62,59,62],
 function stop(){clearInterval(timer);timer=0;if(bus&&ctx)bus.gain.setTargetAtTime(0,ctx.currentTime,.025)}
 function note(){if(!ctx||ctx.state!=='running'||document.hidden)return;const song=songs[cfg.track]||songs.adventure,t=ctx.currentTime,n=song.notes[step++%song.notes.length],o=ctx.createOscillator(),g=ctx.createGain();o.type=song.type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+song.beat/1000*.9);o.connect(g);g.connect(bus);o.start(t);o.stop(t+song.beat/1000)}
 function start(){stop();if(!cfg.music||document.hidden)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
-function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}document.body.classList.toggle('maduka-light-motion',cfg.light);$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
+function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}if(document.body.classList.contains('maduka-light-motion')!==!!cfg.light){
+ document.body.classList.toggle('maduka-light-motion',!!cfg.light);
+ window.dispatchEvent(new Event('maduka-motion-change'));
+}$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
 $('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;$('ms-light').checked=cfg.light;save();
 $('ms-music').onchange=e=>{cfg.music=e.target.checked;save();start()};$('ms-track').onchange=e=>{cfg.track=e.target.value;step=0;save();start()};$('ms-volume').oninput=e=>{cfg.volume=+e.target.value;save();if(bus&&ctx&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025)};
 $('ms-effects').onchange=e=>{cfg.effects=e.target.checked;save();window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}))};$('ms-ev').oninput=e=>{cfg.effectsVolume=+e.target.value;save()};$('ms-preview').onclick=()=>window.dispatchEvent(new Event('maduka-effects-preview'));$('ms-light').onchange=e=>{cfg.light=e.target.checked;save()};
@@ -8888,6 +8901,15 @@ body :is(#info-dialog,#example-dialog) .support-modal-close:focus,body #maduka-s
 body :is(#info-dialog,#example-dialog) .support-modal-close:focus-visible,body #maduka-settings #ms-close:focus-visible{outline:2px solid #795020;outline-offset:3px}
 body :is(#info-dialog,#example-dialog) .support-modal-body,body #maduka-settings .settings-paper{box-sizing:border-box;align-self:stretch;width:100%;max-width:none;margin:0;border-radius:0 0 7px 7px}
 @media(max-width:480px){body :is(#info-dialog,#example-dialog) .support-modal-header,body #maduka-settings header{padding:12px}}
+</style>
+<style id="maduka-performance">
+body.maduka-light-motion :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,
+.race-watermark,.race-fog,.race-streak,#stage .cell,#recent-ticker-track),
+body.maduka-light-motion .race-atmosphere::before,
+body.maduka-light-motion #online-count::before,
+body.maduka-light-motion #fever-fuel::after { animation:none!important }
+body.maduka-light-motion .recent-ticker-viewport {overflow-x:auto}
+body.maduka-light-motion .race-fog {filter:none}
 </style>
 </body>
 </html>

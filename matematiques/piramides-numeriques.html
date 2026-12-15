@@ -3639,8 +3639,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let solved = 0;
   let cleanStreak = 0, puzzleHadError = false;
   const maxStreakMultiplier=5;
-  let feverDeadline=0, feverTimer=null;
-  function resetFever(){clearInterval(feverTimer);feverTimer=null;feverDeadline=0;cleanStreak=0;}
+  let feverDeadline=0, feverTimer=null, fuelMotion=null;
+  function resetFever(){fuelMotion?.cancel();fuelMotion=null;clearInterval(feverTimer);feverTimer=null;feverDeadline=0;cleanStreak=0;}
   function syncFever(){if(feverDeadline && performance.now()>=feverDeadline) resetFever();}
   const streakMultiplierFor=(count)=>Math.min(5,Math.max(1,count));
   function paintFever(){
@@ -3648,10 +3648,18 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if(!left){resetFever();updateStreakHud();return;}
     if(document.hidden) return;
     writeClock(get('fever-clock'),(left/1000).toFixed(1)+' s');
-    get('fever-fuel').style.transform='scaleX('+left/20000+')';
+    if(!fuelMotion)get('fever-fuel').style.transform='scaleX('+left/20000+')';
     get('streak-hud').classList.toggle('fever-urgent',left<=5000);
   }
-  function startFever(){feverDeadline=performance.now()+20000;clearInterval(feverTimer);feverTimer=setInterval(paintFever,50);paintFever();}
+  function startFever(){
+    feverDeadline=performance.now()+20000;
+    clearInterval(feverTimer);
+    const fuel=get('fever-fuel');
+    fuelMotion?.cancel();
+    fuelMotion=fuel.animate?.([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:20000,easing:'linear',fill:'forwards'});
+    feverTimer=setInterval(paintFever,fuelMotion?100:50);
+    paintFever();
+  }
   let streakHudMotion=null, streakHudLastCount=0;
   function updateStreakHud(){
     syncFever();
@@ -3843,7 +3851,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
 
   function stopClock() {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = null;
   }
 
@@ -3919,8 +3927,19 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if (!sessionStarted) return;
 
     deadline = performance.now() + intervalMs;
-    updateClock();
-    timer = setInterval(updateClock, 100);
+    // Only wake up when either time display is about to change.
+    function tick(){
+      updateClock();
+      if(!sessionStarted)return;
+      const now=performance.now();
+      let delay=1000-((now-startedAt)%1000);
+      if(timed&&puzzleStarted&&transition===null){
+        const left=deadline-now;
+        delay=Math.min(delay,left<=0?1:(left%1000||1000));
+      }
+      timer=setTimeout(tick,Math.max(1,Math.ceil(delay)));
+    }
+    tick();
   }
 
   // Mode 93 silenciós: es conserva la interfície interna sense reproduir àudio.
@@ -3946,7 +3965,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const awardFlights = new Set();
 
   function showRaceScore(value) {
-    points.textContent = formatBonus.format(value) + ' punts totals';
+    writeClock(points,formatBonus.format(value) + ' punts totals');
   }
 
   function stopCelebration() {
@@ -4004,21 +4023,44 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   function burstConfetti(rect,special,record) {
     if (!burstContext) {
       burstCanvas=document.createElement('canvas');burstCanvas.setAttribute('aria-hidden','true');
-      burstCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10018';
+      burstCanvas.style.cssText='position:fixed;pointer-events:none;z-index:10018';
       document.body.appendChild(burstCanvas);burstContext=burstCanvas.getContext('2d',{alpha:true});
       if(!burstContext)return;
     }
     cancelAnimationFrame(burstFrame);
     const balanced=window.madukaSettings?.particles===1;
     const dpr=Math.min(window.devicePixelRatio||1,balanced?1:1.5),w=window.innerWidth,h=window.innerHeight;
-    burstCanvas.width=Math.round(w*dpr);burstCanvas.height=Math.round(h*dpr);burstContext.setTransform(dpr,0,0,dpr,0,0);
+
     const colors=special?['#ff3838','#ffd34d','#ffffff']:['#ffc63d','#82bc51','#ff795f','#69a8ef'];
     const count=(record?36:special?28:20)/(balanced?2:1),originX=record?w/2:rect.left+rect.width/2,originY=record?h*.22:rect.top+rect.height/2;
+    // 0.9s at up to 135px/s, with gravity. Include the rotated corners and antialiasing.
+    const left=Math.max(0,Math.floor(originX)-132),top=Math.max(0,Math.floor(originY)-48);
+    const width=Math.min(w,Math.ceil(originX)+132)-left,height=Math.min(h,Math.ceil(originY)+246)-top;
+    if(width<=0||height<=0){burstCanvas.hidden=true;return}
+    const px=Math.ceil(width*dpr),py=Math.ceil(height*dpr);
+    if(burstCanvas.width!==px)burstCanvas.width=px;
+    if(burstCanvas.height!==py)burstCanvas.height=py;
+    Object.assign(burstCanvas.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+    burstCanvas.hidden=false;
+    const sx=px/width,sy=py/height;
     const particles=Array.from({length:count},(_,i)=>{const a=Math.PI*2*i/count+(Math.random()-.5)*.24,v=70+Math.random()*65;return{x:originX,y:originY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-12,size:3+Math.random()*4,rotation:Math.random()*6.28,spin:(Math.random()-.5)*9,color:colors[i%colors.length]}});
     const start=performance.now(),duration=900;
-    function draw(now){const t=Math.min(1,(now-start)/duration),sec=t*duration/1000;burstContext.clearRect(0,0,w,h);
-      for(const p of particles){burstContext.globalAlpha=1-t;burstContext.fillStyle=p.color;burstContext.save();burstContext.translate(p.x+p.vx*sec,p.y+p.vy*sec+155*sec*sec);burstContext.rotate(p.rotation+p.spin*sec);burstContext.fillRect(-p.size*.55,-p.size*.32,p.size*1.1,p.size*.64);burstContext.restore()}
-      burstContext.globalAlpha=1;if(t<1)burstFrame=requestAnimationFrame(draw);else{burstContext.clearRect(0,0,w,h);burstFrame=0}}
+    function draw(now){
+      const t=Math.max(0,Math.min(1,(now-start)/duration)),sec=t*duration/1000;
+      const ctx=burstContext;
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,px,py);
+      if(t>=1){ctx.globalAlpha=1;burstFrame=0;burstCanvas.hidden=true;return}
+      ctx.globalAlpha=1-t;
+      for(const p of particles){
+        const angle=p.rotation+p.spin*sec,c=Math.cos(angle),s=Math.sin(angle);
+        const x=p.x-left+p.vx*sec,y=p.y-top+p.vy*sec+155*sec*sec;
+        ctx.setTransform(sx*c,sy*s,-sx*s,sy*c,sx*x,sy*y);
+        ctx.fillStyle=p.color;
+        ctx.fillRect(-p.size*.55,-p.size*.32,p.size*1.1,p.size*.64);
+      }
+      burstFrame=requestAnimationFrame(draw);
+    }
     burstFrame=requestAnimationFrame(draw);
   }
   // One composited light wave per reward, without a particle loop.
@@ -4440,7 +4482,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   }
   function raceSolvedPulse(special) {}
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stopPieceMotions(); if (burstFrame) cancelAnimationFrame(burstFrame); burstFrame=0; if (burstContext) burstContext.clearRect(0,0,window.innerWidth,window.innerHeight); raceClearVisuals(); stopCelebration(); }
+    if (document.hidden) { stopPieceMotions(); if (burstFrame) cancelAnimationFrame(burstFrame); burstFrame=0; if (burstCanvas) burstCanvas.hidden=true; raceClearVisuals(); stopCelebration(); }
   });
 
 
@@ -4695,6 +4737,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       clock.hidden = true;
 
       totalPoints += earned;
+      if(registrationFeedback==='success'&&totalPoints!==registeredPoints)registrationFeedback='';
+      updateRegistrationButton();
       if (!special) animateNormalAward(earned);
 
       lastResult.textContent =
@@ -5902,23 +5946,7 @@ setRankingBusy = function(busy) {
   updateRegistrationButton();
 };
 
-// Quan se sumen punts, el botó torna a estar disponible.
-
-new MutationObserver(() => {
-  if (
-    registrationFeedback === 'success' &&
-    totalPoints !== registeredPoints
-  ) {
-    registrationFeedback = '';
-  }
-
-  updateRegistrationButton();
-}).observe(points, {
-  childList: true,
-  characterData: true,
-  subtree: true
-});
-
+// Update once per award, independently of the animated score.
 updateRegistrationButton();
 
 // REGISTRE: confirmació dins del mateix botó
@@ -8207,6 +8235,17 @@ document.addEventListener('visibilitychange', () => {
     }
   })();
 
+  // Pause decorative loops outside the viewport, keeping their position.
+  if('IntersectionObserver' in window){
+    const decorationObserver=new IntersectionObserver(entries=>{
+      for(const item of entries)item.target.classList.toggle('ms-offscreen',!item.isIntersecting);
+    },{rootMargin:'64px'});
+    for(const id of ['recent-ticker-viewport','milestone-gift','online-count','streak-hud']){
+      const node=get(id);
+      if(node)decorationObserver.observe(node);
+    }
+  }
+
   // ARRANCADA: prepara el joc i les classificacions sense activar el rellotge.
   displayBoard(get('example'), pyramid([4, 6, 5, 3]));
   newPuzzle();
@@ -9159,6 +9198,15 @@ body.ms-static :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,.
 body.ms-static .race-atmosphere::before,body.ms-static #online-count::before,body.ms-static #fever-fuel::after{animation:none!important}
 body.ms-static .recent-ticker-viewport{overflow-x:auto}
 body.ms-static .race-fog{filter:none}
+</style>
+<style>
+#recent-ticker-viewport.ms-offscreen #recent-ticker-track,
+#recent-ticker-viewport.ms-offscreen .daily-school-reward b,
+#milestone-gift.ms-offscreen:not(:disabled):not(.is-open),
+#milestone-gift.ms-offscreen:not(:disabled):not(.is-open) :is(.gift-icon,.gift-cta),
+#online-count.ms-offscreen::before,#streak-hud.ms-offscreen,#streak-hud.ms-offscreen #fever-fuel::after{
+  animation-play-state:paused!important
+}
 </style>
 </body>
 </html>

@@ -1,0 +1,100 @@
+      <svg
+        class="mm93-bike-art"
+        viewBox="0 0 360 200"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="bike-red" x2="0.8" y2="1">
+            <stop stop-color="#ff5145"/>
+            <stop offset="1" stop-color="#a50020"/>
+          </linearGradient>
+        </defs>
+
+        <ellipse
+          cx="180" cy="181" rx="151" ry="9"
+          fill="#000" opacity=".4"
+        />
+
+        <g fill="#16171c" stroke="#757780" stroke-width="5">
+          <circle cx="75" cy="151" r="39"/>
+          <circle cx="286" cy="151" r="39"/>
+        </g>
+
+        <g fill="#b9bbc0" stroke="#35363c" stroke-width="5">
+          <circle cx="75" cy="151" r="20"/>
+          <circle cx="286" cy="151" r="20"/>
+        </g>
+
+        <path
+          d="M76 151L145 95L220 140L286 151L257 81"
+          fill="none" stroke="#d3ac59" stroke-width="10"
+        />
+
+        <path
+          d="M40 103L23 79L105 84L140 60L218 69L272 95L309 119L251 132L214 164L152 157L119 117Z"
+          fill="url(#bike-red)" stroke="#650c1c" stroke-width="3"
+        />
+
+        <path
+          d="M155 113L237 101L257 128L214 158L168 149Z"
+          fill="#22232a"
+        />
+
+        <path
+          d="M239 75L248 47L272 66L280 93Z"
+          fill="#b8d9e6" opacity=".8"
+        />
+
+        <path
+          d="M280 95L323 111L307 118L272 111"
+          fill="#ef343b" stroke="#faf0e9" stroke-width="3"
+        />
+
+        <path
+          d="M135 84Q110 62 130 42L175 22L209 51L194 70L152 71"
+          fill="#ed2436" stroke="#890e24" stroke-width="3"
+        />
+
+        <path
+          d="M179 57L216 79L250 81"
+          fill="none" stroke="#ed2436"
+          stroke-width="20" stroke-linecap="round"
+        />
+
+        <path
+          d="M143 74L181 104L149 135L169 146"
+          fill="none" stroke="#e72a38"
+          stroke-width="22" stroke-linecap="round"
+        />
+
+        <path
+          d="M158 141L180 149"
+          stroke="#202127" stroke-width="12"
+          stroke-linecap="round"
+        />
+
+        <ellipse
+          cx="208" cy="31" rx="28" ry="25"
+          fill="#f63b33" stroke="#fff0e7" stroke-width="3"
+        />
+
+        <path d="M211 20L235 24L233 39L207 39Z" fill="#151720"/>
+
+        <path
+          d="M188 18L201 8L212 18"
+          fill="none" stroke="#202127" stroke-width="4"
+        />
+
+        <path d="M134 48L163 37" stroke="#fff5ef" stroke-width="8"/>
+
+        <text
+          x="204" y="130"
+          text-anchor="middle"
+          fill="white"
+          font-family="Arial,sans-serif"
+          font-weight="900"
+          font-style="italic"
+          font-size="31"
+        >93</text>
+      </svg>

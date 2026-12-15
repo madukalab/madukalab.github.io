@@ -3882,12 +3882,16 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     return Math.max(0, Math.floor((now - startedAt) / 1000));
   }
 
+  function setTextIfChanged(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
   function updateClock() {
     if (!sessionStarted) return;
 
     const now = performance.now();
 
-    elapsed.textContent = formatTime(elapsedGameSeconds(now));
+    setTextIfChanged(elapsed, formatTime(elapsedGameSeconds(now)));
 
     if (!puzzleStarted || transition !== null || !timed) return;
 
@@ -3898,8 +3902,9 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
     const seconds = Math.ceil((deadline - now) / 1000);
 
-    countdown.textContent = formatTime(seconds);
-    clock.dataset.urgent = String(seconds <= 5);
+    setTextIfChanged(countdown, formatTime(seconds));
+    const urgent = String(seconds <= 5);
+    if (clock.dataset.urgent !== urgent) clock.dataset.urgent = urgent;
   }
 
   function startClock() {
@@ -5107,10 +5112,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   rankingSearch.addEventListener('search', renderRanking);
 
   let lastRankingScrollQuery = '';
+  const rankingRowKeys = new WeakMap();
+  const rankingNumber = new Intl.NumberFormat('ca-ES');
   function renderRanking() {
     const viewport = get('ranking-viewport');
     const previousScrollTop = viewport.scrollTop;
-    rankingList.replaceChildren();
+    const oldRows = Array.from(rankingList.children);
+    const additions = document.createDocumentFragment();
 
     const query = normalizeRankingSearch(rankingSearch.value);
     const queryChanged = query !== lastRankingScrollQuery;
@@ -5129,8 +5137,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           ? '1 alumne trobat. Es mostra la seva posició al rànquing general.'
           : matches.length + ' alumnes trobats. Es mostren les posicions al rànquing general.';
 
-    visibleEntries.forEach(({ entry, position }) => {
+    visibleEntries.forEach(({ entry, position }, rowIndex) => {
       const { name, grade, school, score } = entry;
+      const movement = rankingMovements.get(rankingPlayerKey(entry)) || 0;
+      const schoolName = schoolDisplayName(school);
+      const key = JSON.stringify([position,name,grade,school,schoolName,score,movement]);
+      const old = oldRows[rowIndex];
+      if (old && rankingRowKeys.get(old) === key) return;
 
       const item = document.createElement('li');
       item.value = position;
@@ -5147,13 +5160,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       player.textContent = name;
       gradeLabel.textContent = grade || '—';
-      schoolLabel.textContent = schoolDisplayName(school);
+      schoolLabel.textContent = schoolName;
 
       pointsLabel.textContent =
-      Number(score).toLocaleString('ca-ES') + ' punts';
+      rankingNumber.format(Number(score)) + ' punts';
 
-      const movement =
-      rankingMovements.get(rankingPlayerKey(entry)) || 0;
+
 
       if (movement !== 0 && !(name === 'elocaramelo' && grade === '6è' && school === 'Escola Jaume Balmes · Cervera')) {
         const badge = document.createElement('span');
@@ -5186,8 +5198,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       pointsLabel
       );
 
-      rankingList.append(item);
+      rankingRowKeys.set(item, key);
+      if (old) old.replaceWith(item);
+      else additions.append(item);
     });
+    for (let i = matches.length; i < oldRows.length; i++) oldRows[i].remove();
+    if (additions.firstChild) rankingList.append(additions);
 
 
     // Les actualitzacions conserven el desplaçament; una cerca nova comença a dalt.
@@ -5453,7 +5469,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     const target=d.getTime();
     const offset=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value.replace('GMT',''))||0;
     const seconds=Math.max(0,Math.floor((target-offset*3600000-Date.now())/1000));
-    if(!el.querySelector('.weekly-time-unit')){el.replaceChildren();for(const label of ['DIES','HORES','MIN','SEG']){const unit=document.createElement('span');unit.className='weekly-time-unit';const n=document.createElement('b');const l=document.createElement('small');l.textContent=label;unit.append(n,l);el.append(unit);}}const values=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];el.querySelectorAll('b').forEach((n,i)=>{n.textContent=String(values[i]).padStart(2,'0')});
+    if(!el.querySelector('.weekly-time-unit')){el.replaceChildren();for(const label of ['DIES','HORES','MIN','SEG']){const unit=document.createElement('span');unit.className='weekly-time-unit';const n=document.createElement('b');const l=document.createElement('small');l.textContent=label;unit.append(n,l);el.append(unit);}}const values=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];el.querySelectorAll('b').forEach((n,i)=>{setTextIfChanged(n,String(values[i]).padStart(2,'0'))});
     if(weeklySnapshot && weeklySnapshot.week!==weeklyMonday()) renderWeekly(null);
   }
   setInterval(updateWeeklyCountdown,1000);
@@ -7433,6 +7449,7 @@ document.addEventListener('visibilitychange', () => {
     }
 
     let mapData = null;
+    const mapGeometry = new WeakMap();
     let mapSchools = [];
     let mapSelected = '';
     let mapGroups = [];
@@ -7614,7 +7631,12 @@ document.addEventListener('visibilitychange', () => {
     function updateSchoolMap(schools) {
       mapSchools = schools;
       if (!mapData) return;
-      const towns = new Map(mapData.towns.map(town => [mapTownKey(town.name), town]));
+      if (!mapGeometry.has(mapData)) mapGeometry.set(mapData, {
+        towns: new Map(mapData.towns.map(town => [mapTownKey(town.name), town])),
+        counties: new Map(), paths: new WeakMap()
+      });
+      const geometry = mapGeometry.get(mapData);
+      const {towns, counties, paths} = geometry;
       const groups = new Map();
       const pending = [];
       const participants = schools.filter(school => school.score > 0);
@@ -7624,7 +7646,8 @@ document.addEventListener('visibilitychange', () => {
         if (!town) { pending.push(school.name); return; }
         const key = mapTownKey(town.name);
         if (!groups.has(key)) {
-          const county = mapData.counties.features.find(feature => mapInsideCounty([town.lon, town.lat], feature));
+          if (!counties.has(key)) counties.set(key, mapData.counties.features.find(feature => mapInsideCounty([town.lon, town.lat], feature)));
+          const county = counties.get(key);
           const parts = town.name.split(', ');
           const name = parts.length === 2 ? parts[1] + (parts[1].endsWith("'") ? '' : ' ') + parts[0] : town.name;
           groups.set(key, {key, name: name.charAt(0).toUpperCase() + name.slice(1), town, county: county?.properties.name || '', schools:[]});
@@ -7651,14 +7674,18 @@ document.addEventListener('visibilitychange', () => {
       const projectRaw = ([lon, lat]) => [lon * Math.PI / 180, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
       const ringsFor = feature => feature.geometry.type === 'Polygon'
         ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
-      const allPoints = mapData.counties.features.flatMap(feature => ringsFor(feature).flat()).map(projectRaw);
-      const xs = allPoints.map(point => point[0]), ys = allPoints.map(point => point[1]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-      const scale = Math.min(544 / (maxX - minX), 504 / (maxY - minY));
-      const project = point => {
-        const [x,y] = projectRaw(point);
-        return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
-      };
+      if (!geometry.project) {
+        const allPoints = mapData.counties.features.flatMap(feature => ringsFor(feature).flat()).map(projectRaw);
+        const xs = allPoints.map(point => point[0]), ys = allPoints.map(point => point[1]);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        const scale = Math.min(544 / (maxX - minX), 504 / (maxY - minY));
+        const project = point => {
+          const [x,y] = projectRaw(point);
+          return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
+        };
+        geometry.project = project;
+      }
+      const project = geometry.project;
       renderTerritoryRanking();
       mapPanel.classList.toggle('territory-active',territoryMode!=='schools');
       mapPanel.classList.toggle('province-active',territoryMode==='province');
@@ -7672,7 +7699,10 @@ document.addEventListener('visibilitychange', () => {
       const features=territoryMode==='province'&&mapData.provinces?.features?.length===4?mapData.provinces.features:mapData.counties.features;
       const actualProvinces=features===mapData.provinces?.features;
       const regionName=f=>territoryMode==='province'&&!actualProvinces?Object.keys(provinceCounties).find(p=>provinceCounties[p].includes(f.properties.name)):f.properties.name;
-      const pathData=f=>ringsFor(f).map(ring=>ring.map((point,index)=>(index?'L':'M')+project(point).map(n=>n.toFixed(2)).join(',')).join('')+'Z').join('');
+      const pathData = f => {
+        if (!paths.has(f)) paths.set(f, ringsFor(f).map(ring=>ring.map((point,index)=>(index?'L':'M')+project(point).map(n=>n.toFixed(2)).join(',')).join('')+'Z').join(''));
+        return paths.get(f);
+      };
       const regions=new Map();
       features.forEach(f=>{const name=regionName(f);if(!name)return;if(!regions.has(name))regions.set(name,[]);regions.get(name).push(f);});
       regions.forEach((parts,name)=>{

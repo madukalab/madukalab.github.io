@@ -4009,10 +4009,11 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if(!burstContext)return;
     }
     cancelAnimationFrame(burstFrame);
-    const dpr=Math.min(window.devicePixelRatio||1,1.5),w=window.innerWidth,h=window.innerHeight;
+    const balanced=document.body.classList.contains('maduka-balanced');
+    const dpr=Math.min(window.devicePixelRatio||1,balanced?1:1.5),w=window.innerWidth,h=window.innerHeight;
     burstCanvas.width=Math.round(w*dpr);burstCanvas.height=Math.round(h*dpr);burstContext.setTransform(dpr,0,0,dpr,0,0);
     const colors=special?['#ff3838','#ffd34d','#ffffff']:['#ffc63d','#82bc51','#ff795f','#69a8ef'];
-    const count=record?36:special?28:20,originX=record?w/2:rect.left+rect.width/2,originY=record?h*.22:rect.top+rect.height/2;
+    const count=(record?36:special?28:20)/(balanced?2:1),originX=record?w/2:rect.left+rect.width/2,originY=record?h*.22:rect.top+rect.height/2;
     const particles=Array.from({length:count},(_,i)=>{const a=Math.PI*2*i/count+(Math.random()-.5)*.24,v=70+Math.random()*65;return{x:originX,y:originY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-12,size:3+Math.random()*4,rotation:Math.random()*6.28,spin:(Math.random()-.5)*9,color:colors[i%colors.length]}});
     const start=performance.now(),duration=900;
     function draw(now){const t=Math.min(1,(now-start)/duration),sec=t*duration/1000;burstContext.clearRect(0,0,w,h);
@@ -4774,6 +4775,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
   function startSession() {
     sessionStarted = true;
+    window.dispatchEvent(new Event('maduka-play'));
     puzzleStarted = true;
     qualifiesForTimedBonus = timed;
 
@@ -8863,7 +8865,7 @@ body :is(#info-dialog,#example-dialog) .support-modal-body::-webkit-scrollbar{di
 <dialog id="maduka-settings" aria-labelledby="maduka-settings-title"><header><h2 id="maduka-settings-title">⚙ Configuració</h2><button id="ms-close" type="button" aria-label="Tanca la configuració">×</button></header><div class="settings-paper">
 <section><label for="ms-music">🎵 Música de fons<input id="ms-music" type="checkbox"></label><label for="ms-track">Estil musical</label><select id="ms-track"><option value="adventure">Aventura medieval</option><option value="chill">Concentració</option><option value="arcade">Arcade</option><option value="epic">Èpica</option></select><label for="ms-volume">Volum de la música <output id="ms-volume-label"></output></label><input id="ms-volume" type="range" min="0" max="100"></section>
 <section><label for="ms-effects">🔊 Sons de celebració<input id="ms-effects" type="checkbox"></label><p>En completar piràmides i aconseguir recompenses.</p><label for="ms-ev">Volum dels efectes <output id="ms-ev-label"></output></label><input id="ms-ev" type="range" min="0" max="100"><button id="ms-preview" type="button">Prova el so</button></section>
-<section><label for="ms-light">✨ Mode de rendiment<input id="ms-light" type="checkbox"></label><p>Per a ordinadors lents. Simplifica les celebracions i pausa les animacions de fons. Pots desplaçar els últims resultats manualment.</p></section>
+<section><label for="ms-quality">✨ Rendiment</label><select id="ms-quality"><option value="auto">Automàtic</option><option value="high">Qualitat màxima</option><option value="balanced">Equilibrada</option><option value="light">Rendiment prioritari</option></select><p id="ms-current"></p></section>
 <section><button id="ms-full" type="button">⛶ Pantalla completa</button><p id="ms-status" role="status"></p><p>Les preferències es desen automàticament en aquest navegador.</p></section>
 </div></dialog>
 
@@ -8878,13 +8880,57 @@ const songs={adventure:{notes:[57,64,69,67,65,64,60,64,55,62,67,65,64,62,59,62],
 function stop(){clearInterval(timer);timer=0;if(bus&&ctx)bus.gain.setTargetAtTime(0,ctx.currentTime,.025)}
 function note(){if(!ctx||ctx.state!=='running'||document.hidden)return;const song=songs[cfg.track]||songs.adventure,t=ctx.currentTime,n=song.notes[step++%song.notes.length],o=ctx.createOscillator(),g=ctx.createGain();o.type=song.type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.09,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+song.beat/1000*.9);o.connect(g);g.connect(bus);o.start(t);o.stop(t+song.beat/1000)}
 function start(){stop();if(!cfg.music||document.hidden)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
-function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}if(document.body.classList.contains('maduka-light-motion')!==!!cfg.light){
- document.body.classList.toggle('maduka-light-motion',!!cfg.light);
- window.dispatchEvent(new Event('maduka-motion-change'));
-}$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
-$('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;$('ms-light').checked=cfg.light;save();
+function save(){try{localStorage.setItem(key,JSON.stringify(cfg));localStorage.setItem('maduka.award.muted',cfg.effects?'0':'1')}catch{}$('ms-volume-label').textContent=cfg.volume+'%';$('ms-ev-label').textContent=cfg.effectsVolume+'%';$('ms-preview').disabled=!cfg.effects}
+$('ms-music').checked=cfg.music;$('ms-track').value=cfg.track;$('ms-volume').value=cfg.volume;$('ms-effects').checked=cfg.effects;$('ms-ev').value=cfg.effectsVolume;const quality=$('ms-quality'), levels=['light','balanced','high'];
+if(!['auto',...levels].includes(cfg.quality)) cfg.quality=cfg.light?'light':'auto';
+quality.value=cfg.quality;
+let level=2, candidate=-1, votes=0, frameId=null, since=null, frames=0, activeUntil=0, playing=false;
+function applyLevel(next){
+  level=next;
+  const classes=document.body.classList, before=classes.contains('maduka-light-motion');
+  classes.toggle('maduka-balanced',level===1);
+  classes.toggle('maduka-light-motion',level===0);
+  if(before!==(level===0)) window.dispatchEvent(new Event('maduka-motion-change'));
+  $('ms-current').textContent='Qualitat activa · '+['Rendiment prioritari','Equilibrada','Màxima'][level];
+}
+function sample(fps){
+  // Require sustained drops and a wider margin for recovery.
+  const target=fps<35?0:level===0?(fps>=40?1:0):level===1?(fps>=57?2:1):fps<55?1:2;
+  if(target===level){votes=0;return;}
+  if(candidate!==target){candidate=target;votes=0;}
+  if(++votes >= (target<level?2:5)){votes=0;applyLevel(target);}
+}
+function stopSampling(){
+  if(frameId!==null)cancelAnimationFrame(frameId);
+  frameId=null;since=null;frames=votes=0;
+}
+function measure(now){
+  if(document.hidden||now>=activeUntil||cfg.quality!=='auto'){stopSampling();return;}
+  if(since===null)since=now;
+  else if(++frames && now-since>=1000){
+    sample(frames*1000/(now-since));
+    frames=0;since=now;
+  }
+  frameId=requestAnimationFrame(measure);
+}
+function wake(){
+  if(!playing||document.hidden||cfg.quality!=='auto')return;
+  activeUntil=performance.now()+12000;
+  if(frameId===null)frameId=requestAnimationFrame(measure);
+}
+window.addEventListener('maduka-play',()=>{playing=true;wake()});
+for(const event of ['pointerdown','keydown','scroll']) document.addEventListener(event,wake,{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>document.hidden?stopSampling():wake());
+function setQuality(){
+  stopSampling();
+  applyLevel(cfg.quality==='auto'?2:levels.indexOf(cfg.quality));
+  wake();
+}
+quality.onchange=()=>{cfg.quality=quality.value;cfg.light=cfg.quality==='light';setQuality();save()};
+setQuality();
+save();
 $('ms-music').onchange=e=>{cfg.music=e.target.checked;save();start()};$('ms-track').onchange=e=>{cfg.track=e.target.value;step=0;save();start()};$('ms-volume').oninput=e=>{cfg.volume=+e.target.value;save();if(bus&&ctx&&cfg.music)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025)};
-$('ms-effects').onchange=e=>{cfg.effects=e.target.checked;save();window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}))};$('ms-ev').oninput=e=>{cfg.effectsVolume=+e.target.value;save()};$('ms-preview').onclick=()=>window.dispatchEvent(new Event('maduka-effects-preview'));$('ms-light').onchange=e=>{cfg.light=e.target.checked;save()};
+$('ms-effects').onchange=e=>{cfg.effects=e.target.checked;save();window.dispatchEvent(new CustomEvent('maduka-effects-change',{detail:{enabled:cfg.effects}}))};$('ms-ev').oninput=e=>{cfg.effectsVolume=+e.target.value;save()};$('ms-preview').onclick=()=>window.dispatchEvent(new Event('maduka-effects-preview'));
 op.onclick=()=>{d.showModal();d.querySelector('.settings-paper').scrollTop=0};$('ms-close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});d.addEventListener('close',()=>op.focus({preventScroll:true}));
 $('ms-full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen()}else throw Error();}catch{$('ms-status').textContent='Pantalla completa no disponible en aquest dispositiu.'}};
 document.addEventListener('fullscreenchange',()=>{$('ms-full').textContent=document.fullscreenElement?'Surt de pantalla completa':'⛶ Pantalla completa'});
@@ -8903,6 +8949,10 @@ body :is(#info-dialog,#example-dialog) .support-modal-body,body #maduka-settings
 @media(max-width:480px){body :is(#info-dialog,#example-dialog) .support-modal-header,body #maduka-settings header{padding:12px}}
 </style>
 <style id="maduka-performance">
+body.maduka-balanced :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,.race-fog,.race-streak),
+body.maduka-balanced .race-atmosphere::before,
+body.maduka-balanced #online-count::before {animation:none!important}
+body.maduka-balanced .race-fog {filter:none}
 body.maduka-light-motion :is(#milestone-gift,.gift-icon,.gift-cta,.daily-school-reward b,
 .race-watermark,.race-fog,.race-streak,#stage .cell,#recent-ticker-track),
 body.maduka-light-motion .race-atmosphere::before,

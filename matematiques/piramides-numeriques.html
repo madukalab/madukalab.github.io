@@ -5119,20 +5119,96 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   rankingSearch.addEventListener('input', renderRanking);
   rankingSearch.addEventListener('search', renderRanking);
 
-  let lastRankingScrollQuery = '';
+  // Preserve native scrolling. Estimate unseen rows, measure wrapped rows in one batch.
+  const rankView = get('ranking-viewport');
+  const rankWindowSize = 40;
+  let rankMatches = [], rankIndex = [], rankIndexedSource, rankStart = -1;
+  let rankWidth = 0, rankFrame = 0, lastRankingScrollQuery = '';
+  let rankOffsets = [0];
+  const rankSizes = new Map();
+  function rebuildOffsets(from=0) {
+    for(let i=from;i<rankMatches.length;i++)
+      rankOffsets[i+1]=rankOffsets[i]+(rankSizes.get(rankMatches[i].position)||66);
+  }
+  function rankAt(y) {
+    let lo=0, hi=rankMatches.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(rankOffsets[mid+1]<=y)lo=mid+1;
+      else hi=mid;
+    }
+    return Math.max(0,Math.min(lo,rankMatches.length-1));
+  }
+  function paintRankWindow(force=false,top=rankView.scrollTop,pinEnd=false){
+    const count=rankMatches.length;
+    const anchor=rankAt(top);
+    const start=Math.max(0,Math.min(anchor-14,count-rankWindowSize));
+    if(!force && start===rankStart)return;
+    const end=Math.min(start+rankWindowSize,count);
+    if(!force && top>0 && top+rankView.clientHeight>=rankView.scrollHeight-2)pinEnd=true;
+    const before=rankOffsets[anchor];
+    // Keep overlapping rows attached so that small scrolls only add a few rows.
+    if(force||rankStart<0||Math.abs(start-rankStart)>=rankWindowSize){
+      rankingList.replaceChildren();
+      for(let i=start;i<end;i++) rankingList.append(makeRankRow(rankMatches[i],i));
+    }else if(start>rankStart){
+      for(let i=rankStart;i<start;i++)rankingList.firstElementChild.remove();
+      for(let i=rankStart+rankWindowSize;i<end;i++)rankingList.append(makeRankRow(rankMatches[i],i));
+    }else{
+      for(let i=start;i<rankStart;i++)rankingList.lastElementChild.remove();
+      for(let i=rankStart-1;i>=start;i--)rankingList.prepend(makeRankRow(rankMatches[i],i));
+    }
+    rankStart=start;
+    let dirty=false;
+    const rows=rankingList.children;
+    for(let j=0;j<rows.length;j++){
+      const key=rankMatches[start+j].position;
+      if(!force&&rankSizes.has(key))continue;
+      const h=rows[j].getBoundingClientRect().height;
+      if(h && rankSizes.get(key)!==h+6){rankSizes.set(key,h+6);dirty=true}
+    }
+    if(dirty)rebuildOffsets(start);
+    rankingList.style.paddingTop=rankOffsets[start]+'px';
+    rankingList.style.paddingBottom=(rankOffsets[count]-rankOffsets[end])+'px';
+    const target=top+rankOffsets[anchor]-before;
+    if(pinEnd)rankView.scrollTop=rankView.scrollHeight;
+    else rankView.scrollTop=target;
+  }
+  rankView.style.overflowAnchor='none';
+  rankView.addEventListener('scroll',()=>{
+    if(!rankFrame)rankFrame=requestAnimationFrame(()=>{rankFrame=0;paintRankWindow()});
+  },{passive:true});
+  function resizeRanks(){
+    const width=rankView.clientWidth;
+    if(!width||width===rankWidth)return;
+    rankWidth=width;
+    if(!rankMatches.length)return;
+    const top=rankView.scrollTop,anchor=rankAt(top),offset=top-rankOffsets[anchor];
+    const end=top>0&&top+rankView.clientHeight>=rankOffsets[rankMatches.length]+rankView.firstElementChild.offsetHeight-2;
+    rankSizes.clear();rebuildOffsets();
+    paintRankWindow(true,rankOffsets[anchor]+offset,end);
+  }
+  rankWidth=rankView.clientWidth;
+  if(window.ResizeObserver)new ResizeObserver(resizeRanks).observe(rankView);
+  else window.addEventListener('resize',resizeRanks);
   function renderRanking() {
-    const viewport = get('ranking-viewport');
-    const previousScrollTop = viewport.scrollTop;
-    rankingList.replaceChildren();
-
-    const query = normalizeRankingSearch(rankingSearch.value);
-    const queryChanged = query !== lastRankingScrollQuery;
-    lastRankingScrollQuery = query;
-    const matches = rankingEntries
-      .map((entry, index) => ({ entry, position: index + 1 }))
-      .filter(({ entry }) => !query || normalizeRankingSearch(entry.name).includes(query));
-
-    const visibleEntries = matches;
+    const query=normalizeRankingSearch(rankingSearch.value);
+    const changed=query!==lastRankingScrollQuery;
+    if(!changed && rankIndexedSource===rankingEntries)return;
+    const top=changed?0:rankView.scrollTop;
+    const atEnd=top>0&&top+rankView.clientHeight>=rankView.scrollHeight-2;
+    const oldAnchor=rankAt(top), offset=top-rankOffsets[oldAnchor];
+    if(rankIndexedSource!==rankingEntries){
+      rankIndexedSource=rankingEntries;
+      rankIndex=rankingEntries.map((entry,i)=>({entry,position:i+1,nameKey:normalizeRankingSearch(entry.name)}));
+      rankSizes.clear();
+    }
+    lastRankingScrollQuery=query;
+    const matches=query?rankIndex.filter(item=>item.nameKey.includes(query)):rankIndex;
+    rankMatches=matches;
+    rankOffsets=[0];rebuildOffsets();
+    const nextTop=atEnd?rankOffsets[matches.length]:rankOffsets[Math.min(oldAnchor,matches.length)]+offset;
+    paintRankWindow(true,nextTop,atEnd);
 
     rankingSearchStatus.textContent = !query
       ? ''
@@ -5142,11 +5218,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           ? '1 alumne trobat. Es mostra la seva posició al rànquing general.'
           : matches.length + ' alumnes trobats. Es mostren les posicions al rànquing general.';
 
-    visibleEntries.forEach(({ entry, position }) => {
+  }
+  function makeRankRow({entry, position}, index) {
       const { name, grade, school, score } = entry;
 
       const item = document.createElement('li');
       item.value = position;
+      item.setAttribute('aria-posinset',String(index+1));
+      item.setAttribute('aria-setsize',String(rankMatches.length));
       item.dataset.rank = String(position);
       item.dataset.podium = String(position <= 3);
       const player = document.createElement('strong');
@@ -5199,12 +5278,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       pointsLabel
       );
 
-      rankingList.append(item);
-    });
-
-
-    // Les actualitzacions conserven el desplaçament; una cerca nova comença a dalt.
-    viewport.scrollTop = queryChanged ? 0 : previousScrollTop;
+      return item;
   }
 
   const presencePanel = get('presence-panel');
@@ -5250,7 +5324,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     paintPresence();
   }
   function paintPresence() {
-    if (document.hidden || (document.body.classList.contains('maduka-light-motion') && !panelVisible)) return;
+    if (document.hidden || !panelVisible) return;
     const now = Date.now();
     const rows = [...activeUntil].filter(([id,end])=>end>now && id!==localPresenceId && (onlineIndex.has(id) || liveAliases.has(id)))
       .map(([id])=>[id,liveAliases.get(id)?.school ? liveAliases.get(id) : onlineIndex.get(id) || liveAliases.get(id)]).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ca'));
@@ -5461,17 +5535,27 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     status.textContent=!valid?'Podi pendent de dades actualitzades.':data.rewardActive?'':'Premis escolars pendents d’activació.';
     updateWeeklyCountdown();
   }
-  function updateWeeklyCountdown() {
-    const el=document.getElementById('weekly-countdown');
+  let weeklyTarget=0, countdownWeek='', weeklyVisible=!('IntersectionObserver' in window);
+  function updateWeeklyCountdown(){
+    if(!weeklyVisible||document.hidden)return;
+    const el=get('weekly-countdown');
     if(!el)return;
-    const d=new Date(weeklyMonday()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7);
-    const target=d.getTime();
-    const offset=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value.replace('GMT',''))||0;
-    const seconds=Math.max(0,Math.floor((target-offset*3600000-Date.now())/1000));
-    if(!el.querySelector('.weekly-time-unit')){el.replaceChildren();for(const label of ['DIES','HORES','MIN','SEG']){const unit=document.createElement('span');unit.className='weekly-time-unit';const n=document.createElement('b');const l=document.createElement('small');l.textContent=label;unit.append(n,l);el.append(unit);}}const values=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];el.querySelectorAll('b').forEach((n,i)=>{n.textContent=String(values[i]).padStart(2,'0')});
-    if(weeklySnapshot && weeklySnapshot.week!==weeklyMonday()) renderWeekly(null);
+    if(Date.now()>=weeklyTarget){
+      countdownWeek=weeklyMonday();
+      const d=new Date(countdownWeek+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7);
+      const offset=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value.replace('GMT',''))||0;
+      weeklyTarget=d.getTime()-offset*3600000;
+    }
+    const seconds=Math.max(0,Math.floor((weeklyTarget-Date.now())/1000));
+    if(!el.querySelector('.weekly-time-unit')){el.replaceChildren();for(const label of ['DIES','HORES','MIN','SEG']){const unit=document.createElement('span');unit.className='weekly-time-unit';const n=document.createElement('b');const l=document.createElement('small');l.textContent=label;unit.append(n,l);el.append(unit);}}const values=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];el.querySelectorAll('b').forEach((n,i)=>{writeClock(n,String(values[i]).padStart(2,'0'))});
+    if(weeklySnapshot && weeklySnapshot.week!==countdownWeek) renderWeekly(null);
   }
   setInterval(updateWeeklyCountdown,1000);
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+    weeklyVisible=entry.isIntersecting;
+    if(weeklyVisible)updateWeeklyCountdown();
+  },{rootMargin:'250px'}).observe(get('weekly-podium'));
+  document.addEventListener('visibilitychange',updateWeeklyCountdown);
   function cacheRankingResponse(data) {
     renderWeekly(data.weekly || data.weeklyPodium);
     rankingLastSynced = Date.now();
@@ -7448,6 +7532,9 @@ document.addEventListener('visibilitychange', () => {
     }
 
     let mapData = null;
+    let mapNear=!('IntersectionObserver' in window), mapRequested=false, mapSignature='';
+    let mapProjection=null, townsByKey=null;
+    const countyByTown=new Map(), pathByFeature=new WeakMap();
     let mapSchools = [];
     let mapSelected = '';
     let mapGroups = [];
@@ -7628,8 +7715,10 @@ document.addEventListener('visibilitychange', () => {
     }
     function updateSchoolMap(schools) {
       mapSchools = schools;
-      if (!mapData) return;
-      const towns = new Map(mapData.towns.map(town => [mapTownKey(town.name), town]));
+      if(!mapData||!mapNear||document.hidden)return;
+      const signature=JSON.stringify([territoryMode,rankingHasSnapshot,schools.map(s=>[s.name,s.score,s.players,schoolTowns[s.name]])]);
+      if(signature===mapSignature)return;
+      const towns=townsByKey;
       const groups = new Map();
       const pending = [];
       const participants = schools.filter(school => school.score > 0);
@@ -7639,7 +7728,8 @@ document.addEventListener('visibilitychange', () => {
         if (!town) { pending.push(school.name); return; }
         const key = mapTownKey(town.name);
         if (!groups.has(key)) {
-          const county = mapData.counties.features.find(feature => mapInsideCounty([town.lon, town.lat], feature));
+          if(!countyByTown.has(key))countyByTown.set(key, mapData.counties.features.find(feature => mapInsideCounty([town.lon, town.lat], feature)));
+          const county=countyByTown.get(key);
           const parts = town.name.split(', ');
           const name = parts.length === 2 ? parts[1] + (parts[1].endsWith("'") ? '' : ' ') + parts[0] : town.name;
           groups.set(key, {key, name: name.charAt(0).toUpperCase() + name.slice(1), town, county: county?.properties.name || '', schools:[]});
@@ -7666,14 +7756,17 @@ document.addEventListener('visibilitychange', () => {
       const projectRaw = ([lon, lat]) => [lon * Math.PI / 180, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
       const ringsFor = feature => feature.geometry.type === 'Polygon'
         ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+      if(!mapProjection){
       const allPoints = mapData.counties.features.flatMap(feature => ringsFor(feature).flat()).map(projectRaw);
       const xs = allPoints.map(point => point[0]), ys = allPoints.map(point => point[1]);
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       const scale = Math.min(544 / (maxX - minX), 504 / (maxY - minY));
-      const project = point => {
+      mapProjection = point => {
         const [x,y] = projectRaw(point);
         return [300 + (x - (minX + maxX) / 2) * scale, 280 + (y - (minY + maxY) / 2) * scale];
       };
+      }
+      const project=mapProjection;
       renderTerritoryRanking();
       mapPanel.classList.toggle('territory-active',territoryMode!=='schools');
       mapPanel.classList.toggle('province-active',territoryMode==='province');
@@ -7687,7 +7780,11 @@ document.addEventListener('visibilitychange', () => {
       const features=territoryMode==='province'&&mapData.provinces?.features?.length===4?mapData.provinces.features:mapData.counties.features;
       const actualProvinces=features===mapData.provinces?.features;
       const regionName=f=>territoryMode==='province'&&!actualProvinces?Object.keys(provinceCounties).find(p=>provinceCounties[p].includes(f.properties.name)):f.properties.name;
-      const pathData=f=>ringsFor(f).map(ring=>ring.map((point,index)=>(index?'L':'M')+project(point).map(n=>n.toFixed(2)).join(',')).join('')+'Z').join('');
+      const buildPath=f=>ringsFor(f).map(ring=>ring.map((point,index)=>(index?'L':'M')+project(point).map(n=>n.toFixed(2)).join(',')).join('')+'Z').join('');
+      const pathData=f=>{
+        if(!pathByFeature.has(f))pathByFeature.set(f,buildPath(f));
+        return pathByFeature.get(f);
+      };
       const regions=new Map();
       features.forEach(f=>{const name=regionName(f);if(!name)return;if(!regions.has(name))regions.set(name,[]);regions.get(name).push(f);});
       regions.forEach((parts,name)=>{
@@ -7736,6 +7833,7 @@ document.addEventListener('visibilitychange', () => {
       });
       if (territoryMode === 'schools') enableMapNavigation(svg);
       mapSurface.replaceChildren(svg, mapPopup, tooltip);
+      mapSignature=signature;
       get('school-map-status').textContent = '';
       if(pending.length) console.debug('MADUKA: centres pendents de geolocalització',pending);
       if (groups.has(mapSelected)) selectMapTown(mapSelected);
@@ -7748,6 +7846,8 @@ document.addEventListener('visibilitychange', () => {
         const data = await response.json();
         if (data.counties?.features?.length !== 43 || !Array.isArray(data.towns)) throw new Error('Cartografia incorrecta');
         mapData = data;
+        townsByKey=new Map(data.towns.map(town=>[mapTownKey(town.name),town]));
+        mapProjection=null;countyByTown.clear();mapSignature='';
         updateSchoolMap(mapSchools);
       } catch {
         get('school-map-count').textContent = 'Mapa no disponible';
@@ -7758,7 +7858,19 @@ document.addEventListener('visibilitychange', () => {
         get('school-map-status').append(' ', retry);
       }
     }
-    loadSchoolMap();
+    function activateMap(){
+      if(!mapNear||document.hidden)return;
+      if(!mapRequested){mapRequested=true;loadSchoolMap()}
+      else if(mapData)updateSchoolMap(mapSchools);
+    }
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(([entry])=>{
+        mapNear=entry.isIntersecting;
+        activateMap();
+      },{rootMargin:'600px 0px'}).observe(mapPanel);
+      mapPanel.addEventListener('focusin',()=>{mapNear=true;activateMap()});
+    }else activateMap();
+    document.addEventListener('visibilitychange',activateMap);
 
     let previousSchoolPositions = readPositionSnapshot('schools');
 
@@ -7766,7 +7878,7 @@ document.addEventListener('visibilitychange', () => {
       const body = get('school-ranking-body');
       const schoolViewport = get('school-ranking-viewport');
       const previousSchoolScroll = schoolViewport.scrollTop;
-      body.replaceChildren();
+      let schoolRowsChanged=false;
 
       const schools = calculateSchools(entries);
       updateCommunityStats(schools);
@@ -7774,7 +7886,12 @@ document.addEventListener('visibilitychange', () => {
       const currentSchoolPositions = new Map(schools.map((school, index) => [schoolKey(school.name), index + 1]));
 
       schools.forEach((school, index) => {
+        const signature=JSON.stringify([school.name,school.score,schoolTowns[school.name],previousSchoolPositions?.get(schoolKey(school.name))||index+1]);
+        const oldRow=body.rows[index];
+        if(oldRow?.dataset.signature===signature)return;
+        schoolRowsChanged=true;
         const row = document.createElement('tr');
+        row.dataset.signature=signature;
 
         const positionCell = document.createElement('td');
         const position = document.createElement('span');
@@ -7830,11 +7947,14 @@ document.addEventListener('visibilitychange', () => {
         pointsCell
         );
 
-        body.append(row);
+        if(oldRow)oldRow.replaceWith(row);else body.append(row);
       });
 
-      filterSchoolRanks(false);
-      schoolViewport.scrollTop = previousSchoolScroll;
+      while(body.rows.length>schools.length){body.lastElementChild.remove();schoolRowsChanged=true}
+      if(schoolRowsChanged){
+        filterSchoolRanks(false);
+        schoolViewport.scrollTop=previousSchoolScroll;
+      }
 
       if (!previousSchoolPositions) previousSchoolPositions = new Map(currentSchoolPositions);
       else currentSchoolPositions.forEach((position, key) => {

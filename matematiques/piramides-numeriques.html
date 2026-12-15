@@ -3627,6 +3627,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   let puzzle;
   let tiles = [];
   let transition = null;
+  let waitingForNextChallenge = false;
   let timer = null;
   let deadline = 0;
 
@@ -3679,10 +3680,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if (used.size === 6561) used.clear();
 
     let base;
-
-    if (verifiedGameSession?.sessionToken) {
-      return Array.from({length:4}, () => 1 + Math.floor(gameRandom() * 9));
-    }
 
     do {
       base = Array.from(
@@ -4460,7 +4457,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     }
   }
 
-  function newPuzzle() {
+  function newPuzzle(serverChallenge = null) {
     const fromVictory=transition!==null;
     puzzleHadError = false;
     clearTimeout(transition);
@@ -4470,21 +4467,43 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     stopSpecial93Effects();
 
     puzzleStarted = sessionStarted;
-    if (verifiedGameSession?.sessionToken) {
-      currentPuzzleIndex = ++verifiedGameSession.nextPuzzleIndex;
-      puzzleRandom = pyramidSecurity.createPuzzleRandom(verifiedGameSession.seed, currentPuzzleIndex);
+    if (serverChallenge && pyramidSecurity.isServerChallenge(serverChallenge)) {
+      verifiedGameSession.currentChallenge = serverChallenge;
       persistVerifiedGameSession();
-    } else {
-      currentPuzzleIndex = 0;
-      puzzleRandom = null;
     }
 
-    const special =
-    marquezEnabled &&
-    sessionStarted &&
-    (special93Active || totalPoints >= nextSpecial93At);
+    const activeChallenge = serverChallenge ||
+      (sessionStarted ? verifiedGameSession?.currentChallenge : null);
+    if (activeChallenge) {
+      mode = activeChallenge.levelMode;
+      modes.forEach(button => button.setAttribute(
+        'aria-pressed', String(button.dataset.mode === mode)
+      ));
+      timed = activeChallenge.timedMode;
+      timedButton.setAttribute('aria-pressed', String(timed));
+      marquezEnabled = activeChallenge.marquezMode;
+      marquezToggle.checked = marquezEnabled;
+      document.body.classList.toggle('marquez-theme', marquezEnabled);
+      document.querySelector('meta[name="theme-color"]').content =
+        marquezEnabled ? '#101012' : '#20382c';
+    }
+    const special = activeChallenge
+      ? activeChallenge.special93
+      : marquezEnabled && sessionStarted &&
+        (special93Active || totalPoints >= nextSpecial93At);
 
-    if (special) {
+    if (activeChallenge) {
+      currentPuzzleIndex = activeChallenge.puzzleIndex;
+      puzzle = {
+        rows:pyramid(activeChallenge.baseValues),
+        clues:activeChallenge.clues,
+        decimal:activeChallenge.decimal,
+        special93:activeChallenge.special93,
+        levelMode:activeChallenge.levelMode,
+        proofIndex:activeChallenge.puzzleIndex,
+        challengeId:activeChallenge.challengeId
+      };
+    } else if (special) {
       if (!special93Active) {
         special93IntroPlayed = false;
       }
@@ -4676,18 +4695,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const ordinaryPoints = Math.round(basePoints * multiplier);
       const earned = ordinaryPoints + bonus;
       const result = time + ' · +' + earned + ' punts';
-      recordCompletedPuzzle({
-        puzzleIndex: puzzle.proofIndex,
-        baseValues: puzzle.rows[0],
-        levelMode: puzzle.levelMode,
-        decimal: puzzle.decimal,
-        clues: puzzle.clues,
-        special93: puzzle.special93,
-        marquezMode: marquezEnabled,
-        elapsedMs: Math.round(duration),
-        timedBonusEligible: qualifiesForTimedBonus,
-        hadError: puzzleHadError
-      });
+      recordCompletedPuzzle();
 
       if (special) {
         special93Active = false;
@@ -4744,7 +4752,18 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       victoryBurst(earned,special,basePoints,multiplier,bonus);
 
       transition = setTimeout(() => {
-        newPuzzle();
+        if (verifiedGameSession?.sessionToken && puzzle.challengeId) {
+          waitingForNextChallenge = true;
+          if (pyramidSecurity.isServerChallenge(verifiedGameSession.currentChallenge)) {
+            waitingForNextChallenge = false;
+            newPuzzle(verifiedGameSession.currentChallenge);
+          } else {
+            rankingStatus.textContent = 'Esperant el pròxim repte del servidor…';
+            void flushRegistrationQueue();
+          }
+        } else {
+          newPuzzle();
+        }
       }, special ? finish93Duration : 1500);
 
       return;
@@ -4788,10 +4807,19 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     try {
       const verified = await ensureVerifiedGameSession(playerProfile);
       if (verified) {
+        await recoverVerifiedGameSession();
         used.clear();
-        newPuzzle();
-        rankingStatus.textContent = 'Partida verificada. Les proves s’enviaran només amb l’identificador idempotent.';
+        const challenge = verifiedGameSession?.currentChallenge ||
+          await issueVerifiedPuzzleChallenge();
+        if (challenge) {
+          newPuzzle(challenge);
+          rankingStatus.textContent = 'Partida verificada. El servidor controla els reptes i el temps.';
+        } else {
+          newPuzzle();
+          rankingStatus.textContent = 'No s’ha pogut obtenir un repte verificat. Pots jugar, però aquesta partida no es registrarà.';
+        }
       } else {
+        newPuzzle();
         rankingStatus.textContent = 'El servei de validació no està disponible. Pots jugar, però aquesta partida no es podrà registrar.';
       }
     } finally {
@@ -4946,7 +4974,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const rankingUrl =
   'https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChCE-r8rM7kWGsoMWG9RFl3ngeTcihUcjdTPHMPgqDiqz-2vrk/exec';
 
-  const verifiedSessionStorageKey = 'maduka:piramides:verified-session:v1';
+  const verifiedSessionStorageKey = 'maduka:piramides:verified-session:v2';
   const proofProtocolVersion = pyramidSecurity.protocolVersion;
   let proofPersistenceWarned = false;
   const profileIdentity = profile => {
@@ -4959,9 +4987,13 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       if (!saved || saved.protocolVersion !== proofProtocolVersion ||
           !/^[a-f0-9]{32}$/.test(saved.sessionId) || !/^[a-f0-9]{64}$/.test(saved.clientNonce) ||
           typeof saved.sessionToken !== 'string' || !saved.sessionToken ||
-          !Number.isSafeInteger(saved.seed) || saved.seed < 0 || saved.seed > 0xffffffff ||
           !Number.isFinite(Date.parse(saved.expiresAt)) || !Array.isArray(saved.proofs)) return null;
-      return {...saved, proofs:saved.proofs.map(pyramidSecurity.normalizeProof)};
+      return {
+        ...saved,
+        currentChallenge:pyramidSecurity.isServerChallenge(saved.currentChallenge)
+          ? saved.currentChallenge : null,
+        proofs:[]
+      };
     } catch { return null; }
   }
   function persistVerifiedGameSession() {
@@ -4993,9 +5025,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     if (verifiedGameSession?.sessionToken &&
         profileIdentity(verifiedGameSession.profile) === profileIdentity(profile) &&
         Date.parse(verifiedGameSession.expiresAt) > Date.now()) return true;
-    if (verifiedGameSession?.proofs.length) {
-      try { queueRegistration(); } catch {}
-    }
     verifiedSessionRequest = (async () => {
       const session = pyramidSecurity.createSession(profile);
       try {
@@ -5003,22 +5032,27 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           action:'beginVerifiedGame',
           sessionId:session.sessionId,
           clientNonce:session.clientNonce,
+          challengeRequestId:session.challengeRequestId,
+          levelMode:mode,
+          timedMode:timed,
+          marquezMode:marquezEnabled,
           profile:session.profile
         });
         if (data.ok !== true || data.sessionId !== session.sessionId ||
             typeof data.sessionToken !== 'string' || !data.sessionToken ||
-            !Number.isSafeInteger(data.seed) || data.seed < 0 || data.seed > 0xffffffff ||
+            !pyramidSecurity.isServerChallenge(data.challenge) ||
             !Number.isFinite(Date.parse(data.expiresAt)) || Date.parse(data.expiresAt) <= Date.now()) {
           throw new Error(data.error || 'El servidor no ha emès una sessió vàlida.');
         }
         Object.assign(session,{
           sessionToken:data.sessionToken,
-          seed:data.seed,
           expiresAt:data.expiresAt,
-          nextPuzzleIndex:0,
+          currentChallenge:data.challenge,
+          challengeRequestId:pyramidSecurity.createChallengeRequestId(),
           proofs:[]
         });
         verifiedGameSession = session;
+        registeredPoints = null;
         persistVerifiedGameSession();
         return true;
       } finally {
@@ -5050,9 +5084,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           !Array.isArray(data.acceptedPuzzleIndexes) || !Array.isArray(data.submissions)) {
         throw new Error('L’estat de la partida no és vàlid.');
       }
-      const accepted = new Set(data.acceptedPuzzleIndexes);
       const acknowledged = new Set(data.submissions.map(item => item.submissionId));
-      session.proofs = session.proofs.filter(proof => !accepted.has(proof.puzzleIndex));
+      const lastResponse = data.submissions.at(-1);
+      session.currentChallenge = pyramidSecurity.isServerChallenge(data.activeChallenge)
+        ? data.activeChallenge
+        : pyramidSecurity.isServerChallenge(lastResponse?.nextChallenge)
+          ? lastResponse.nextChallenge : null;
       registrationQueue = registrationQueue.filter(item => !acknowledged.has(item.payload.submissionId));
       registeredPoints = data.sessionTotalPoints;
       persistVerifiedGameSession();
@@ -5062,6 +5099,34 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     } catch { return false; }
   }
 
+  async function issueVerifiedPuzzleChallenge() {
+    const session = verifiedGameSession;
+    if (!session?.sessionToken || navigator.onLine === false) return null;
+    const requestId = session.challengeRequestId || pyramidSecurity.createChallengeRequestId();
+    session.challengeRequestId = requestId;
+    persistVerifiedGameSession();
+    try {
+      const data = await postVerifiedAction({
+        action:'issuePuzzleChallenge',
+        sessionId:session.sessionId,
+        clientNonce:session.clientNonce,
+        sessionToken:session.sessionToken,
+        profile:session.profile,
+        requestId,
+        levelMode:mode,
+        timedMode:timed,
+        marquezMode:marquezEnabled
+      });
+      if (data.ok !== true || data.sessionId !== session.sessionId ||
+          !pyramidSecurity.isServerChallenge(data.challenge)) {
+        throw new Error(data.error || 'El servidor no ha emès un repte vàlid.');
+      }
+      session.currentChallenge = data.challenge;
+      session.challengeRequestId = pyramidSecurity.createChallengeRequestId();
+      persistVerifiedGameSession();
+      return data.challenge;
+    } catch { return null; }
+  }
   const rankingForm = get('ranking-form');
   const rankingList = get('ranking-list');
   const rankingStatus = get('ranking-status');
@@ -5791,7 +5856,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
         const compactAck = writing && policy.compact && data.ok === true && (data.compact === true || (policy.schoolRegistration && !!data.registeredSchool?.name));
         if (data.ok === false || (!compactAck && !Array.isArray(data.entries)) || (writing && data.ok !== true)) {
           const error = new Error(data.error || 'Resposta incompleta del servidor.');
-          error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg|sessió.*caducat|prova.*incorrecta|repte.*incorrect|no coincideix|ja s’ha utilitzat|identificador.*utilitzat|fora de seqüència|límit.*piràmides/i.test(error.message);
+          error.permanent = /dades incorrectes|cal indicar|nom.*massa llarg|sessió.*caducat|prova.*incorrecta|repte.*incorrect|repte.*caducat|solució enviada|fora del temps permès|cal esperar|límit.*reptes|no coincideix|ja s’ha utilitzat|identificador.*utilitzat|fora de seqüència|límit.*piràmides/i.test(error.message);
           throw error;
         }
         if(!writing && policy.background && sessionStarted){
@@ -6026,16 +6091,13 @@ rankingSubmit.setAttribute('aria-atomic', 'true');
 function updateRegistrationButton() {
   const queued = playerProfile && registrationQueue.find(item => !item.blocked &&
     profileIdentity(item.payload.profile) === profileIdentity(playerProfile));
-  const queuedProofIndexes = new Set(registrationQueue
-    .filter(item => item.payload.sessionId === verifiedGameSession?.sessionId)
-    .flatMap(item => item.payload.proofs.map(proof => proof.puzzleIndex)));
-  const hasUnqueuedProof = verifiedGameSession?.proofs.some(proof => !queuedProofIndexes.has(proof.puzzleIndex));
-  const alreadyRegistered = !!verifiedGameSession && !verifiedGameSession.proofs.length && !queued;
+  const alreadyRegistered = !!verifiedGameSession && registeredPoints !== null && !queued;
 
   rankingSubmit.disabled =
-    !!queued ||
+    !queued ||
     !playerProfile ||
-    !hasUnqueuedProof;
+    !verifiedGameSession?.sessionToken ||
+    registrationSaving;
 
   rankingSubmit.setAttribute(
     'aria-busy',
@@ -6079,7 +6141,7 @@ function updateRegistrationButton() {
     rankingSubmit.textContent = '✓ Registrada';
   } else if (totalPoints > 0) {
     rankingSubmit.textContent =
-      'Registra · ' +
+      'Punts provisionals · ' +
       totalPoints.toLocaleString('ca-ES') +
       ' punts';
   } else {
@@ -6119,32 +6181,36 @@ function persistRegistrationQueue() {
   }
 }
 
-function recordCompletedPuzzle(proof) {
-  if (!verifiedGameSession?.sessionToken || !proof.puzzleIndex) return;
+function recordCompletedPuzzle() {
+  const session = verifiedGameSession;
+  const challenge = session?.currentChallenge;
+  if (!session?.sessionToken || !pyramidSecurity.isServerChallenge(challenge) ||
+      challenge.challengeId !== puzzle.challengeId) return false;
   try {
-    verifiedGameSession.proofs.push(pyramidSecurity.normalizeProof(proof));
+    const payload = pyramidSecurity.createSubmission(
+      session,
+      challenge,
+      puzzle.rows.flat(),
+      {levelMode:mode,timedMode:timed,marquezMode:marquezEnabled}
+    );
+    registrationQueue.push({
+      id:payload.submissionId,sessionId:session.sessionId,payload,
+      puzzleIndex:challenge.puzzleIndex,failures:0
+    });
+    session.currentChallenge = null;
     persistVerifiedGameSession();
+    persistRegistrationQueue();
     updateRegistrationButton();
+    void flushRegistrationQueue();
+    return true;
   } catch (error) {
     rankingStatus.textContent = 'No s’ha pogut preparar la prova de la piràmide: ' + error.message;
+    return false;
   }
 }
 
 function queueRegistration() {
   if (!verifiedGameSession?.sessionToken) throw new Error('Aquesta partida no té una sessió de validació del servidor.');
-  const alreadyQueued = new Set(registrationQueue
-    .filter(item => item.payload.sessionId === verifiedGameSession.sessionId)
-    .flatMap(item => item.payload.proofs.map(proof => proof.puzzleIndex)));
-  const proofs = verifiedGameSession.proofs.filter(proof => !alreadyQueued.has(proof.puzzleIndex));
-  if (!proofs.length) return registrationQueue.find(item => item.payload.sessionId === verifiedGameSession.sessionId);
-  for (let offset = 0; offset < proofs.length; offset += pyramidSecurity.maxProofsPerSubmission) {
-    const batch = proofs.slice(offset,offset + pyramidSecurity.maxProofsPerSubmission);
-    const payload = pyramidSecurity.createSubmission(verifiedGameSession,batch);
-    registrationQueue.push({
-      id:payload.submissionId,sessionId:verifiedGameSession.sessionId,payload,failures:0
-    });
-  }
-  persistRegistrationQueue();
   return registrationQueue.find(item => item.payload.sessionId === verifiedGameSession.sessionId);
 }
 
@@ -6194,7 +6260,8 @@ async function flushRegistrationQueue() {
     if (data.protocolVersion !== proofProtocolVersion ||
         data.submissionId !== item.payload.submissionId ||
         !Number.isSafeInteger(data.acceptedPoints) || data.acceptedPoints < 0 ||
-        !Number.isSafeInteger(data.sessionTotalPoints) || data.sessionTotalPoints < data.acceptedPoints) {
+        !Number.isSafeInteger(data.sessionTotalPoints) || data.sessionTotalPoints < data.acceptedPoints ||
+        !(data.nextChallenge === null || pyramidSecurity.isServerChallenge(data.nextChallenge))) {
       throw new Error('La confirmació de la puntuació no és vàlida.');
     }
     const previousLeader = dailyBestResult;
@@ -6208,12 +6275,21 @@ async function flushRegistrationQueue() {
     registrationQueue = registrationQueue.filter(entry => entry.id !== item.id);
     persistRegistrationQueue();
     if (verifiedGameSession?.sessionId === item.payload.sessionId) {
-      const accepted = new Set(item.payload.proofs.map(proof => proof.puzzleIndex));
-      verifiedGameSession.proofs = verifiedGameSession.proofs.filter(proof => !accepted.has(proof.puzzleIndex));
+      verifiedGameSession.currentChallenge = data.nextChallenge;
       persistVerifiedGameSession();
       registeredPoints = data.sessionTotalPoints;
-      registrationFeedback = verifiedGameSession.proofs.length ? '' : 'success';
+      registrationFeedback = registrationQueue.some(entry => entry.payload.sessionId === item.payload.sessionId)
+        ? '' : 'success';
       registrationFeedbackTimer = setTimeout(() => { registrationFeedback = ''; updateRegistrationButton(); }, 3500);
+      if (waitingForNextChallenge && data.nextChallenge) {
+        waitingForNextChallenge = false;
+        newPuzzle(data.nextChallenge);
+      } else if (waitingForNextChallenge) {
+        waitingForNextChallenge = false;
+        puzzleStarted = false;
+        check.disabled = true;
+        rankingStatus.textContent = 'Aquesta sessió ha arribat al límit de reptes verificats.';
+      }
     }
     rankingStatus.textContent = '';
   } catch (error) {
@@ -6234,7 +6310,7 @@ async function flushRegistrationQueue() {
 
 rankingForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (!playerProfile || !verifiedGameSession?.proofs.length) return;
+  if (!playerProfile || !verifiedGameSession?.sessionToken) return;
   try {
     queueRegistration();
   } catch (error) {

@@ -1,21 +1,35 @@
-# Protocol de registre segur de Piràmides numèriques
+# Protocol de reptes verificats de Piràmides numèriques
 
-El servei de Google Apps Script que publica `rankingUrl` s'executa fora d'aquest repositori. La còpia modificada del seu codi és a `matematiques/piramides-ranking-apps-script.gs`; el client només funcionarà quan el web i el servei desplegat implementin versions compatibles del protocol.
+El client i el codi Apps Script d'aquest repositori fan servir `piramides-challenge-v2`. El servei públic de Google Apps Script és extern al repositori: cal actualitzar-lo i desplegar-ne una versió nova manualment abans que el lloc web pugui registrar partides amb aquest protocol. El codi del servei és `matematiques/piramides-ranking-apps-script.gs`.
+
+## Confiança i límits
+
+- El navegador genera `sessionId`, `clientNonce`, `challengeRequestId` i `submissionId` amb l'API criptogràfica del navegador. Són identificadors i claus d'idempotència, no proves de confiança.
+- En iniciar una sessió, el servidor conserva el token només com a hash i una seed privada. No retorna la seed al navegador.
+- El servidor genera i desa cada repte abans de retornar-ne les dades. El repte conté la base, les pistes, el nivell i les opcions; el servidor conserva l'hora d'emissió i l'expiració.
+- Per completar-lo, el navegador envia els deu valors de la piràmide, de la base fins al cim. El servidor els compara amb la solució calculada a partir del repte desat. Una solució incorrecta no suma punts.
+- El servidor calcula el temps amb l'hora d'emissió desada i el seu propi rellotge en rebre la compleció. No accepta temps, puntuació, errors, bonus, seed ni índex de piràmide declarats pel client. Els reptes exigeixen un mínim de 5 segons i caduquen al cap de 15 minuts.
+- El lock d'Apps Script protegeix les escriptures. Un `submissionId` idempotent queda lligat al repte, la solució i les opcions del repte següent. Cada repte només es compta una vegada. El límit és de 300 reptes per sessió i 10 sessions recents per perfil.
+- Això no demostra que una persona hagi resolt la piràmide: un programa pot calcular la solució correcta i esperar el temps mínim. Tampoc no autentica la identitat real de l'àlies. El protocol evita puntuacions o temps triats lliurement pel navegador, no l'automatització ni la suplantació.
 
 ## Contracte HTTP
 
-Es conserva la lectura GET del rànquing i les operacions de registre d'escoles. Les noves operacions són POST JSON (el navegador continua enviant `text/plain;charset=utf-8` per evitar una petició CORS preflight).
+Es mantenen les lectures GET del rànquing i els registres d'escoles. Les operacions següents són POST JSON amb `Content-Type: text/plain;charset=utf-8` per evitar CORS preflight.
 
-### Inici de sessió verificada
+### Inici de sessió i primer repte
 
 Petició:
 
 ```json
 {
   "action": "beginVerifiedGame",
-  "protocolVersion": "piramides-proof-v1",
+  "protocolVersion": "piramides-challenge-v2",
   "sessionId": "32 caràcters hexadecimals aleatoris",
   "clientNonce": "64 caràcters hexadecimals aleatoris",
+  "challengeRequestId": "32 caràcters hexadecimals aleatoris",
+  "levelMode": "mixed",
+  "timedMode": true,
+  "marquezMode": false,
   "profile": {
     "name": "Àlies normalitzat",
     "school": "Escola canònica",
@@ -31,30 +45,12 @@ Resposta:
 {
   "ok": true,
   "compact": true,
-  "protocolVersion": "piramides-proof-v1",
-  "sessionId": "el mateix sessionId",
-  "sessionToken": "token bearer aleatori de 64 caràcters hexadecimals",
-  "seed": 123456789,
-  "expiresAt": "2026-12-15T20:00:00.000Z"
-}
-```
-
-El servidor ha de validar i limitar els camps del perfil; lligar el token, la seed, la identitat normalitzada, el nonce i l'expiració; i guardar la sessió de manera atòmica. El token és un bearer aleatori de vida limitada; el servidor només n'emmagatzema el SHA-256, no el token en clar. Si es repeteix un `sessionId`, es rebutja i el client ha de crear-ne un de nou. No hi ha cap clau fixa al client ni cal afegir-ne una a Script Properties. La seed del servidor s'utilitza amb el xorshift32 definit a `piramides-seguretat.js`; no és una clau ni un secret.
-
-### Registre de proves
-
-Petició:
-
-```json
-{
-  "action": "submitPyramidProofs",
-  "protocolVersion": "piramides-proof-v1",
-  "sessionId": "…",
-  "clientNonce": "…",
-  "sessionToken": "…",
-  "submissionId": "32 caràcters hexadecimals estables per a tots els reintents",
-  "profile": {"name": "…", "school": "…", "schoolTown": "…", "grade": "5è"},
-  "proofs": [{
+  "protocolVersion": "piramides-challenge-v2",
+  "sessionId": "el mateix identificador",
+  "sessionToken": "token bearer aleatori",
+  "expiresAt": "2026-12-15T20:00:00.000Z",
+  "challenge": {
+    "challengeId": "32 caràcters hexadecimals",
     "puzzleIndex": 1,
     "baseValues": [1, 2, 3, 4],
     "levelMode": "mixed",
@@ -62,53 +58,78 @@ Petició:
     "clues": ["0:0", "0:3", "1:1", "1:2"],
     "special93": false,
     "marquezMode": false,
-    "elapsedMs": 12000,
-    "timedBonusEligible": true,
-    "hadError": false
-  }]
+    "timedMode": true,
+    "expiresAt": "2026-12-15T20:15:00.000Z"
+  }
 }
 ```
 
-No s'envia cap `score` ni `totalPoints`. El servidor ha de rebutjar aquests camps si apareixen, comprovar el token i l'expiració, verificar que el perfil coincideix amb la sessió i que la base deriva de la seed del servidor per a aquell índex; també ha de validar nivell/pistes i recalcular els punts. Per al repte 93, la base ha de ser `[11,11,12,13]`; el servidor calcula el bonus i no n'accepta un import del client. El servidor d'aquest repositori limita cada enviament a 50 proves, cada sessió a 300 i cada índex a 10.000; també limita el temps declarat a 24 hores. El total s'obté sumant les proves validades, no d'un acumulat enviat pel client.
+No s'ha de retornar la seed. El servidor normalitza i valida el perfil, comprova que l'escola existeix, genera token i seed al servidor i desa la sessió i el primer repte sota un lock. Els IDs de sessió duplicats es rebutgen; el client inicia una sessió nova si no rep una resposta vàlida.
 
-La transacció d'escriptura ha d'estar protegida amb un lock del servidor. La clau idempotent és `submissionId`: un reintent idèntic retorna el resultat original; el mateix ID amb contingut diferent es rebutja. Cada `puzzleIndex` només pot comptar una vegada dins la sessió. Després de validar-ho tot, el servidor calcula i aplica els punts. Resposta compacta:
+### Emissió d'un altre repte
+
+Després d'una compleció correcta, la resposta ja inclou el repte següent. `issuePuzzleChallenge` s'utilitza per recuperar-se si la sessió no té cap repte actiu (per exemple, després que caduqui). `requestId` s'ha de conservar per als reintents de la mateixa petició.
 
 ```json
 {
-  "ok": true,
-  "compact": true,
-  "protocolVersion": "piramides-proof-v1",
-  "submissionId": "…",
-  "acceptedPoints": 1234,
-  "sessionTotalPoints": 1234,
-  "entries": [],
-  "dailyBest": null
+  "action": "issuePuzzleChallenge",
+  "protocolVersion": "piramides-challenge-v2",
+  "sessionId": "…",
+  "clientNonce": "…",
+  "sessionToken": "…",
+  "requestId": "32 caràcters hexadecimals idempotents",
+  "profile": {"name": "…", "school": "…", "schoolTown": "…", "grade": "5è"},
+  "levelMode": "decimal",
+  "timedMode": false,
+  "marquezMode": true
 }
 ```
 
-`acceptedPoints` i `sessionTotalPoints` són valors calculats pel servidor. Una prova invàlida no s'ha de registrar parcialment.
+La resposta retorna `ok`, `compact`, `protocolVersion`, `sessionId` i `challenge` amb la mateixa forma que el repte inicial. Si ja hi ha un repte actiu, el servidor el retorna en lloc de crear-ne un altre.
 
-### Estat i recuperació
+### Compleció de repte
 
-`getVerifiedStatus` rep la versió, `sessionId`, `clientNonce`, `sessionToken` i els `submissionIds` pendents. Retorna `sessionTotalPoints`, `acceptedPuzzleIndexes` i les respostes compactes idempotents. Les respostes d'estat no han de convertir una còpia local en una concessió de punts. Després de recuperar una resposta o reconnectar, el client ha d'actualitzar el GET del rànquing.
+Petició:
+
+```json
+{
+  "action": "completePuzzleChallenge",
+  "protocolVersion": "piramides-challenge-v2",
+  "sessionId": "…",
+  "clientNonce": "…",
+  "sessionToken": "…",
+  "submissionId": "32 caràcters hexadecimals estables per als reintents",
+  "challengeId": "ID del repte emès pel servidor",
+  "profile": {"name": "…", "school": "…", "schoolTown": "…", "grade": "5è"},
+  "solution": [1, 2, 3, 4, 3, 5, 7, 8, 12, 20],
+  "nextLevelMode": "mixed",
+  "nextTimedMode": true,
+  "nextMarquezMode": false
+}
+```
+
+`solution` conté exactament deu enters: les quatre caselles de la base, les tres de la fila següent, les dues de l'altra i el cim. El servidor la compara amb la solució calculada. Els camps `score`, `totalPoints`, `elapsedMs`, `duration`, `startedAt`, `completedAt`, `hadError`, `timedBonusEligible`, `bonus`, `special93`, `baseValues`, `proofs` i `seed` es rebutgen si el client els envia.
+
+El servidor calcula els punts amb la durada entre l'emissió desada i la petició de compleció. Aplica els multiplicadors de nivell, el bonus de contrarellotge i, si escau, el bonus especial 93 a partir de les opcions desades al repte, mai de claims del client. Retorna `acceptedPoints`, `sessionTotalPoints`, `submissionId`, `challengeId`, `puzzleIndex`, `elapsedMs` calculat al servidor i `nextChallenge` (o `null` en arribar al límit). Un reintent idèntic rep la resposta original; reutilitzar `submissionId` amb contingut diferent es rebutja.
+
+### Recuperació d'estat
+
+`getVerifiedStatus` rep `protocolVersion`, `sessionId`, `clientNonce`, `sessionToken`, el perfil i els `submissionIds` pendents. Retorna els punts totals del servidor, els índexs acceptats, les respostes idempotents i `activeChallenge` si n'hi ha. El client desa la cua amb el mateix `submissionId` abans d'enviar-la i només l'elimina després de confirmació o recuperació del servidor. La pàgina actualitza el rànquing després d'una confirmació.
 
 ### Regal escolar
 
-`claimMilestoneGift` rep `protocolVersion`, `claimId` (idempotència), sessió/token i perfil; no rep puntuació. `getGiftStatus` rep sessió/token i perfil. El servidor ha de decidir l'elegibilitat i aplicar exactament 10.000 punts una sola vegada, dins d'una transacció/lock. La regla recomanada és una reclamació per identitat normalitzada `name + school + grade`; si es necessita protecció contra suplantació entre àlies diferents, cal una identitat autenticada estable que el joc avui no té. El servidor ha de retornar també una reclamació prèvia per a aquesta identitat, fins i tot si el `claimId` del navegador és diferent. El registre de regal públic ha de tenir identificador generat pel servidor i mantenir-se exclòs del rànquing individual.
+`claimMilestoneGift` i `getGiftStatus` mantenen el contracte del protocol anterior amb `protocolVersion` actual, sessió/token i perfil. El servidor no ha d'acceptar cap puntuació enviada pel navegador. Desa una reclamació per identitat normalitzada `name + school + grade` sota lock, i un reintent del mateix claim o una identitat que ja l'hagi reclamat retorna la confirmació existent. `localStorage`, les galetes, l'àlies i els IDs del client no autentiquen una persona; caldria una identitat autenticada estable per evitar suplantacions entre àlies diferents.
 
-`localStorage`, les galetes, `claimId`, l'àlies i qualsevol nonce del navegador són dades no fiables; no són prova d'elegibilitat. Un `claimId` repetit amb la mateixa petició retorna la confirmació original; reutilitzar-lo amb dades diferents es rebutja. El client només mostra «recollit» després d'una resposta `claimed: true`, `awardedPoints: 10000` del servidor.
+## Desplegament d'Apps Script
 
-## Límit de confiança
+1. Obre el projecte Apps Script vinculat al full del rànquing i substitueix el codi del servei pel contingut actual de `piramides-ranking-apps-script.gs`.
+2. Desa'l i crea una versió nova del desplegament del tipus Web App, mantenint la URL configurada al client i els permisos d'accés que ja utilitza el rànquing.
+3. Executa una petició de prova per iniciar sessió i comprova que s'hagin creat els fulls `Sessions verificades`, `Reptes emesos`, `Proves validades`, `Enviaments validats` i `Regals verificats`.
+4. Publica el canvi del lloc web només quan el Web App nou respongui amb `piramides-challenge-v2`. El client antic `piramides-proof-v1` queda intencionadament incompatible i no pot enviar puntuacions al protocol nou.
 
-El transcript del navegador no pot demostrar per si sol que una persona ha escrit les respostes, ni que `elapsedMs`, els errors o les opcions de bonus siguin reals. La seed emesa pel servidor permet reproduir els valors de la piràmide; el servidor recalcula i limita els punts en lloc de creure una xifra del client, però el client encara pot automatitzar respostes i declarar temps falsos. Per obtenir temps anti-trampa, cal emetre un repte per piràmide i mesurar-lo amb el rellotge del servidor, o eliminar el bonus de velocitat del còmput autoritatiu. Un joc iniciat offline sense token de sessió no genera proves registrables; els resultats de sessions verificades sí que poden quedar a la cua local per reintentar amb el mateix ID.
+No s'hi inclouen credencials, secrets ni cap clau que calgui configurar manualment. La pàgina separada `piramides-prova-lottie.html` no forma part d'aquest client i les seves peticions antigues es rebutgen.
 
-El codi Apps Script compartit rebut de l'usuari és a `matematiques/piramides-ranking-apps-script.gs`. El servidor crea els fulls de sessions, proves, enviaments i regals quan s'utilitzen per primer cop; no cal introduir cap credencial o clau. La publicació del Web App es gestiona des del projecte Apps Script vinculat al full i ha de conservar la URL configurada a `rankingUrl`.
-
-`piramides-prova-lottie.html` és una pàgina de prova separada i encara usa el format antic de puntuació/regal; el nou `doPost` el rebutja intencionadament. No utilitzis aquesta pàgina per registrar resultats fins que es migri al mateix protocol.
-
-## Validació local
-
-Executa les simulacions amb:
+## Proves locals
 
 ```sh
 node --test matematiques/piramides-seguretat.test.cjs

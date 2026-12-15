@@ -511,14 +511,17 @@ function doGet() {
 // REGISTRAR PUNTUACIONS I ESCOLES
 // ==================================================
 
-const VERIFIED_PROTOCOL = 'piramides-proof-v1';
+const VERIFIED_PROTOCOL = 'piramides-challenge-v2';
 const VERIFIED_SESSION_SHEET = 'Sessions verificades';
 const VERIFIED_PROOF_SHEET = 'Proves validades';
 const VERIFIED_SUBMISSION_SHEET = 'Enviaments validats';
 const VERIFIED_GIFT_SHEET = 'Regals verificats';
+const VERIFIED_CHALLENGE_SHEET = 'Reptes emesos';
 const VERIFIED_SESSION_HOURS = 24;
-const VERIFIED_MAX_PROOFS = 50;
 const VERIFIED_MAX_SESSION_PROOFS = 300;
+const VERIFIED_MAX_SESSIONS_PER_PROFILE = 10;
+const VERIFIED_CHALLENGE_MIN_MS = 5000;
+const VERIFIED_CHALLENGE_TTL_MS = 15 * 60 * 1000;
 
 function verifiedSheet(name, headers) {
   const book = SpreadsheetApp.getActiveSpreadsheet();
@@ -558,6 +561,14 @@ function verifiedGifts() {
   return verifiedSheet(VERIFIED_GIFT_SHEET, [
     'Identitat', 'Claim ID', 'Àlies públic', 'Àlies', 'Escola',
     'Municipi', 'Classe', 'Punts', 'Data'
+  ]);
+}
+
+function verifiedChallenges() {
+  return verifiedSheet(VERIFIED_CHALLENGE_SHEET, [
+    'Challenge ID', 'Session ID', 'Request ID', 'Índex piràmide',
+    'Dades del repte', 'Emès', 'Expira', 'Estat', 'Submission ID',
+    'Temps servidor (ms)', 'Punts', 'Resposta'
   ]);
 }
 
@@ -639,20 +650,22 @@ function expectedVerifiedBase(seed, puzzleIndex, levelMode, special93) {
   return base;
 }
 
-function normalizeVerifiedProof(raw) {
-  const proof = {
-    puzzleIndex: Number(raw && raw.puzzleIndex),
-    baseValues: raw && raw.baseValues,
-    levelMode: String(raw && raw.levelMode || ''),
-    decimal: raw && raw.decimal,
-    clues: raw && raw.clues,
-    special93: raw && raw.special93,
-    marquezMode: raw && raw.marquezMode,
-    elapsedMs: Number(raw && raw.elapsedMs),
-    timedBonusEligible: raw && raw.timedBonusEligible,
-    hadError: raw && raw.hadError
-  };
-  const levels = ['base', 'mixed', 'decimal', 'decimal-mixed'];
+function expectedVerifiedSolution(challenge) {
+  const rows = [challenge.baseValues];
+  while (rows[rows.length - 1].length > 1) {
+    const row = rows[rows.length - 1];
+    rows.push(row.slice(1).map((value, index) => value + row[index]));
+  }
+  return rows.flat();
+}
+
+function verifiedSolutionMatches(challenge, solution) {
+  const expected = expectedVerifiedSolution(challenge);
+  return Array.isArray(solution) && solution.length === expected.length &&
+    solution.every((value, index) => Number.isSafeInteger(value) && value === expected[index]);
+}
+
+function verifiedChallengeClues(levelMode, puzzleIndex) {
   const baseClues = ['0:0', '0:1', '0:2', '0:3'];
   const mixedClues = [
     ['0:0', '0:3', '1:1', '1:2'],
@@ -662,71 +675,174 @@ function normalizeVerifiedProof(raw) {
     ['0:0', '0:1', '0:2', '3:0'],
     ['0:1', '0:2', '0:3', '3:0']
   ];
-  if (!Number.isSafeInteger(proof.puzzleIndex) || proof.puzzleIndex < 1 ||
-      proof.puzzleIndex > 10000 || !Array.isArray(proof.baseValues) ||
-      proof.baseValues.length !== 4 ||
-      !proof.baseValues.every(value => Number.isSafeInteger(value) && value >= 1 && value <= 99) ||
-      !levels.includes(proof.levelMode) || typeof proof.decimal !== 'boolean' ||
-      typeof proof.special93 !== 'boolean' || typeof proof.marquezMode !== 'boolean' ||
-      !Array.isArray(proof.clues) || proof.clues.length > 6 ||
-      !proof.clues.every(value => typeof value === 'string' && /^[0-3]:[0-3]$/.test(value)) ||
-      !Number.isSafeInteger(proof.elapsedMs) || proof.elapsedMs < 0 || proof.elapsedMs > 86400000 ||
-      typeof proof.timedBonusEligible !== 'boolean' || typeof proof.hadError !== 'boolean' ||
-      Object.prototype.hasOwnProperty.call(raw || {}, 'score') ||
-      Object.prototype.hasOwnProperty.call(raw || {}, 'totalPoints')) {
-    throw new Error('Prova de piràmide incorrecta.');
-  }
-  if (proof.special93) {
-    if (!proof.marquezMode || proof.decimal ||
-        proof.baseValues.join(',') !== '11,11,12,13' ||
-        JSON.stringify([...proof.clues].sort()) !== JSON.stringify([...baseClues].sort())) {
-      throw new Error('Prova del repte 93 incorrecta.');
-    }
-  } else {
-    const decimalLevel = proof.levelMode === 'decimal' || proof.levelMode === 'decimal-mixed';
-    const mixedLevel = proof.levelMode === 'mixed' || proof.levelMode === 'decimal-mixed';
-    const sortedClues = [...proof.clues].sort();
-    const validClues = mixedLevel
-      ? mixedClues.some(set => JSON.stringify([...set].sort()) === JSON.stringify(sortedClues))
-      : JSON.stringify([...baseClues].sort()) === JSON.stringify(sortedClues);
-    if (proof.decimal !== decimalLevel || !validClues) {
-      throw new Error('El nivell o les pistes no coincideixen amb la piràmide.');
-    }
+  return levelMode === 'mixed' || levelMode === 'decimal-mixed'
+    ? mixedClues[(puzzleIndex - 1) % mixedClues.length]
+    : baseClues;
+}
+
+function normalizeVerifiedChallengeCompletion(data) {
+  const forbidden = [
+    'score', 'totalPoints', 'elapsedMs', 'duration', 'startedAt', 'completedAt',
+    'hadError', 'timedBonusEligible', 'bonus', 'special93', 'baseValues', 'proofs',
+    'seed', 'answers', 'levelMode', 'timedMode', 'marquezMode', 'puzzleIndex'
+  ];
+  const levels = ['base', 'mixed', 'decimal', 'decimal-mixed'];
+  if (data.protocolVersion !== VERIFIED_PROTOCOL ||
+      data.action !== 'completePuzzleChallenge' ||
+      !/^[a-f0-9]{32}$/.test(String(data.submissionId || '')) ||
+      !/^[a-f0-9]{32}$/.test(String(data.challengeId || '')) ||
+      !Array.isArray(data.solution) || data.solution.length !== 10 ||
+      !data.solution.every(value => Number.isSafeInteger(value) && value >= 1 && value <= 100000) ||
+      !levels.includes(data.nextLevelMode) ||
+      typeof data.nextTimedMode !== 'boolean' ||
+      typeof data.nextMarquezMode !== 'boolean' ||
+      forbidden.some(key => Object.prototype.hasOwnProperty.call(data, key))) {
+    throw new Error('Enviament de compleció incorrecte; no s’accepten temps ni bonus del client.');
   }
   return {
-    puzzleIndex: proof.puzzleIndex,
-    baseValues: proof.baseValues,
-    levelMode: proof.levelMode,
-    decimal: proof.decimal,
-    clues: [...new Set(proof.clues)].sort(),
-    special93: proof.special93,
-    marquezMode: proof.marquezMode,
-    elapsedMs: proof.elapsedMs,
-    timedBonusEligible: proof.timedBonusEligible,
-    hadError: proof.hadError
+    submissionId:String(data.submissionId),
+    challengeId:String(data.challengeId),
+    solution:data.solution.slice(),
+    nextLevelMode:data.nextLevelMode,
+    nextTimedMode:data.nextTimedMode,
+    nextMarquezMode:data.nextMarquezMode
   };
 }
 
-function verifiedProofPoints(proof, cleanStreak) {
+function verifiedChallengeElapsedMs(issuedAt, completedAt = Date.now()) {
+  const started = Date.parse(String(issuedAt));
+  const finished = completedAt instanceof Date ? completedAt.getTime() : Number(completedAt);
+  const elapsed = finished - started;
+  if (!Number.isFinite(started) || !Number.isFinite(finished) ||
+      elapsed < VERIFIED_CHALLENGE_MIN_MS || elapsed > VERIFIED_CHALLENGE_TTL_MS) {
+    throw new Error('El repte s’ha completat fora del temps permès.');
+  }
+  return Math.floor(elapsed);
+}
+
+function verifiedChallengePoints(challenge, elapsedMs) {
   const multipliers = {base: 1, mixed: 1.25, decimal: 1.5, 'decimal-mixed': 2};
-  const streak = proof.hadError ? 1 : Math.min(5, cleanStreak + 1);
-  const timed = proof.timedBonusEligible ? 1.25 : 1;
+  if (!challenge || !Object.prototype.hasOwnProperty.call(multipliers, challenge.levelMode) ||
+      !Number.isSafeInteger(elapsedMs) || elapsedMs < VERIFIED_CHALLENGE_MIN_MS ||
+      elapsedMs > VERIFIED_CHALLENGE_TTL_MS) {
+    throw new Error('Dades de puntuació del repte incorrectes.');
+  }
+  const timed = challenge.timedMode && elapsedMs <= 30000 ? 1.25 : 1;
   const ordinary = Math.max(1, Math.round(
-    1000 / (1 + proof.elapsedMs / 30000) * multipliers[proof.levelMode] * timed * streak
+    1000 / (1 + elapsedMs / 30000) * multipliers[challenge.levelMode] * timed
   ));
-  const specialBonus = proof.special93
-    ? 1093 + Math.max(0, 93 - Math.floor(proof.elapsedMs / 1000)) * 10
+  const specialBonus = challenge.special93
+    ? 1093 + Math.max(0, 93 - Math.floor(elapsedMs / 1000)) * 10
     : 0;
-  return {points: ordinary + specialBonus, streak: proof.hadError ? 0 : Math.min(5, cleanStreak + 1)};
+  return ordinary + specialBonus;
+}
+
+function verifiedBeginResponse(sessionId, sessionToken, expiresAt, challenge) {
+  return {
+    ok:true, compact:true, protocolVersion:VERIFIED_PROTOCOL, sessionId,
+    sessionToken, expiresAt, challenge
+  };
+}
+
+function findVerifiedChallenge(challengeId) {
+  const sheet = verifiedChallenges();
+  if (sheet.getLastRow() < 2) return null;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 12).getValues();
+  const index = rows.findIndex(row => String(row[0]) === challengeId);
+  return index < 0 ? null : {sheet, row:index + 2, values:rows[index]};
+}
+
+function readVerifiedChallengeRows(sessionId) {
+  const sheet = verifiedChallenges();
+  if (sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 12).getValues()
+    .map((values, index) => ({sheet, row:index + 2, values}))
+    .filter(item => String(item.values[1]) === sessionId);
+}
+
+function activeVerifiedChallenge(sessionId, now = Date.now()) {
+  const rows = readVerifiedChallengeRows(sessionId)
+    .filter(item => String(item.values[7]) === 'issued')
+    .sort((a, b) => Date.parse(String(b.values[5])) - Date.parse(String(a.values[5])));
+  const active = rows[0];
+  if (!active) return null;
+  if (Date.parse(String(active.values[6])) <= now) {
+    active.values[7] = 'expired';
+    active.sheet.getRange(active.row, 8).setValue('expired');
+    return null;
+  }
+  return JSON.parse(String(active.values[4]));
+}
+
+function createVerifiedChallenge(session, profile, options, requestId) {
+  const levels = ['base', 'mixed', 'decimal', 'decimal-mixed'];
+  if (!/^[a-f0-9]{32}$/.test(String(requestId || '')) ||
+      !levels.includes(options.levelMode) ||
+      typeof options.timedMode !== 'boolean' ||
+      typeof options.marquezMode !== 'boolean') {
+    throw new Error('Opcions de repte incorrectes.');
+  }
+  const sessionId = String(session.values[0]);
+  const rows = readVerifiedChallengeRows(sessionId);
+  const existingRequest = rows.find(item => String(item.values[2]) === requestId);
+  if (existingRequest) {
+    const stored = JSON.parse(String(existingRequest.values[4]));
+    if (stored.levelMode !== options.levelMode ||
+        stored.timedMode !== options.timedMode ||
+        stored.marquezMode !== options.marquezMode) {
+      throw new Error('L’identificador del repte ja s’ha utilitzat.');
+    }
+    if (String(existingRequest.values[7]) !== 'issued' ||
+        Date.parse(String(existingRequest.values[6])) <= Date.now()) {
+      throw new Error('El repte anterior ha caducat; inicia una partida nova.');
+    }
+    return stored;
+  }
+  const active = activeVerifiedChallenge(sessionId);
+  if (active) return active;
+  if (rows.length >= VERIFIED_MAX_SESSION_PROOFS) {
+    throw new Error('La sessió ha arribat al límit de reptes.');
+  }
+  const now = new Date();
+  const lastIssued = rows.reduce((latest, item) =>
+    Math.max(latest, Date.parse(String(item.values[5])) || 0), 0);
+  if (lastIssued && now.getTime() - lastIssued < VERIFIED_CHALLENGE_MIN_MS) {
+    throw new Error('Cal esperar abans de generar un altre repte.');
+  }
+  const puzzleIndex = rows.length + 1;
+  const special93 = options.marquezMode && puzzleIndex % 20 === 0;
+  const seed = Number(session.values[3]);
+  const baseValues = expectedVerifiedBase(seed, puzzleIndex, options.levelMode, special93);
+  const challengeId = Utilities.getUuid().replace(/-/g, '');
+  const expiresAt = new Date(now.getTime() + VERIFIED_CHALLENGE_TTL_MS).toISOString();
+  const challenge = {
+    challengeId, puzzleIndex, baseValues,
+    levelMode:options.levelMode,
+    decimal:options.levelMode === 'decimal' || options.levelMode === 'decimal-mixed',
+    clues:verifiedChallengeClues(options.levelMode, puzzleIndex),
+    special93, marquezMode:options.marquezMode, timedMode:options.timedMode,
+    expiresAt
+  };
+  const sheet = verifiedChallenges();
+  const row = sheet.getLastRow() + 1;
+  writeVerifiedTextRow(sheet, row, 1, [
+    challengeId, sessionId, requestId, String(puzzleIndex), JSON.stringify(challenge),
+    now.toISOString(), expiresAt, 'issued', '', '', '', ''
+  ]);
+  return challenge;
 }
 
 function createVerifiedSession(data) {
   const sessionId = String(data.sessionId || '');
   const clientNonce = String(data.clientNonce || '');
-  if (!/^[a-f0-9]{32}$/.test(sessionId) || !/^[a-f0-9]{64}$/.test(clientNonce)) {
+  const initialOptions = normalizeVerifiedChallengeOptions(data);
+  if (!/^[a-f0-9]{32}$/.test(sessionId) ||
+      !/^[a-f0-9]{64}$/.test(clientNonce) ||
+      !/^[a-f0-9]{32}$/.test(String(data.challengeRequestId || ''))) {
     throw new Error('Identificador de sessió incorrecte.');
   }
   const profile = verifiedProfile(data.profile);
+  const identityKey = verifiedProfileKey(profile);
   const sheet = verifiedSessions();
   const existing = findVerifiedSession(sessionId);
   if (existing) {
@@ -735,6 +851,17 @@ function createVerifiedSession(data) {
       throw new Error('La sessió ja està associada a un altre jugador.');
     }
     throw new Error('Aquesta sessió ja existeix; inicia una sessió nova.');
+  }
+  const nowMs = Date.now();
+  if (sheet.getLastRow() > 1) {
+    const sessions = sheet.getRange(2, 1, sheet.getLastRow() - 1, 13).getValues();
+    const recent = sessions.filter(row =>
+      String(row[4]) === identityKey &&
+      Date.parse(String(row[9])) - VERIFIED_SESSION_HOURS * 3600000 > nowMs - 86400000
+    ).length;
+    if (recent >= VERIFIED_MAX_SESSIONS_PER_PROFILE) {
+      throw new Error('S’ha arribat al límit de sessions verificades d’aquest jugador.');
+    }
   }
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const seed = parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16) >>> 0;
@@ -745,10 +872,11 @@ function createVerifiedSession(data) {
     profile.name, profile.school, profile.schoolTown, profile.grade, expiresAt
   ]);
   sheet.getRange(row, 11, 1, 3).setValues([[0, 0, 0]]);
-  return {
-    ok:true, compact:true, protocolVersion:VERIFIED_PROTOCOL, sessionId,
-    sessionToken:token, seed, expiresAt
-  };
+  const session = findVerifiedSession(sessionId);
+  const challenge = createVerifiedChallenge(
+    session, profile, initialOptions, String(data.challengeRequestId)
+  );
+  return verifiedBeginResponse(sessionId, token, expiresAt, challenge);
 }
 
 function requireVerifiedSession(data, allowExpired = false) {
@@ -767,8 +895,35 @@ function requireVerifiedSession(data, allowExpired = false) {
   return {session, profile};
 }
 
-function verifiedRequestFingerprint(sessionId, profile, proofs) {
-  const raw = JSON.stringify({sessionId, profile, proofs});
+function issueVerifiedChallenge(data) {
+  if (data.protocolVersion !== VERIFIED_PROTOCOL ||
+      data.action !== 'issuePuzzleChallenge' ||
+      !/^[a-f0-9]{32}$/.test(String(data.requestId || '')) ||
+      ['score', 'totalPoints', 'elapsedMs', 'duration', 'hadError',
+        'timedBonusEligible', 'bonus', 'special93', 'baseValues', 'proofs', 'seed']
+        .some(key => Object.prototype.hasOwnProperty.call(data, key))) {
+    throw new Error('Sol·licitud de repte incorrecta.');
+  }
+  const {session, profile} = requireVerifiedSession(data);
+  const options = normalizeVerifiedChallengeOptions(data);
+  const challenge = createVerifiedChallenge(
+    session, profile, options, String(data.requestId)
+  );
+  return {
+    ok:true, compact:true, protocolVersion:VERIFIED_PROTOCOL,
+    sessionId:String(data.sessionId), challenge
+  };
+}
+
+function verifiedRequestFingerprint(sessionId, completion) {
+  const raw = JSON.stringify({
+    sessionId,
+    challengeId:completion.challengeId,
+    solution:completion.solution,
+    nextLevelMode:completion.nextLevelMode,
+    nextTimedMode:completion.nextTimedMode,
+    nextMarquezMode:completion.nextMarquezMode
+  });
   return Utilities.computeDigest(
     Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8
   ).map(value => (value & 255).toString(16).padStart(2, '0')).join('');
@@ -791,15 +946,113 @@ function readVerifiedProofRows(sessionId) {
     .sort((a, b) => Number(a.values[1]) - Number(b.values[1]));
 }
 
-function verifiedStreakBefore(rows, puzzleIndex) {
-  let streak = 0;
-  rows.filter(item => Number(item.values[1]) < puzzleIndex)
-    .sort((a, b) => Number(a.values[1]) - Number(b.values[1]))
-    .forEach(item => {
-      const proof = JSON.parse(String(item.values[2]));
-      streak = proof.hadError ? 0 : Math.min(5, streak + 1);
-    });
-  return streak;
+function normalizeVerifiedChallengeOptions(data, prefix = '') {
+  const levelMode = data[prefix + 'levelMode'];
+  const timedMode = data[prefix + 'timedMode'];
+  const marquezMode = data[prefix + 'marquezMode'];
+  if (!['base', 'mixed', 'decimal', 'decimal-mixed'].includes(levelMode) ||
+      typeof timedMode !== 'boolean' || typeof marquezMode !== 'boolean') {
+    throw new Error('Opcions de repte incorrectes.');
+  }
+  return {levelMode, timedMode, marquezMode};
+}
+
+function verifiedChallengeSubmissionRow(sessionId, challenge, submissionId, elapsedMs, points) {
+  const proof = {
+    challengeId:challenge.challengeId,
+    puzzleIndex:challenge.puzzleIndex,
+    baseValues:challenge.baseValues,
+    levelMode:challenge.levelMode,
+    decimal:challenge.decimal,
+    clues:challenge.clues,
+    special93:challenge.special93,
+    timedMode:challenge.timedMode,
+    elapsedMs
+  };
+  return [
+    String(sessionId),
+    String(challenge.puzzleIndex),
+    JSON.stringify(proof),
+    String(points),
+    submissionId,
+    new Date().toISOString()
+  ];
+}
+
+function writeVerifiedSubmissionResponse(data, fingerprint, result, now) {
+  const sheet = verifiedSubmissions();
+  const existing = findVerifiedSubmission(String(data.submissionId));
+  if (existing) {
+    if (String(existing.values[1]) !== fingerprint ||
+        String(existing.values[2]) !== String(data.sessionId)) {
+      throw new Error('L’identificador d’enviament ja s’ha utilitzat amb altres dades.');
+    }
+    existing.sheet.getRange(existing.row, 4).setValue(JSON.stringify(result));
+    return;
+  }
+  const row = sheet.getLastRow() + 1;
+  writeVerifiedTextRow(sheet, row, 1, [
+    String(data.submissionId), fingerprint, String(data.sessionId),
+    JSON.stringify(result), now.toISOString()
+  ]);
+}
+
+function finalizeVerifiedChallenge(data, completion, fingerprint, session, profile, challengeRow, now) {
+  const challenge = JSON.parse(String(challengeRow.values[4]));
+  const elapsedMs = Number(challengeRow.values[9]);
+  const points = Number(challengeRow.values[10]);
+  const proofSheet = verifiedProofs();
+  const existingProof = findVerifiedPuzzle(String(data.sessionId), challenge.puzzleIndex);
+  if (!existingProof) {
+    const row = proofSheet.getLastRow() + 1;
+    writeVerifiedTextRow(proofSheet, row, 1,
+      verifiedChallengeSubmissionRow(
+        String(data.sessionId), challenge, completion.submissionId, elapsedMs, points
+      ));
+  } else {
+    let proof;
+    try { proof = JSON.parse(String(existingProof[2])); } catch {}
+    if (proof?.challengeId !== challenge.challengeId ||
+        String(existingProof[4]) !== completion.submissionId ||
+        Number(existingProof[3]) !== points) {
+      throw new Error('El repte ja s’ha registrat amb altres dades.');
+    }
+  }
+  const committedProofRows = readVerifiedProofRows(String(data.sessionId));
+  const total = committedProofRows.reduce((sum, item) => sum + Number(item.values[3] || 0), 0);
+  session.sheet.getRange(session.row, 11, 1, 3).setValues([[
+    total,
+    Math.max(...committedProofRows.map(item => Number(item.values[1]))),
+    0
+  ]]);
+  const leaderboard = applyVerifiedLeaderboard(String(data.sessionId), profile, total, now);
+  const nextChallenge = readVerifiedChallengeRows(String(data.sessionId)).length < VERIFIED_MAX_SESSION_PROOFS
+    ? createVerifiedChallenge(session, profile, {
+        levelMode:completion.nextLevelMode,
+        timedMode:completion.nextTimedMode,
+        marquezMode:completion.nextMarquezMode
+      }, Utilities.getUuid().replace(/-/g, ''))
+    : null;
+  const result = {
+    ...leaderboard,
+    submissionId:completion.submissionId,
+    challengeId:challenge.challengeId,
+    requestFingerprint:fingerprint,
+    puzzleIndex:challenge.puzzleIndex,
+    acceptedPoints:points,
+    elapsedMs,
+    nextChallenge,
+    newDailyLeader:Boolean(leaderboard.dailyBest &&
+      leaderboard.dailyBest.name === profile.name &&
+      leaderboard.dailyBest.school === profile.school &&
+      leaderboard.dailyBest.score === total)
+  };
+  challengeRow.sheet.getRange(challengeRow.row, 8, 1, 5).setValues([[
+    'completed', completion.submissionId, elapsedMs, points, JSON.stringify(result)
+  ]]);
+  writeVerifiedSubmissionResponse(data, fingerprint, result, now);
+  SpreadsheetApp.flush();
+  return result;
 }
 
 function applyVerifiedLeaderboard(sessionId, profile, score, now) {
@@ -833,25 +1086,14 @@ function applyVerifiedLeaderboard(sessionId, profile, score, now) {
   };
 }
 
-function submitVerifiedProofs(data) {
-  if (data.protocolVersion !== VERIFIED_PROTOCOL ||
-      !/^[a-f0-9]{32}$/.test(String(data.submissionId || '')) ||
-      !Array.isArray(data.proofs) || !data.proofs.length ||
-      data.proofs.length > VERIFIED_MAX_PROOFS ||
-      Object.prototype.hasOwnProperty.call(data, 'score') ||
-      Object.prototype.hasOwnProperty.call(data, 'totalPoints')) {
-    throw new Error('Enviament de proves incorrecte.');
-  }
+function submitVerifiedChallenge(data, receivedAt = new Date()) {
+  const completion = normalizeVerifiedChallengeCompletion(data);
   const {session, profile} = requireVerifiedSession(data, true);
-  const normalizedProofs = data.proofs.map(normalizeVerifiedProof)
-    .sort((a, b) => a.puzzleIndex - b.puzzleIndex);
-  if (new Set(normalizedProofs.map(proof => proof.puzzleIndex)).size !== normalizedProofs.length) {
-    throw new Error('L’enviament conté índexs de piràmide repetits.');
-  }
-  const fingerprint = verifiedRequestFingerprint(String(data.sessionId), profile, normalizedProofs);
-  const previous = findVerifiedSubmission(String(data.submissionId));
+  const fingerprint = verifiedRequestFingerprint(String(data.sessionId), completion);
+  const previous = findVerifiedSubmission(completion.submissionId);
   if (previous) {
-    if (String(previous.values[1]) !== fingerprint || String(previous.values[2]) !== String(data.sessionId)) {
+    if (String(previous.values[1]) !== fingerprint ||
+        String(previous.values[2]) !== String(data.sessionId)) {
       throw new Error('L’identificador d’enviament ja s’ha utilitzat amb altres dades.');
     }
     return {...JSON.parse(String(previous.values[3])), duplicate:true, newDailyLeader:false};
@@ -859,84 +1101,51 @@ function submitVerifiedProofs(data) {
   if (Date.parse(String(session.values[9])) <= Date.now()) {
     throw new Error('La sessió ha caducat; només es permeten reintents idempotents.');
   }
-  const seed = Number(session.values[3]);
-  const existingProofRows = readVerifiedProofRows(String(data.sessionId));
-  if (existingProofRows.length + normalizedProofs.filter(proof =>
-      !existingProofRows.some(item => Number(item.values[1]) === proof.puzzleIndex)
-    ).length > VERIFIED_MAX_SESSION_PROOFS) {
-    throw new Error('La sessió ha arribat al límit de piràmides registrables.');
+  const challengeRow = findVerifiedChallenge(completion.challengeId);
+  if (!challengeRow || String(challengeRow.values[1]) !== String(data.sessionId)) {
+    throw new Error('El repte no pertany a aquesta sessió.');
   }
-  const knownIndexes = new Map(existingProofRows.map(item => [Number(item.values[1]), item.values]));
-  const validations = normalizedProofs.map(proof => {
-    const expected = expectedVerifiedBase(seed, proof.puzzleIndex, proof.levelMode, proof.special93);
-    if (JSON.stringify(expected) !== JSON.stringify(proof.baseValues)) {
-      throw new Error('La base no coincide amb el repte emès pel servidor.');
+  if (String(challengeRow.values[7]) === 'completed') {
+    if (String(challengeRow.values[8]) !== completion.submissionId) {
+      throw new Error('El repte ja s’ha completat amb un altre enviament.');
     }
-    const previousProof = knownIndexes.get(proof.puzzleIndex);
-    if (previousProof) {
-      if (String(previousProof[4]) !== String(data.submissionId) ||
-          String(previousProof[2]) !== JSON.stringify(proof)) {
-        throw new Error('La prova de piràmide ja s’ha utilitzat.');
-      }
-      return {proof, existing:previousProof};
+    const response = JSON.parse(String(challengeRow.values[11]));
+    if (response.requestFingerprint !== fingerprint) {
+      throw new Error('L’identificador d’enviament ja s’ha utilitzat amb altres dades.');
     }
-    return {proof, existing:null};
-  });
-  const now = new Date();
-  const proofSheet = verifiedProofs();
-  const committedProofRows = [...existingProofRows];
-  for (const item of validations) {
-    const proof = item.proof;
-    let existing = item.existing;
-    let committedRow = committedProofRows.find(row => Number(row.values[1]) === proof.puzzleIndex);
-    if (!existing) {
-      const calculated = verifiedProofPoints(proof, verifiedStreakBefore(committedProofRows, proof.puzzleIndex));
-      const row = proofSheet.getLastRow() + 1;
-      writeVerifiedTextRow(proofSheet, row, 1, [
-        String(data.sessionId), String(proof.puzzleIndex),
-        JSON.stringify(proof), String(calculated.points),
-        String(data.submissionId), now.toISOString()
-      ]);
-      committedRow = {row, values:[
-        String(data.sessionId), proof.puzzleIndex, JSON.stringify(proof),
-        calculated.points, String(data.submissionId), now.toISOString()
-      ]};
-      committedProofRows.push(committedRow);
-    } else if (!Number(existing[3])) {
-      const calculated = verifiedProofPoints(proof, verifiedStreakBefore(committedProofRows, proof.puzzleIndex));
-      proofSheet.getRange(committedRow.row, 4).setValue(calculated.points);
-      committedRow.values[3] = calculated.points;
-    }
+    writeVerifiedSubmissionResponse(data, fingerprint, response, new Date());
+    return response;
   }
-  committedProofRows.sort((a, b) => Number(a.values[1]) - Number(b.values[1]));
-  let cleanStreak = 0;
-  for (const item of committedProofRows) {
-    const row = item.values;
-    const proof = JSON.parse(String(row[2]));
-    cleanStreak = proof.hadError ? 0 : Math.min(5, cleanStreak + 1);
+  const challenge = JSON.parse(String(challengeRow.values[4]));
+  if (!verifiedSolutionMatches(challenge, completion.solution)) {
+    throw new Error('La solució enviada no correspon al repte.');
   }
-  const acceptedPoints = validations.reduce((sum, item) => {
-    const committed = committedProofRows.find(row => Number(row.values[1]) === item.proof.puzzleIndex);
-    return sum + Number(committed && committed.values[3] || 0);
-  }, 0);
-  const sessionRow = session.row;
-  const total = committedProofRows.reduce((sum, row) => sum + Number(row.values[3] || 0), 0);
-  session.sheet.getRange(sessionRow, 11, 1, 3).setValues([[
-    total, Math.max(...committedProofRows.map(row => Number(row.values[1]))), cleanStreak
-  ]]);
-  const result = applyVerifiedLeaderboard(String(data.sessionId), profile, total, now);
-  result.submissionId = String(data.submissionId);
-  result.acceptedPoints = acceptedPoints;
-  result.newDailyLeader = Boolean(result.dailyBest && result.dailyBest.name === profile.name &&
-    result.dailyBest.school === profile.school && result.dailyBest.score === total);
-  const submissionSheet = verifiedSubmissions();
-  const submissionRow = submissionSheet.getLastRow() + 1;
-  writeVerifiedTextRow(submissionSheet, submissionRow, 1, [
-    String(data.submissionId), fingerprint, String(data.sessionId),
-    JSON.stringify(result), now.toISOString()
-  ]);
-  SpreadsheetApp.flush();
-  return result;
+  if (String(challengeRow.values[7]) === 'issued') {
+    const now = receivedAt instanceof Date ? receivedAt : new Date(receivedAt);
+    const expiresAt = Date.parse(String(challengeRow.values[6]));
+    if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) {
+      challengeRow.sheet.getRange(challengeRow.row, 8).setValue('expired');
+      throw new Error('El repte ha caducat; cal iniciar-ne un de nou.');
+    }
+    const elapsedMs = verifiedChallengeElapsedMs(challengeRow.values[5], now);
+    const challenge = JSON.parse(String(challengeRow.values[4]));
+    const points = verifiedChallengePoints(challenge, elapsedMs);
+    challengeRow.sheet.getRange(challengeRow.row, 8, 1, 4).setValues([[
+      'completing', completion.submissionId, elapsedMs, points
+    ]]);
+    challengeRow.values[7] = 'completing';
+    challengeRow.values[8] = completion.submissionId;
+    challengeRow.values[9] = elapsedMs;
+    challengeRow.values[10] = points;
+    challengeRow.values[11] = fingerprint;
+  } else if (String(challengeRow.values[7]) !== 'completing' ||
+      String(challengeRow.values[8]) !== completion.submissionId ||
+      String(challengeRow.values[11]) !== fingerprint) {
+    throw new Error('El repte no es pot completar amb aquest enviament.');
+  }
+  return finalizeVerifiedChallenge(
+    data, completion, fingerprint, session, profile, challengeRow, new Date()
+  );
 }
 
 function verifiedStatus(data) {
@@ -964,7 +1173,8 @@ function verifiedStatus(data) {
   return {
     ok:true, compact:true, protocolVersion:VERIFIED_PROTOCOL,
     sessionId, sessionTotalPoints:Number(session.values[10]) || 0,
-    acceptedPuzzleIndexes, submissions
+    acceptedPuzzleIndexes, submissions,
+    activeChallenge:activeVerifiedChallenge(sessionId)
   };
 }
 
@@ -1033,17 +1243,24 @@ function claimVerifiedGift(data, profile) {
   return {claimed:true, claimId, school:profile.school, awardedPoints:10000};
 }
 
-function handleVerifiedPost(data) {
+function handleVerifiedPost(data, receivedAt = new Date()) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const clientAssertedFields = [
+      'score', 'totalPoints', 'elapsedMs', 'duration', 'startedAt', 'completedAt',
+      'hadError', 'timedBonusEligible', 'bonus', 'special93', 'baseValues', 'proofs',
+      'seed', 'answers'
+    ];
     if (data.protocolVersion !== VERIFIED_PROTOCOL ||
-        Object.prototype.hasOwnProperty.call(data, 'score') ||
-        Object.prototype.hasOwnProperty.call(data, 'totalPoints')) {
-      throw new Error('Versió de protocol incorrecta o puntuació del client rebutjada.');
+        clientAssertedFields.some(key => Object.prototype.hasOwnProperty.call(data, key))) {
+      throw new Error('Versió incorrecta o camps de puntuació/temps del client rebutjats.');
     }
     if (data.action === 'beginVerifiedGame') return jsonResponse(createVerifiedSession(data));
-    if (data.action === 'submitPyramidProofs') return jsonResponse(submitVerifiedProofs(data));
+    if (data.action === 'issuePuzzleChallenge') return jsonResponse(issueVerifiedChallenge(data));
+    if (data.action === 'completePuzzleChallenge') {
+      return jsonResponse(submitVerifiedChallenge(data, receivedAt));
+    }
     if (data.action === 'getVerifiedStatus') return jsonResponse(verifiedStatus(data));
     if (data.action === 'getGiftStatus') {
       const {profile} = requireVerifiedSession(data);
@@ -1080,9 +1297,9 @@ function doPost(event) {
     const data = JSON.parse(event.postData.contents);
     if (data.action === "presence") return madukaPresence(data);
     if ([
-      'beginVerifiedGame', 'submitPyramidProofs', 'getVerifiedStatus',
+      'beginVerifiedGame', 'issuePuzzleChallenge', 'completePuzzleChallenge', 'getVerifiedStatus',
       'claimMilestoneGift', 'getGiftStatus'
-    ].includes(data.action)) return handleVerifiedPost(data);
+    ].includes(data.action)) return handleVerifiedPost(data, new Date());
 
     if (data.action === 'registerSchool') {
       const schoolName = normalize(data.school);

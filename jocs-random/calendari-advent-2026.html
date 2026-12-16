@@ -877,7 +877,7 @@ const doors = challenges.map((_, index) => {
   }
   trigger.addEventListener("click", () => {
     if (dialog.open || door.hasAttribute("data-opening")) return;
-    if (dateKey(new Date()) < unlockDate(day)) {
+    if (!canOpen(day)) {
       openDoor(day);
       return;
     }
@@ -888,7 +888,7 @@ const doors = challenges.map((_, index) => {
   });
   let previouslyOpened = solved.has(day);
   try { previouslyOpened ||= localStorage.getItem(openedKey + day) === "1"; } catch {}
-  if (previouslyOpened && dateKey(new Date()) >= unlockDate(day)) revealLetter();
+  if (previouslyOpened && canOpen(day)) revealLetter();
   calendar.append(door);
   return door;
 });
@@ -909,13 +909,13 @@ function refresh() {
   const today = dateKey(new Date());
   doors.forEach((door, index) => {
     const day = index + 1;
-    const available = today >= unlockDate(day);
+    const available = canOpen(day, today);
     door.dataset.open = available;
     door.dataset.solved = solved.has(day);
     for (const number of door.querySelectorAll(".door-number")) {
       number.textContent = solved.has(day) ? day + " ★" : day;
     }
-    const status = solved.has(day) ? "repte resolt" : available ? "disponible" : "tancada";
+    const status = solved.has(day) ? "repte resolt" : available ? "disponible" : today < unlockDate(day) ? "tancat" : "pendent de completar els reptes anteriors";
     door.querySelector(".envelope-trigger").setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
     else door.removeAttribute("aria-current");
@@ -939,22 +939,25 @@ function presentCard() {
     {transform:"none",opacity:1}
   ], {duration:480,easing:"cubic-bezier(.2,.72,.24,1)"});
 }
-function pendingDays() {
-  return challenges.slice(0, 23).map((_, i) => i + 1).filter(day => !solved.has(day));
+function pendingDays(day) {
+  return challenges.slice(0, day - 1).map((_, i) => i + 1).filter(day => !solved.has(day));
+}
+function canOpen(day, today = dateKey(new Date())) {
+  return today >= unlockDate(day) && pendingDays(day).length === 0;
 }
 function finalReady() {
-  return activeDay === 24 && dateKey(new Date()) >= unlockDate(24) && !pendingDays().length;
+  return activeDay === 24 && canOpen(24);
 }
 function openDoor(day) {
   activeDay = day;
   replay.hidden = !solved.has(day) || dateKey(new Date()) < unlockDate(day);
   const available = dateKey(new Date()) >= unlockDate(day);
   giftForm.hidden = true;
-  if (day === 24 && available) {
-    const missing = pendingDays();
+  if (available) {
+    const missing = pendingDays(day);
     if (missing.length) {
-      title.textContent = "24 de desembre";
-      question.textContent = "Per descobrir el repte final, primer has d’encendre les 23 estrelles anteriors.";
+      title.textContent = day + " de desembre";
+      question.textContent = "Per obrir aquest sobre, primer has de completar els reptes anteriors.";
       document.querySelector("#scene-clue").hidden = true;
       form.hidden = true;
       replay.hidden = true;
@@ -964,7 +967,7 @@ function openDoor(day) {
       presentCard();
       return;
     }
-    if (solved.has(24)) return openSchoolGift();
+    if (day === 24 && solved.has(24)) return openSchoolGift();
   }
   title.textContent = day + " de desembre";
   question.textContent = available ? challenges[day - 1][0] : "Aquest sobre s’obrirà el " + day + " de desembre.";
@@ -1118,7 +1121,7 @@ giftForm.addEventListener("submit", async event => {
 });
 
 function checkAnswer(response) {
-  if (form.hidden || (activeDay === 24 && !finalReady())) return;
+  if (form.hidden || !canOpen(activeDay)) return;
   const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
   if (!valid) {
     feedback.textContent = "Prova-ho un altre cop!";
@@ -1131,6 +1134,7 @@ function checkAnswer(response) {
   if (activeDay === 24) openSchoolGift();
 }
 function completeChallenge() {
+  if (form.hidden || !canOpen(activeDay)) return;
   dialog.setAttribute("data-earned", "");
   replay.hidden = false;
   if (!solved.has(activeDay)) rewardDay = activeDay;

@@ -3004,8 +3004,16 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
 <body class="entry-open"><style>
 #dBox button,#dExit,.duel-sword{font:800 15px system-ui;color:#123629;background:#ffdb70;border:2px solid #163b30;border-radius:14px;padding:8px 14px;cursor:pointer;box-shadow:0 3px #163b30}
-#online-list td.duel-cell{white-space:normal!important;overflow:visible!important}
-#online-list .duel-sword{padding:1px 5px;font-size:19px;vertical-align:middle;line-height:1.35;min-width:34px;margin:2px 3px 4px;display:inline-block}
+#online-table tr>:nth-child(4),#online-table .duel-num{font-variant-numeric:tabular-nums;text-align:right;justify-content:flex-end;font-weight:800}
+#online-table tr>:last-child{padding:5px 2px;text-align:center}
+#online-list .duel-sword{display:inline-grid;place-items:center;vertical-align:middle;width:38px;height:36px;padding:4px;margin:2px 0 5px;border:2px solid #163b30;border-radius:11px;background:#ffda62;box-shadow:0 3px #163b30;color:#173c31;cursor:pointer}
+#online-list .duel-sword svg{width:24px;height:24px;display:block}
+#online-list .duel-sword[data-state="wait"]{background:#e5ebe8;color:#526960;border-color:#94aba0;box-shadow:0 2px #94aba0;cursor:help}
+#online-list .duel-sword:focus-visible{outline:3px solid #7041d4;outline-offset:2px}
+#online-list .duel-sword[data-state="ready"]:hover{background:#ffbf31;transform:translateY(-1px)}
+#online-list .duel-sword:active{transform:translateY(2px);box-shadow:none}
+#duel-reason{font:700 14px/1.35 system-ui;color:#26443a;background:#edf4e9;padding:9px;margin:6px 0;border-radius:10px}
+@media(max-width:520px){#online-table th:nth-child(4){font-size:0}#online-table th:nth-child(4)::after{content:"Punts";font-size:11px}#online-list .duel-sword{width:34px;height:33px}#online-list .duel-sword svg{width:22px;height:22px}}
 #dBox{position:fixed;z-index:2147483646;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,396px);padding:26px 15px;text-align:center;background:#fffdf6;color:#20382c;border:3px solid #184536;border-radius:24px;box-shadow:0 7px #184536,0 0 0 150vmax #142f2880}
 #dBox h2{margin:8px 0;font:900 25px system-ui}#dBox p{margin:12px auto;font:700 16px/1.5 system-ui}#dBox button{margin:6px}#dBox button:last-child{background:white}
 #dExit{margin:6px auto;font-size:13px;background:white}#dNote{font:600 14px system-ui;text-align:center}
@@ -3223,12 +3231,12 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
             <h2 id="presence-title">Jugadors en línia <span id="online-count" aria-live="polite">…</span></h2>
             <div id="online-viewport" tabindex="0" role="region" aria-label="Jugadors en línia. Desplaça’t per veure tots els jugadors.">
             <table id="online-table" aria-labelledby="presence-title">
-              <colgroup><col style="width:29%"><col style="width:29%"><col style="width:23%"><col style="width:19%"></colgroup>
-              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts en directe</th></tr></thead>
+              <colgroup><col style="width:28%"><col style="width:25%"><col style="width:19%"><col style="width:auto"><col style="width:clamp(46px,8vw,78px)"></colgroup>
+              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts en directe</th><th scope="col">Duel</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
             </div>
-            <p id="dNote" hidden role="status"></p><p id="online-empty">Consultant qui hi ha en línia…</p>
+            <p id="duel-reason" role="status" hidden></p><p id="dNote" hidden role="status"></p><p id="online-empty">Consultant qui hi ha en línia…</p>
 
           </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
@@ -5389,7 +5397,7 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
         avatar.setAttribute('aria-hidden','true');
         const text = document.createElement('span');
         text.append(avatar,document.createElement('b'));
-        for (let j=0;j<4;j++) item.append(document.createElement('td'));
+        for (let j=0;j<5;j++) item.append(document.createElement('td'));
         item.children[0].append(text);
         onlineList.insertBefore(item,onlineList.children[i] || null);
       }
@@ -5410,7 +5418,7 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
           let number=cell.querySelector('span.duel-num');
           if(!number){number=document.createElement('span');number.className='duel-num';cell.replaceChildren(number)}
           number.textContent=value;
-          duelButtons(cell,id,e,self);
+          duelButtons(item.children[4],id,e,self);
         }else if (cell.textContent !== value) cell.textContent = value;
       });
     });
@@ -8394,12 +8402,26 @@ function challenge(id,name){
  if(special93Active||transition!==null)return note('Acaba el repte actual abans del duel.');
  peer=id;otherName=name;note('');send('ask',{to:id})
 }
+let reasonTimer;
+function duelReason(message){
+ const el=$('duel-reason');clearTimeout(reasonTimer);el.textContent=message;el.hidden=!message;
+ if(message)reasonTimer=setTimeout(()=>{el.hidden=true},6500);
+}
 duelButtons=(cell,id,e,self)=>{
- const old=cell.querySelector('.duel-sword');
- if(!ready||self||!available.has(id)||!playerProfile||current||e.school&&duelSchoolKey(e.school)===duelSchoolKey(playerProfile.school)){old?.remove();return}
- const b=old||document.createElement('button');
- if(!old){b.type='button';b.textContent='⚔️';b.className='duel-sword';cell.classList.add('duel-cell');cell.append(b)}
- b.title='Repta '+e.name;b.setAttribute('aria-label',b.title);b.onclick=()=>challenge(id,e.name)
+ if(self){cell.textContent='—';return}
+ let b=cell.querySelector('button');
+ if(!b){
+  b=document.createElement('button');b.type='button';b.className='duel-sword';
+  b.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 19 8 4 3 3 4 8 19 22M17 25l8-8m-4 4 7 7m-2 1 3-3"/><path fill="white" d="M10 19 24 4 29 3 28 8 13 22Z"/><path d="M7 17l8 8m-4-4-7 7m2 1-3-3"/></svg>';
+  cell.replaceChildren(b)
+ }
+ const reason=e.school&&playerProfile&&duelSchoolKey(e.school)===duelSchoolKey(playerProfile.school)
+  ?'Els duels són entre escoles diferents.'
+  :current?'Ja tens un duel en curs.':!ready?'Encara no tens connexió amb els duels.':!available.has(id)?'Aquest jugador no està disponible. Tots dos heu de tenir el joc actualitzat i obert en primer pla.':'';
+ b.dataset.state=reason?'wait':'ready';
+ b.title=reason||'Repta '+e.name;
+ b.setAttribute('aria-label',reason?'Duel amb '+e.name+'. '+reason:b.title);
+ b.onclick=()=>{duelReason(reason);if(!reason)challenge(id,e.name);else if(!ready)connect()}
 };
 function onMessage(m){
  lastPing=Date.now();

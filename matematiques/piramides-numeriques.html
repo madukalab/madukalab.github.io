@@ -5077,6 +5077,11 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
   let applySchoolDirectory = () => {};
   let presenceSchool = value => ({name:value,town:""});
   let schoolDisplayName = value => String(value || '');
+  function schoolIsGrade(value) {
+    const base = String(value || '').split(/[·(]/)[0].normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    return /^(?:escola\s*)?[56]\s*(?:e|o|º|è|é)?(?:\s*[a-d])?(?:\s+de\s+primaria)?$/.test(base);
+  }
   let resolveSchoolRegistration = () => null;
 
   // Comparació amb l’última classificació carregada.
@@ -5776,6 +5781,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
   }
 
   window.madukaRegisterSchool = async (school, schoolTown) => {
+    if (schoolIsGrade(school)) throw new Error('Escriu el nom de l’escola. El curs va a l’apartat de classe.');
     const existing = resolveSchoolRegistration(school, schoolTown);
     if (existing) return existing.name;
     const data = await requestRanking({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'registerSchool',school,schoolTown,compact:true})},{compact:true,schoolRegistration:true,attempts:2});
@@ -6315,6 +6321,10 @@ document.addEventListener('visibilitychange', () => {
       return;
     }
 
+    if (otherSchool && schoolIsGrade(school)) {
+      get('entry-status').textContent = 'Escriu el nom de l’escola. El curs va a l’apartat de classe.';
+      return;
+    }
     const existingSchool = otherSchool ? resolveSchoolRegistration(school, schoolTown) : null;
     if (existingSchool) {
       school = existingSchool.name;
@@ -7046,7 +7056,7 @@ document.addEventListener('visibilitychange', () => {
 
     function canonicalSchool(value, suppliedTown = '') {
       const clean = String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
-      if (!clean) return 'Escola no indicada';
+      if (!clean || schoolIsGrade(clean)) return 'Escola no indicada';
       if (/^perwue ho vols · .*el cole es carles iii es de la rapita$/i.test(clean)) return 'Escola Carles III';
 
       // Les equivalències revisades tenen prioritat.
@@ -7108,7 +7118,7 @@ document.addEventListener('visibilitychange', () => {
     const hiddenSchools = new Set(
     [
       'Yousuf67676767676767 · Escola Josep Masclans',
-      "arqus · arque cervera", "ca · 67",
+      "arqus · arque cervera", "ca · 67", "G · Cassa",
       'carlesii · les borges', 'si · si', 'c · carles iii', 'Jau · Ce', // Pendent d’identificar, sense eliminar puntuacions.
       'Prova · Prova',
       "Esc de prova · Lliçà d'Amunt",

@@ -3044,7 +3044,6 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 #online-list .duel-sword:focus-visible{outline:3px solid #7041d4;outline-offset:2px}
 #online-list .duel-sword[data-state="ready"]:hover{background:#ffbf31;transform:translateY(-1px)}
 #online-list .duel-sword:active{transform:translateY(2px);box-shadow:none}
-#duel-reason{font:700 14px/1.35 system-ui;color:#26443a;background:#edf4e9;padding:9px;margin:6px 0;border-radius:10px}
 @media(max-width:520px){#online-table th:nth-child(4){font-size:0}#online-table th:nth-child(4)::after{content:"Punts";font-size:11px}#online-list .duel-sword{width:34px;height:33px}#online-list .duel-sword svg{width:22px;height:22px}}
 #dBox{position:fixed;z-index:2147483646;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,392px);max-height:94dvh;overflow:auto;box-sizing:border-box;text-align:center;background:#fffcf1;color:#25204d;border:3px solid;border-radius:28px;box-shadow:0 6px #25204d,0 0 0 150vmax #191438a8;font:700 16px system-ui;overflow-wrap:anywhere}
 #dBox>div{padding:0 21px 26px;--accent:#473491}
@@ -3318,7 +3317,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
               <tbody id="online-list"></tbody>
             </table>
             </div>
-            <p id="duel-reason" role="status" hidden></p><p id="dNote" hidden role="status"></p><p id="online-empty">Consultant qui hi ha en línia…</p>
+            <p id="dNote" hidden role="status"></p><p id="online-empty">Consultant qui hi ha en línia…</p>
 
           </section>
           <div id="ranking-viewport" class="ranking-viewport" role="region" aria-label="Classificació individual. Desplaça’t per veure més posicions." tabindex="0">
@@ -8562,11 +8561,6 @@ function challenge(id,name){
  if(special93Active||transition!==null)return note('Acaba el repte actual abans del duel.');
  peer=id;otherName=name;note('');send('ask',{to:id})
 }
-let reasonTimer;
-function duelReason(message){
- const el=$('duel-reason');clearTimeout(reasonTimer);el.textContent=message;el.hidden=!message;
- if(message)reasonTimer=setTimeout(()=>{el.hidden=true},6500);
-}
 duelButtons=(cell,id,e,self)=>{
  if(self){cell.textContent='—';return}
  let b=cell.querySelector('button');
@@ -8581,7 +8575,7 @@ duelButtons=(cell,id,e,self)=>{
  b.dataset.state=reason?'wait':'ready';
  b.title=reason||'Repta '+e.name;
  b.setAttribute('aria-label',reason?'Duel amb '+e.name+'. '+reason:b.title);
- b.onclick=()=>{duelReason(reason);if(!reason)challenge(id,e.name);else if(!ready)connect()}
+ b.onclick=()=>{if(!reason)challenge(id,e.name);else if(!ready)connect()}
 };
 function onMessage(m){
  lastPing=Date.now();

@@ -3195,7 +3195,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <div id="online-viewport" tabindex="0" role="region" aria-label="Jugadors en línia. Desplaça’t per veure tots els jugadors.">
             <table id="online-table" aria-labelledby="presence-title">
               <colgroup><col style="width:29%"><col style="width:29%"><col style="width:23%"><col style="width:19%"></colgroup>
-              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts</th></tr></thead>
+              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts de la partida</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
             </div>
@@ -4666,6 +4666,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       clock.hidden = true;
 
       totalPoints += earned;
+      if (panelVisible && presenceReady) paintPresence();
       if(registrationFeedback==='success'&&totalPoints!==registeredPoints)registrationFeedback='';
       updateRegistrationButton();
       if (!special) animateNormalAward(earned);
@@ -5291,7 +5292,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   const onlineList = get('online-list');
   let indexedEntries, generation = 0;
   const onlineIndex = new Map();
-  let onlineAvatars = {};
+  let onlineAvatars = {}, liveScores = {}, lastSentPoints = -1, scoresSupported = false;
   const currentAvatar = () => Number(get('maduka-avatar').dataset.avatar);
   document.addEventListener('maduka-avatar-change', () => {
     if (presenceReady && playerProfile) { paintPresence(); syncPresence(); }
@@ -5337,7 +5338,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
       const school = e.school ? presenceSchool(e.school) : {};
-      const score = onlineIndex.get(id)?.score;
+      const score = self ? totalPoints : liveScores[id];
       const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—', score == null ? '—' : Number(score).toLocaleString('ca-ES')];
       let item = onlineList.children[i];
       if (item?.dataset.key !== id) {
@@ -5372,7 +5373,8 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
   async function syncPresence(poll = false) {
     if (!presenceReady || !playerProfile || document.hidden) return;
     if (presenceBusy) { if (!poll) presenceQueued = true; return; }
-    const readOnly = poll && profilesSupported && Date.now()-lastSent < 35000;
+    const snapshotPoints = totalPoints;
+    const readOnly = poll && (snapshotPoints === lastSentPoints || !scoresSupported) && profilesSupported && Date.now()-lastSent < 35000;
     if (readOnly && (!panelVisible || Date.now()-lastRead < 9000)) return;
     if (poll && !profilesSupported && Date.now()-lastSent < 35000) return;
     presenceBusy = true;
@@ -5383,11 +5385,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       const start = Date.now();
       const school = presenceSchool(playerProfile.school);
       const response = await fetch(rankingUrl, {method:'POST',signal:controller.signal,
-        body: JSON.stringify(readOnly ? {action:'presence'} : {action:'presence',id,school:school.name,town:school.town || playerProfile.schoolTown,avatar:currentAvatar(),alias:publicAliasAllowed(playerProfile.name) ? playerProfile.name : ''})});
+        body: JSON.stringify(readOnly ? {action:'presence'} : {action:'presence',id,sessionPoints:snapshotPoints,school:school.name,town:school.town || playerProfile.schoolTown,avatar:currentAvatar(),alias:publicAliasAllowed(playerProfile.name) ? playerProfile.name : ''})});
       const data = await response.json();
       if (!data.online) return;
       lastRead = start;
-      profilesSupported = !!data.profiles;
+      profilesSupported = !!(data.profiles || data.sessionPoints);
+      scoresSupported = !!data.sessionPoints;
+      liveScores = data.sessionPoints || {};
+      if (!readOnly && liveScores[id] === snapshotPoints) lastSentPoints = snapshotPoints;
       if (!readOnly && data.online[id]) lastSent = start;
       onlineAvatars = data.avatars || {};
       liveAliases = new Map(Object.entries(data.aliases || {}).filter(([,name]) => typeof name==='string' && publicAliasAllowed(name)).map(([key,name])=>[key,{name,school:data.profiles?.[key]?.school || '',schoolTown:data.profiles?.[key]?.town || ''}]));

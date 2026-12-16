@@ -9274,7 +9274,8 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 :is(#maduka-notice-mail,.maduka-toolbar-button){position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #c39751;border-radius:12px;background:linear-gradient(#fff5d8,#e8bf76);box-shadow:0 3px 0 #a5793e;cursor:pointer;transition:transform .15s}
 :is(#maduka-notice-mail,.maduka-toolbar-button):hover{transform:translateY(-2px)}
 :is(#maduka-notice-mail,.maduka-toolbar-button):focus-visible{outline:3px solid #b47727;outline-offset:3px}
-#maduka-notice-mail .notice-unread:not([hidden]){position:absolute;right:-3px;top:-3px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#df423b}
+#maduka-notice-mail .notice-unread:not([hidden]){position:absolute;right:-6px;top:-6px;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border:2px solid white;border-radius:20px;background:#d71935;color:white;font:800 12px/17px system-ui;box-shadow:0 2px 4px #640d2040;pointer-events:none}
+#maduka-official-notice .mail-entry.unread time::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#d71935;box-shadow:0 0 0 2px white;margin-right:8px;vertical-align:middle}
 @media(max-width:480px){.maduka-header-actions{gap:7px}:is(#maduka-notice-mail,.maduka-toolbar-button){width:40px;height:40px}.maduka-header-actions .site-back{font-size:12px}}
 @media(prefers-reduced-motion:reduce){:is(#maduka-notice-mail,.maduka-toolbar-button){transition:none}}
 
@@ -9362,10 +9363,11 @@ function inbox(){
   messages.forEach(([date,subject,heading,body],i)=>{
     const row=document.createElement('button'),time=document.createElement('time'),text=document.createElement('strong');
     row.type='button';row.className='mail-entry';time.dateTime=date;time.textContent=dateLabel(date);text.textContent=subject;
-    row.append(time,text);copy.append(row);
+    row.append(time,text);copy.append(row);updateRow(row,i);
     row.onclick=()=>{
       selected=i;view='letter';title.textContent=heading;brand.textContent='MADUKA · '+dateLabel(date);
       buildNodes(body).forEach((node,j)=>node.textContent=body[j][0]);
+      markRead(i);
       button.textContent='‹ TORNA A LA BÚSTIA';button.focus({preventScroll:true});dialog.scrollTop=0;
     };
   });
@@ -9378,11 +9380,33 @@ function finish(){clearTimeout(timer);done=true;nodes.forEach((n,i)=>n.textConte
 function tick(){if(!dialog.open)return;const value=lines[index][0];offset=Math.min(value.length,offset+2);nodes[index].textContent=value.slice(0,offset);if(offset>=value.length){index++;offset=0;if(index>=lines.length){finish();return}timer=setTimeout(tick,180)}else timer=setTimeout(tick,22)}
 const mail=document.getElementById('maduka-notice-mail'),dot=mail.querySelector('.notice-unread');
 let manualOpen=false;
-function refreshDot(){dot.hidden=shown||seen()}
+const readPrefix='maduka:piramides:mail:read:v1:';
+const readKeys=messages.map(([date,subject])=>readPrefix+date+':'+subject);
+const sessionReads=new Set();
+function unread(i){
+  if(sessionReads.has(i))return false;
+  try{return localStorage.getItem(readKeys[i])!=='1'}catch{return true}
+}
+function updateRow(row,i){
+  const pending=unread(i);
+  row.classList.toggle('unread',pending);
+  row.setAttribute('aria-label',messages[i][1]+', '+dateLabel(messages[i][0])+(pending?', pendent de llegir':''));
+}
+function refreshDot(){
+  const count=messages.filter((_,i)=>unread(i)).length;
+  dot.hidden=!count;
+  dot.textContent=count?String(count):'';
+  mail.setAttribute('aria-label','Obre la bústia de missatges'+(count===1?', 1 missatge pendent':count?', '+count+' missatges pendents':''));
+  if(view==='list')copy.querySelectorAll('.mail-entry').forEach(updateRow);
+}
+function markRead(i){
+  try{localStorage.setItem(readKeys[i],'1')}catch{sessionReads.add(i)}
+  refreshDot();
+}
 refreshDot();
-function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;view='auto';title.textContent=messages[0][2];brand.textContent='MADUKA · '+dateLabel(messages[0][0]);nodes=buildNodes(lines);try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}refreshDot();dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
+function show(manual=false){if(dialog.open||(!manual&&(shown||seen()))||!document.getElementById('entry-screen')?.hidden)return;manualOpen=manual;view='auto';title.textContent=messages[0][2];brand.textContent='MADUKA · '+dateLabel(messages[0][0]);nodes=buildNodes(lines);try{dialog.showModal()}catch{return}shown=true;try{localStorage.setItem(key,'1')}catch{}markRead(0);dialog.scrollTop=0;if(manual||matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else timer=setTimeout(tick,550)}
 mail.addEventListener('click',inbox);
-window.addEventListener('storage',e=>{if(e.key===key)refreshDot()});
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(readPrefix))refreshDot()});
 button.addEventListener('click',()=>{if(view==='letter')inbox();else if(view==='auto'&&!done)finish();else dialog.close()});
 dialog.addEventListener('cancel',e=>{e.preventDefault();button.click()});
  dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){if(view==='auto')finish();dialog.close();}});

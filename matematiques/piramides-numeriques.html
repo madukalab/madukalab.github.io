@@ -446,25 +446,17 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   font:800 13px/18px system-ui;font-variant-numeric:tabular-nums
 }
 #game-rating button:disabled{opacity:1;cursor:default}
-#game-rating button:focus-visible{outline:3px solid #136c54;outline-offset:1px}
-#game-rating button[aria-pressed=true]{background:#e2f6e5;border-color:#449567;box-shadow:inset 0 -2px #b4e2c1}
-#game-rating button[aria-pressed=true] b{background:#176647;color:white}
-#game-rating button[aria-pressed=true]::after{
-  content:"✓";position:absolute;right:-3px;top:-4px;width:17px;border-radius:50%;
-  font:900 12px/17px system-ui;background:#176647;color:white;box-shadow:0 0 0 2px #fff8e6
-}
+#game-rating button:focus-visible{outline:none}
+#game-rating button:focus-visible svg{outline:3px solid #136c54;outline-offset:1px;border-radius:50%}
+#game-rating button[aria-pressed=true] svg{transform:translateY(-2px) scale(1.12)}
 #game-rating small{display:block;font:650 12px/1.35 system-ui}
 #game-rating small:not(:empty){margin-top:7px}
-#game-rating div:has([aria-pressed=true])+small{color:#176647}
-@media (hover:hover){
-  #game-rating button:enabled:hover{background:#fffaf0;border-color:#e9cf9d}
-}
 @media (prefers-reduced-motion:no-preference){
   #game-rating svg{transition:transform .18s ease-out}
-  #game-rating button:enabled:hover svg{transform:translateY(-2px) rotate(-6deg) scale(1.09)}
+  @media (hover:hover){#game-rating button:enabled:hover svg{transform:translateY(-2px) rotate(-6deg) scale(1.09)}}
   #game-rating button:enabled:active svg{transform:scale(.91)}
   #game-rating button[aria-pressed=true] svg{animation:ratingPop .38s ease-out}
-  @keyframes ratingPop{0%{transform:scale(.85)}50%{transform:scale(1.17) rotate(6deg)}100%{transform:scale(1)}}
+  @keyframes ratingPop{0%{transform:scale(.85)}50%{transform:scale(1.17) rotate(6deg)}100%{transform:translateY(-2px) scale(1.12)}}
 }
 #nadal-mode:disabled {
   font: inherit;

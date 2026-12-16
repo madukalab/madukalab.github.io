@@ -426,15 +426,46 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   background: var(--paper);
 }
 
-#game-rating{padding:13px;border:1px solid #d5c6a9;border-radius:13px;text-align:center;background:linear-gradient(140deg,#fffdf5,#f8efd9);color:#493722}
-#game-rating div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 0}
-#game-rating button{display:grid;justify-items:center;gap:4px;padding:7px 0;border-radius:12px;border:1px solid #d9cdb5;background:#fffdf8;color:inherit;font:inherit;cursor:pointer;box-shadow:0 2px #dfd1b5}
-#game-rating span{font-size:clamp(24px,2.4vw,32px);line-height:1.2}
-#game-rating b{font-size:14px;font-variant-numeric:tabular-nums}
-#game-rating small{display:block;margin-top:7px;font:600 12px/1.35 system-ui}
-#game-rating button:enabled:hover,#game-rating button:focus-visible{outline:2px solid #518568}
+#game-rating{
+  padding:12px 9px 10px;border:1px solid #e1d3b8;border-radius:16px;
+  background:linear-gradient(155deg,#fffdf5,#fff4db);color:#493423;text-align:center;
+  box-shadow:inset 0 2px #fff9
+}
+#rating-title{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:850;line-height:1.25}
+#rating-title::before,#rating-title::after{content:"";width:7px;height:10px;background:#d99834;clip-path:polygon(50% 0,65% 36%,100% 50%,65% 64%,50% 100%,35% 64%,0 50%,35% 36%)}
+#game-rating div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+#game-rating button{
+  position:relative;display:grid;justify-items:center;gap:5px;padding:5px 0;
+  background:transparent;border:1px solid transparent;border-radius:13px;
+  box-shadow:none;font:inherit;color:#503b2b;cursor:pointer;touch-action:manipulation
+}
+#game-rating svg{display:block;width:min(42px,75%);height:42px;overflow:visible}
+#game-rating b{
+  box-sizing:border-box;min-width:min(36px,100%);max-width:100%;padding:1px 5px;
+  border-radius:20px;background:#fffefa;box-shadow:0 1px 2px #643f1726;
+  font:800 13px/18px system-ui;font-variant-numeric:tabular-nums
+}
 #game-rating button:disabled{opacity:1;cursor:default}
-#game-rating button[aria-pressed=true]{background:#dcf6de;border-color:#288655;box-shadow:0 2px #288655;color:#145333}
+#game-rating button:focus-visible{outline:3px solid #136c54;outline-offset:1px}
+#game-rating button[aria-pressed=true]{background:#e2f6e5;border-color:#449567;box-shadow:inset 0 -2px #b4e2c1}
+#game-rating button[aria-pressed=true] b{background:#176647;color:white}
+#game-rating button[aria-pressed=true]::after{
+  content:"✓";position:absolute;right:-3px;top:-4px;width:17px;border-radius:50%;
+  font:900 12px/17px system-ui;background:#176647;color:white;box-shadow:0 0 0 2px #fff8e6
+}
+#game-rating small{display:block;font:650 12px/1.35 system-ui}
+#game-rating small:not(:empty){margin-top:7px}
+#game-rating div:has([aria-pressed=true])+small{color:#176647}
+@media (hover:hover){
+  #game-rating button:enabled:hover{background:#fffaf0;border-color:#e9cf9d}
+}
+@media (prefers-reduced-motion:no-preference){
+  #game-rating svg{transition:transform .18s ease-out}
+  #game-rating button:enabled:hover svg{transform:translateY(-2px) rotate(-6deg) scale(1.09)}
+  #game-rating button:enabled:active svg{transform:scale(.91)}
+  #game-rating button[aria-pressed=true] svg{animation:ratingPop .38s ease-out}
+  @keyframes ratingPop{0%{transform:scale(.85)}50%{transform:scale(1.17) rotate(6deg)}100%{transform:scale(1)}}
+}
 #nadal-mode:disabled {
   font: inherit;
   text-align: left;
@@ -3426,9 +3457,24 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
         <section id="game-rating" aria-labelledby="rating-title">
           <strong id="rating-title">Què et sembla el joc?</strong>
           <div>
-            <button type="button" aria-label="No m’agrada" aria-describedby="votes-0" aria-pressed="false"><span aria-hidden="true">😞</span><b id="votes-0">–</b></button>
-            <button type="button" aria-label="Regular" aria-describedby="votes-1" aria-pressed="false"><span aria-hidden="true">😐</span><b id="votes-1">–</b></button>
-            <button type="button" aria-label="M’encanta" aria-describedby="votes-2" aria-pressed="false"><span aria-hidden="true">😍</span><b id="votes-2">–</b></button>
+            <button type="button" aria-label="No m’agrada" aria-describedby="votes-0" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="#45282a">
+              <defs><linearGradient id="ratingFace0" x2="0%" y2="100%"><stop stop-color="#ffd6ad"/><stop offset="1" stop-color="#ff8571"/></linearGradient></defs>
+              <circle cx="24" cy="25" r="22" fill="#c65947"/><circle cx="24" cy="23" r="21.5" fill="url(#ratingFace0)" stroke="#c65947" stroke-width="1.5"/>
+              <path d="M10 12Q15 6 22 6" fill="none" stroke="white" opacity=".65" stroke-width="3" stroke-linecap="round"/>
+              <g fill="#fa6657" opacity=".48"><ellipse cx="10" cy="29" rx="4" ry="2.5"/><ellipse cx="38" cy="29" rx="4" ry="2.5"/></g>
+              <path d="M10 19Q15 19 18 15M30 15Q33 19 38 19M17 35Q24 27 31 35" fill="none" stroke="#582e2c" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="2.3" ry="3"/><ellipse cx="33" cy="24" rx="2.3" ry="3"/></svg><b id="votes-0">–</b></button>
+            <button type="button" aria-label="Regular" aria-describedby="votes-1" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="#45282a">
+              <defs><linearGradient id="ratingFace1" x2="0%" y2="100%"><stop stop-color="#fff5a9"/><stop offset="1" stop-color="#ffc13e"/></linearGradient></defs>
+              <circle cx="24" cy="25" r="22" fill="#ce8222"/><circle cx="24" cy="23" r="21.5" fill="url(#ratingFace1)" stroke="#ce8222" stroke-width="1.5"/>
+              <path d="M10 12Q15 6 22 6" fill="none" stroke="white" opacity=".65" stroke-width="3" stroke-linecap="round"/>
+              <g fill="#fa6657" opacity=".48"><ellipse cx="10" cy="29" rx="4" ry="2.5"/><ellipse cx="38" cy="29" rx="4" ry="2.5"/></g>
+              <ellipse cx="15" cy="21" rx="2.6" ry="3.6"/><ellipse cx="33" cy="21" rx="2.6" ry="3.6"/><rect x="17" y="30" width="14" height="3" rx="1.5"/></svg><b id="votes-1">–</b></button>
+            <button type="button" aria-label="M’encanta" aria-describedby="votes-2" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="#45282a">
+              <defs><linearGradient id="ratingFace2" x2="0%" y2="100%"><stop stop-color="#c8ffb5"/><stop offset="1" stop-color="#5bd5a0"/></linearGradient></defs>
+              <circle cx="24" cy="25" r="22" fill="#218160"/><circle cx="24" cy="23" r="21.5" fill="url(#ratingFace2)" stroke="#218160" stroke-width="1.5"/>
+              <path d="M10 12Q15 6 22 6" fill="none" stroke="white" opacity=".65" stroke-width="3" stroke-linecap="round"/>
+              <g fill="#ff9e97" opacity=".88"><ellipse cx="10" cy="29" rx="4" ry="2.5"/><ellipse cx="38" cy="29" rx="4" ry="2.5"/></g>
+              <g transform="translate(15 21) rotate(-9)"><path d="M0 5C-3 2-8-1-6-5Q-4-9 0-5Q4-9 6-5C8-1 3 2 0 5Z" fill="#ec3655" stroke="#ad2849" stroke-width=".8"/></g><g transform="translate(33 21) rotate(9)"><path d="M0 5C-3 2-8-1-6-5Q-4-9 0-5Q4-9 6-5C8-1 3 2 0 5Z" fill="#ec3655" stroke="#ad2849" stroke-width=".8"/></g><path d="M14 29Q24 32 34 29C32 42 16 42 14 29Z"/><path d="M18 35Q24 31 30 35Q24 41 18 35" fill="#ff827c"/></svg><b id="votes-2">–</b></button>
           </div>
           <small role="status"></small>
         </section>

@@ -3043,8 +3043,25 @@ body.dueling :is(#game-guide,#streak-slot,#last-result,#status,#clock,#start,#re
 body.dueling #stage{filter:none!important;pointer-events:auto!important;opacity:1!important}
 body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{color:#fff}body.dueling .maduka-notice-toolbar{visibility:hidden}
 
-#duelPot{display:none}
-body.dueling #duelPot{display:inline-block;flex:none;background:linear-gradient(#fff4a8,#ffcd48);color:#163b30;border-radius:16px;padding:6px 12px;font:900 clamp(14px,2vw,21px) system-ui;box-shadow:0 3px #a16a17;font-variant-numeric:tabular-nums}
+#duelHud{display:none}
+body.dueling .stage .play-scorebar.maduka-hud{padding:0;background:#382d76;border-radius:18px;container-type:inline-size}
+body.dueling .maduka-hud :is(.hud-top,.hud-bottom){display:none}
+body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:center;text-align:center;padding:clamp(9px,2.1cqw,16px);row-gap:clamp(10px,1.6cqw,14px);color:#ddd7ff;font:800 clamp(10px,2cqw,13px)/1.2 system-ui;text-transform:uppercase;letter-spacing:.04em}
+#duelHud b{display:block;color:#fffcf1;font:900 clamp(21px,7cqw,38px)/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin-top:3px}
+#duelHud .dhDone{display:flex;align-items:center;justify-content:space-evenly;border-right:1px solid #766bad}
+#duelHud svg{width:clamp(28px,6cqw,48px);height:auto}
+@container(max-width:470px){#duelHud svg{display:none}}
+#duelHud #duelPot{color:#ffd459}
+#duelHud .dhTime{background:#25204d;color:var(--mint);border-radius:14px;padding:8px 0}
+#duelHud #dhClock{font-size:clamp(24px,8cqw,40px)}
+#duelHud .dhTrack{grid-column:1/-1;background:#25204d;border-radius:9px;overflow:hidden;height:10px}
+#dhFill{height:100%;border-radius:9px;transform-origin:left;background:var(--mint)}
+#duelHud.urgent .dhTime{background:#732338;color:#ffc3a9}
+#duelHud.urgent #dhFill{background:#ff805d}
+@media(prefers-reduced-motion:no-preference){
+#duelHud.urgent .dhTime{animation:dhBeat 1s ease-out 10}
+@keyframes dhBeat{from{box-shadow:0 0 0 2px #ff805d}to{box-shadow:0 0 0 5px transparent}}
+}
 @media(prefers-reduced-motion:no-preference){
 #result:not([hidden]) .dSeal,#pending:not([hidden]) .dSeal,#intro:not([hidden]) #count{animation:duelPop .38s ease-out}
 #result:not([hidden]) #awards{animation:duelPop .4s .12s both}
@@ -3173,10 +3190,14 @@ body.dueling #duelPot{display:inline-block;flex:none;background:linear-gradient(
               role="group"
               aria-labelledby="puzzle-title"
             >
-              <header class="play-scorebar maduka-hud"><div class="hud-top"><div id="player-summary" hidden aria-label="Perfil del jugador">
+              <header class="play-scorebar maduka-hud"><div id="duelHud" aria-label="Marcador del duel">
+<div class="dhDone"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="42" viewBox="0 0 48 42" fill="#FFD459"><rect x="17" y="1" width="14" height="12" rx="3"/><rect x="9" y="15" width="14" height="12" rx="3"/><rect x="25" y="15" width="14" height="12" rx="3"/><rect x="1" y="29" width="14" height="12" rx="3"/><rect x="17" y="29" width="14" height="12" rx="3"/><rect x="33" y="29" width="14" height="12" rx="3"/></svg><div>Resoltes<b id="dhSolved">0</b></div></div>
+<div class="dhGold">Al pot<b id="duelPot">0</b></div>
+<div class="dhTime"><span id="dhLabel">Temps</span><b id="dhClock" role="timer" aria-label="Temps restant">1:00</b></div>
+<div class="dhTrack" aria-hidden="true"><div id="dhFill"></div></div></div><div class="hud-top"><div id="player-summary" hidden aria-label="Perfil del jugador">
       <button type="button" class="player-avatar" id="maduka-avatar" aria-label="Canvia el teu avatar" title="Canvia el teu avatar"></button>
       <span class="player-details"><span class="player-name-row"><strong id="player-display-name"></strong><span id="player-display-grade"></span></span><span id="player-display-school"></span></span>
-    </div><strong id="duelPot">0</strong><div class="hud-points"><strong id="points">0 punts totals</strong></div></div><div class="hud-bottom"><div class="play-round">
+    </div><div class="hud-points"><strong id="points">0 punts totals</strong></div></div><div class="hud-bottom"><div class="play-round">
                   <h2 id="puzzle-title">Piràmide 1</h2>
                   <span id="score">0 resoltes</span>
                 </div><div class="play-time">
@@ -8358,7 +8379,8 @@ function board(){
  puzzle={rows:pyramid(baseFor(seed,me)),clues:[...baseClues],decimal:false,special93:false,levelMode:'base'};
  tiles=displayBoard($('pyramid-rows'),puzzle.rows,puzzle.clues,false);
  $('score').textContent=me+(me===1?' resolta':' resoltes');$('puzzle-title').textContent='⚔️ Duel · '+(me+1);
- $('duelPot').textContent=(me*800).toLocaleString('ca-ES')+' al pot';
+ $('dhSolved').textContent=me;
+ $('duelPot').textContent=(me*800).toLocaleString('ca-ES');
  if(phase==='arena')first()
 }
 function first(){tiles.filter(t=>!t.given&&!matches(t)).sort((a,b)=>a.floor-b.floor||a.col-b.col)[0]?.element.focus({preventScroll:true})}
@@ -8383,6 +8405,8 @@ function start(g){
  for(const e of document.querySelectorAll('aside,#maduka-avatar,#duelJump,.ranking-panel,.support-tools'))if(!e.inert){e.inert=true;saved.disabled.push(e)}
  stopClock();stopPieceMotions();specialShell.classList.remove('guide-waiting');stage.classList.remove('special-93');stage.inert=false;
  document.body.classList.add('dueling');puzzleStarted=true;
+ $('duelHud').classList.remove('urgent');$('dhLabel').textContent='Temps';$('dhClock').textContent='1:00';
+ $('dhFill').style.transform='scaleX(1)';
  seed=g.time;me=0;last=-1;
  $('opp').textContent=otherName;show('intro');board();
  duelCheck=()=>{
@@ -8406,12 +8430,17 @@ function start(g){
  stage.scrollIntoView({block:'center',behavior:'instant'});timer=setInterval(tick,40);tick()
 }
 function tick(){
- const n=Math.ceil((end-performance.now())/1000);
+ const left=Math.max(0,end-performance.now()),n=Math.ceil(left/1000);
+ if(left<=60000&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('dhFill').style.transform='scaleX('+(left/60000)+')';
  if(n===last&&n>0)return;last=n;
  if(n>60){const step=Math.min(3,n-60);$('count').textContent=step;$('dSteps').dataset.n=step;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('count').animate?.([{transform:'scale(.72)'},{transform:'scale(1)'}],{duration:240});return}
  if(n<=0){clearInterval(timer);elapsed.textContent='0:00';show('endwait');settle();return}
  if(phase==='intro'){show('arena');$('dExit').hidden=false;stage.scrollIntoView({block:'center',behavior:'instant'});first()}
- elapsed.textContent=formatTime(n);elapsed.classList.toggle('hot',n<=10)
+ elapsed.textContent=formatTime(n);
+ $('dhClock').textContent=elapsed.textContent;
+ $('duelHud').classList.toggle('urgent',n<=10);
+ $('dhLabel').textContent=n<=10?'Últims 10 s':'Temps';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('dhFill').style.transform='scaleX('+(n/60)+')'
 }
 
 let phase='lobby',timer,me,end,saved,last,seed,current='',otherName,peer,ws,offset=0,ready=false,available=new Set(),retry,failures=0,timeout,lastPing=0;

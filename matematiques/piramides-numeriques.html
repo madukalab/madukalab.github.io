@@ -3014,31 +3014,48 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 #online-list .duel-sword:active{transform:translateY(2px);box-shadow:none}
 #duel-reason{font:700 14px/1.35 system-ui;color:#26443a;background:#edf4e9;padding:9px;margin:6px 0;border-radius:10px}
 @media(max-width:520px){#online-table th:nth-child(4){font-size:0}#online-table th:nth-child(4)::after{content:"Punts";font-size:11px}#online-list .duel-sword{width:34px;height:33px}#online-list .duel-sword svg{width:22px;height:22px}}
-#dBox{position:fixed;z-index:2147483646;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,396px);padding:26px 15px;text-align:center;background:#fffdf6;color:#20382c;border:3px solid #184536;border-radius:24px;box-shadow:0 7px #184536,0 0 0 150vmax #142f2880}
-#dBox h2{margin:8px 0;font:900 25px system-ui}#dBox p{margin:12px auto;font:700 16px/1.5 system-ui}#dBox button{margin:6px}#dBox button:last-child{background:white}
-#dExit{margin:6px auto;font-size:13px;background:white}#dNote{font:600 14px system-ui;text-align:center}
+#dBox{position:fixed;z-index:2147483646;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,392px);max-height:94dvh;overflow:auto;box-sizing:border-box;text-align:center;background:#fffcf1;color:#25204d;border:3px solid;border-radius:28px;box-shadow:0 6px #25204d,0 0 0 150vmax #191438a8;font:700 16px system-ui;overflow-wrap:anywhere}
+#dBox>div{padding:0 21px 26px;--accent:#473491}
+#dBox #result[data-win=true]{--accent:#0c5448}
+#dBox .dHero{margin:0 -21px 19px;height:clamp(94px,19vh,146px);display:grid;place-items:center;background:repeating-conic-gradient(#ffffff0e 0deg 9deg,transparent 9deg 18deg),var(--accent)}
+#dBox .dSeal{height:clamp(70px,14vh,108px);width:clamp(70px,14vh,108px);display:flex;align-items:center;justify-content:center;background:#25204d;border:3px solid #ffd459;border-radius:50%;color:#ffd459;font:900 clamp(42px,9vh,70px)/1 system-ui}
+#dBox svg{width:90%;height:90%}
+#dBox #result:not([data-win=true]) svg,#dBox #result[data-win=true] #medal{display:none}
+#dBox #medal{font-size:42px}
+#dBox h2{margin:0;font:900 clamp(24px,7vw,33px)/1.16 system-ui}
+#dBox p{margin:10px 0 0;color:var(--accent);font:750 17px/1.3 system-ui}
+#dBox :is(.dInfo,#awards){margin:22px 0 0;padding:13px 8px;background:#ede8ff;color:#473491;border-radius:16px;font:700 15px system-ui}
+#dBox :is(.dInfo,#awards) strong{display:block;font:900 26px system-ui}
+#dBox #awards{background:#0c5448;color:white}
+#dBox #awards strong{color:#ffd459}
+#dBox #detail{font-size:12px;color:#496654}
+#dBox .dActions{display:flex;gap:12px;margin-top:24px}
+#dBox button{flex:1;min-width:0;background:#fffcf1;color:#25204d;border:2px solid;box-shadow:0 4px #25204d;padding:12px 3px;min-height:54px;font:850 clamp(14px,4vw,18px) system-ui}
+#dBox :is(#accept,#again){background:#ffd459}
+#dBox button:active{transform:translateY(3px);box-shadow:0 1px #25204d}
+#dBox button:focus-visible{outline:3px solid #825cef;outline-offset:3px}
+#dBox #endwait{padding-top:24px}
+#dBox #leave{margin-top:16px;padding-inline:16px}
+#dBox #dSteps{display:flex;gap:10px;margin:36px auto 16px;width:66%}
+#dSteps i{height:10px;flex:1;background:#dad3ee;border-radius:10px}
+#dBox #dSteps i:first-child,#dBox #dSteps[data-n="2"] i:nth-child(2),#dBox #dSteps[data-n="1"] i{background:#473491}
 body.dueling :is(#game-guide,#streak-slot,#last-result,#status,#clock,#start,#restart,#check,.hud-points,.lap-strip,#special-93-notice){display:none!important}
 body.dueling #stage{filter:none!important;pointer-events:auto!important;opacity:1!important}
 body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{color:#fff}body.dueling .maduka-notice-toolbar{visibility:hidden}
-#dBox #count{font:900 56px system-ui}#dBox #medal{font-size:38px}#dBox #awards{background:#e2efd2;border-radius:14px;padding:10px;font-weight:bold}
+
 #duelPot{display:none}
 body.dueling #duelPot{display:inline-block;flex:none;background:linear-gradient(#fff4a8,#ffcd48);color:#163b30;border-radius:16px;padding:6px 12px;font:900 clamp(14px,2vw,21px) system-ui;box-shadow:0 3px #a16a17;font-variant-numeric:tabular-nums}
-#dBox{max-height:90dvh;overflow:auto;background:radial-gradient(ellipse at top,#fff2bf,transparent 58%),#fffdf6;overflow-wrap:anywhere}
-#dBox #awards{background:linear-gradient(120deg,#123f35,#056c51);color:white;padding:16px}
-#awards strong{display:block;color:#ffda62;font:900 32px system-ui}
-#dBox #detail{font-size:13px;color:#496654}
-#dBox #count{color:#105844}
 @media(prefers-reduced-motion:no-preference){
-#result:not([hidden]) #medal,#intro:not([hidden]) #count{animation:duelPop .38s ease-out}
+#result:not([hidden]) .dSeal,#pending:not([hidden]) .dSeal,#intro:not([hidden]) #count{animation:duelPop .38s ease-out}
 #result:not([hidden]) #awards{animation:duelPop .4s .12s both}
 @keyframes duelPop{from{transform:scale(.75);opacity:0}70%{transform:scale(1.06)}to{transform:scale(1);opacity:1}}
 }
 </style>
 <div id=dBox hidden role=dialog aria-modal=true>
-<div id=pending hidden><h2 id=waiting></h2><p id=dStatus></p><button id=accept>Accepta</button><button id=cancel>Rebutja</button></div>
-<div id=intro hidden><strong id=self></strong> ⚔️ <strong id=opp></strong><div id=count></div></div>
+<div id=pending hidden><div class="dHero"><div class="dSeal"><svg aria-hidden="true" viewBox="0 0 92 92"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/><g transform="translate(92 0) scale(-1 1)"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/></g></svg></div></div><h2 id=waiting></h2><p id=dStatus></p><div id=dRules class=dInfo><strong>60 segons</strong>Base donada</div><div class=dActions><button id=cancel>Rebutja</button><button id=accept>Accepta</button></div></div>
+<div id=intro hidden><div class="dHero"><div class="dSeal"><span id=count></span></div></div><h2><strong id=self></strong> vs <strong id=opp></strong></h2><p id=dSchools></p><div class=dInfo><strong>Base donada</strong>60 segons</div><div id=dSteps aria-hidden=true><i></i><i></i><i></i></div></div>
 <div id=endwait hidden><h2>Temps!</h2><p>Esperant els dos resultats…</p><button id=leave>Torna al joc</button></div>
-<div id=result hidden><div id=medal></div><h2 id=dTitle></h2><p id=summary></p><div id=awards></div><p id=detail></p><button id=again>Revanxa</button><button id=back>Torna al joc</button></div></div>
+<div id=result hidden><div class="dHero"><div class="dSeal"><span id=medal></span><svg aria-hidden="true" viewBox="0 0 92 92"><path d="M30 22H10Q12 50 38 50M62 22H82Q80 50 54 50" fill="none" stroke="#FFE998" stroke-width="7"/><path d="M24 13H68Q69 52 51 58V70H64V79H28V70H41V58Q23 52 24 13" fill="#FFCD42"/><path d="M46 20L50 29L60 30L52 37L54 47L46 42L38 47L32 30L42 29Z" fill="#FFF7CD"/></svg></div></div><h2 id=dTitle></h2><p id=summary></p><div id=awards></div><p id=detail></p><div class=dActions><button id=back>Torna al joc</button><button id=again>Revanxa</button></div></div></div>
   <header class="site-header" id="site-header" inert>
     <a class="logo maduka-wordmark" href="./">MADUKA</a>
 
@@ -8391,7 +8408,7 @@ function start(g){
 function tick(){
  const n=Math.ceil((end-performance.now())/1000);
  if(n===last&&n>0)return;last=n;
- if(n>60){$('count').textContent=n-60;return}
+ if(n>60){const step=Math.min(3,n-60);$('count').textContent=step;$('dSteps').dataset.n=step;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('count').animate?.([{transform:'scale(.72)'},{transform:'scale(1)'}],{duration:240});return}
  if(n<=0){clearInterval(timer);elapsed.textContent='0:00';show('endwait');settle();return}
  if(phase==='intro'){show('arena');$('dExit').hidden=false;stage.scrollIntoView({block:'center',behavior:'instant'});first()}
  elapsed.textContent=formatTime(n);elapsed.classList.toggle('hot',n<=10)
@@ -8408,7 +8425,7 @@ function clear(){
  clearTimeout(timeout);restore();current='';show('lobby');paintPresence()
 }
 function inform(text){
- clear();$('waiting').textContent=text;$('dStatus').textContent='';$('accept').hidden=true;$('cancel').textContent='Torna al joc';show('pending')
+ clear();$('dRules').hidden=true;$('waiting').textContent=text;$('dStatus').textContent='';$('accept').hidden=true;$('cancel').textContent='Torna al joc';show('pending')
 }
 function cancel(){
  if(current&&phase!=='result')send('cancel',{id:current});
@@ -8463,7 +8480,11 @@ function onMessage(m){
   current=m.id;peer=m.peer;
   if(incoming)otherName=liveAliases.get(peer)?.name||onlineIndex.get(peer)?.name||'Un jugador';
   $('self').textContent=playerProfile.name;$('waiting').textContent=incoming?otherName+' et repta!':'Repte a '+otherName;
-  $('accept').hidden=!incoming;$('cancel').textContent=incoming?'Rebutja':'Cancel·la';$('dStatus').textContent=incoming?'⚔️ 60 segons':'Esperant resposta…';
+  $('accept').hidden=!incoming;$('cancel').textContent=incoming?'Rebutja':'Cancel·la';const rival=liveAliases.get(peer)||onlineIndex.get(peer)||{};
+  const school=rival.school?presenceSchool(rival.school):{};
+  $('dRules').hidden=false;
+  $('dStatus').textContent=incoming?[school.name||rival.school,school.town||rival.schoolTown].filter(Boolean).join(' · '):'Esperant resposta…';
+  $('dSchools').textContent=[playerProfile.school,school.name||rival.school].filter(Boolean).join(' · ');
   show('pending');paintPresence();timeout=setTimeout(()=>{if(current===m.id&&phase==='pending'){send('cancel',{id:current});inform('El repte ha caducat.')}},33000);return
  }
  if(!current||current!==m.id)return;
@@ -8472,9 +8493,9 @@ function onMessage(m){
  if(m.type==='start'){clearTimeout(timeout);start(m);return}
  if(m.type==='result'&&(phase==='arena'||phase==='endwait')){
   clearTimeout(timeout);const {mine,other,points}=m;
-  $('medal').textContent=mine>other?'🏆':mine===other?'🤝':'👏';
+  $('result').dataset.win=mine>other;$('medal').textContent=mine>other?'🏆':mine===other?'🤝':'👏';
   $('dTitle').textContent=mine>other?'Victòria!':mine===other?'Empat!':'Guanya '+otherName;
-  $('summary').textContent='Tu '+mine+' – '+other+' '+otherName;
+  $('summary').textContent=playerProfile.name+'   '+mine+' – '+other+'   '+otherName;
   const amount=document.createElement('strong');
   amount.textContent='+'+points.toLocaleString('ca-ES')+' punts';
   $('awards').replaceChildren(amount,'per a '+playerProfile.school);

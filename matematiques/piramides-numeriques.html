@@ -9172,13 +9172,19 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 #maduka-official-notice .mail-entry:after{content:'›';font-size:26px;grid-area:1/2/3/3;align-self:center}
 </style>
 <dialog id="maduka-official-notice" aria-labelledby="maduka-notice-title">
-<div class="notice-paper"><div class="notice-brand">MADUKA · COMUNICAT OFICIAL</div><h2 id="maduka-notice-title">📢 JA SOM 62 ESCOLES!</h2><div class="notice-rule" aria-hidden="true">❧ ───── ❧</div>
+<div class="notice-paper"><div class="notice-brand">MADUKA · COMUNICAT OFICIAL</div><h2 id="maduka-notice-title">⚔️ ESTRENEM EL MODE MULTIJUGADOR!</h2><div class="notice-rule" aria-hidden="true">❧ ───── ❧</div>
 <div class="notice-copy"></div><button type="button" autofocus>MOSTRAR TOT EL TEXT</button></div></dialog>
 <script id="maduka-official-notice-script">
 (()=>{
-const key='maduka:piramides:official-notice:2026-12-16:v1';
+const key='maduka:piramides:official-notice:2026-12-16:multijugador';
 const dialog=document.getElementById('maduka-official-notice'),copy=dialog.querySelector('.notice-copy'),button=dialog.querySelector('button');
 const lines=[
+['Ara pots reptar un alumne d’una altra escola a un duel de piràmides!',''],
+['Ves a «Jugadors en línia», tria un rival disponible i prem la icona de les espases que trobaràs al costat del seu nom. ⚔️',''],
+['Si guanyes, la teva escola s’emporta tots els punts que heu acumulat entre tots dos durant el duel! 🏆','notice-highlight'],
+['T’atreveixes a fer el primer duel?',''],
+['Equip Maduka','notice-sign']];
+const schools62=[
 ['Cada vegada som més els que ens atrevim amb les piràmides numèriques! 🥳',''],
 ['Animeu els vostres amics i amigues d’altres escoles a sumar-se al joc. Com més escoles siguem, més emocionant serà la competició i més renyit estarà el rànquing! 🏆',''],
 ['I estigueu ben atents… perquè aquest Nadal arriben novetats molt guapes que segur que us sorprendran! 🎄👀',''],
@@ -9204,7 +9210,8 @@ const previous=[
 ['Gràcies per formar part d’aquesta aventura!','notice-highlight'],
 ['L’equip de MADUKA','notice-sign']];
 const messages=[
-  ['2026-12-16','Ja som 62 escoles!',title.textContent,lines],
+  ['2026-12-16','Estrenem el mode multijugador!',title.textContent,lines],
+  ['2026-12-16','Ja som 62 escoles!','📢 JA SOM 62 ESCOLES!',schools62],
   ['2026-12-14','Jugadors en línia','Les vostres idees fan créixer el joc!',december14],
   ['2026-12-11','Ja som 56 escoles!','Seguim creixent!',previous.map(([t,c])=>[t.replace('53 escoles','56 escoles'),c])],
   ['2026-12-10','Ja som 53 escoles!','Seguim creixent!',previous]

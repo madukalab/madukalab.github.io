@@ -412,7 +412,8 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
 
 /* OPCIONS VOLUNTÀRIES */
 
-.timed-toggle, .marquez-mode-option {
+.timed-toggle, .marquez-mode-option, #nadal-mode {
+
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -424,6 +425,18 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   border-radius: 13px;
   background: var(--paper);
 }
+
+#nadal-mode:disabled {
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  opacity: 1;
+  background: linear-gradient(110deg, #fffdf6, #e4f5ea);
+  border-color: #aacfb9;
+  color: #15583f;
+}
+#nadal-mode small { color: #a22338; font-weight: 700; }
+#nadal-mode [aria-hidden] { font-size: 24px; }
 
 .timed-copy, .marquez-mode-copy { display: grid; gap: 5px; }
 .timed-copy strong, .marquez-mode-copy strong { font-size: 15px; }
@@ -3317,6 +3330,14 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
           hidden
         >
           So de motor: desactivat
+        </button>
+
+        <button id="nadal-mode" type="button" disabled>
+          <span class="marquez-mode-copy">
+            <strong>Mode Nadal</strong>
+            <small>Properament</small>
+          </span>
+          <span aria-hidden="true">🎄</span>
         </button>
 
 

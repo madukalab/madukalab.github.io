@@ -9299,7 +9299,7 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 </style>
 <style id="maduka-avatar-css">.maduka-hud #maduka-avatar,.maduka-avatar-choice{background-size:400% 200%;background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none;padding:0;cursor:pointer;aspect-ratio:1;flex-shrink:0}.maduka-hud #maduka-avatar{width:48px;height:48px;flex-basis:48px}
 @media(max-width:600px){.maduka-hud #maduka-avatar{width:36px;height:36px;flex-basis:36px}}
-#maduka-avatar-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto auto max(5vh,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px));max-width:none;max-height:90vh;max-height:90dvh;padding:0;border:1px solid #dfe6e2;border-radius:22px;background:#fff;color:#23372f;box-shadow:0 12px 48px #102e3440;overflow:hidden}
+#maduka-avatar-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto auto max(5vh,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px));max-width:none;height:min(258px,90vh);height:min(258px,90dvh);padding:0;border:1px solid #dfe6e2;border-radius:22px;background:#fff;color:#23372f;box-shadow:0 12px 48px #102e3440;overflow:hidden}
 @media(min-width:601px){#maduka-avatar-dialog{margin:auto}}
 #maduka-avatar-dialog[open]{display:flex;flex-direction:column}
 #maduka-avatar-dialog::backdrop{background:#10241f66}
@@ -9309,7 +9309,7 @@ body.marquez-theme .hud-bottom{border-color:#81505b}
 #avatar-categories svg{width:23px;height:23px}
 #avatar-categories button[aria-pressed=true]{background:#d1f2e3;color:#086346}
 #avatar-categories button:last-child{border-left:1px solid #d8e2dd}
-#avatar-items{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 14px 14px;max-height:min(345px,60vh);max-height:min(345px,60dvh)}
+#avatar-items{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 14px 14px;flex:1 1 0;min-height:0;scrollbar-gutter:stable}
 #avatar-items h3{margin:14px 2px 7px;font:700 14px/1.3 system-ui;text-align:left;color:#53675d}
 #avatar-items .maduka-avatar-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 #avatar-items button{width:100%;height:auto;background-size:400% 200%;background-repeat:no-repeat;aspect-ratio:1}
@@ -9328,7 +9328,7 @@ const b=document.getElementById('maduka-avatar'),d=document.getElementById('madu
 const nav=d.querySelector('#avatar-categories'),items=d.querySelector('#avatar-items');
 const sheets=[1,2,3,4].map(n=>'./assets/piramides-avatars-'+n+'.svg'),names=["Guineu","Robot","Drac","Astronauta","Ninja","Mag","Pirata","Mussol","Abella","Granota","Tauró","Tigre","Extraterrestre","Ieti","Cavaller","Os rentador","Camaleó","Panda","Pop","Esquelet","Foc","Gel","Guineu daurada","Guardià còsmic","Tió de Nadal","Guineu de Nadal","Pare Noel","Ren del nas vermell","Ninot de neu","Follet de Nadal","Galeta de gingebre","Pingüí de Nadal"];
 const categories=[
- ['Més utilitzats','M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 6v6l4 2'],
+ ['Més recents','M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 6v6l4 2'],
  ['Nadal','M12 2 5 10h3l-5 6h4l-3 3h16l-3-3h4l-5-6h3ZM12 19v3',[24,25,26,27,28,29,30,31]],
  ['Animals','M5 18Q5 16 9 12Q12 9 15 12Q19 16 19 18Q19 22 12 20Q5 22 5 18ZM3 8a2 2.5 0 1 0 .1 0M9 3a2 2.5 0 1 0 .1 0M15 3a2 2.5 0 1 0 .1 0M21 8a2 2.5 0 1 0 .1 0',[0,7,8,9,10,11,15,16,17,18,22]],
  ['Personatges','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8.5 9v1M15.5 9v1M7.5 14Q12 20 16.5 14',[1,3,4,5,6,14]],
@@ -9348,10 +9348,10 @@ function loadUsage(){
  historyKey='maduka.avatar.usage.v1:'+JSON.stringify(profile);
  try{usage=JSON.parse(localStorage.getItem(historyKey))||{}}catch{usage={}}
 }
-function frequent(){
- const ids=names.map((_,i)=>i).filter(i=>usage[i]?.count>0);
- ids.sort((a,b)=>usage[b].count-usage[a].count||usage[b].last-usage[a].last);
- return ids.length?ids.slice(0,6):[n];
+function recentAvatars(){
+ const ids=names.map((_,i)=>i).filter(i=>Number.isFinite(usage[i]?.last));
+ ids.sort((a,b)=>usage[b].last-usage[a].last);
+ return ids.length?ids.slice(0,12):[n];
 }
 function pick(i){
  loadUsage();
@@ -9367,10 +9367,10 @@ function render(active){
  items.replaceChildren();
  categories.forEach(([label,,ids],j)=>{
   nav.children[j].setAttribute('aria-pressed',String(j===active));
-  if(active&&active!==j)return;
+  if(active!==j)return;
   const heading=document.createElement('h3'),grid=document.createElement('div');
   heading.textContent=label;grid.className='maduka-avatar-grid';items.append(heading,grid);
-  (ids||frequent()).forEach(i=>{
+  (ids||recentAvatars()).forEach(i=>{
    const el=control(names[i],grid,()=>pick(i));el.className='maduka-avatar-choice';
    pos(el,i);el.setAttribute('aria-pressed',String(i===n));
   });

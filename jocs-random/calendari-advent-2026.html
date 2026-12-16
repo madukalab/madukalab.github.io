@@ -806,9 +806,9 @@ const challenges = [
     ]
   ],
   [
-    "Última finestreta! Inventa una celebració de cinc segons per quan s’encengui l’última estrella i fes-la.",
-    null,
-    "Prova un gest, un ritme o un crit de celebració."
+    "El tió ha amagat un nombre a la base d’una piràmide. D’esquerra a dreta hi ha un 6, un nombre secret i un 8. Cada casella és la suma de les dues de sota. Si al cim hi ha un 24, quin és el nombre secret?",
+    "5",
+    "El nombre del mig se suma dues vegades. Resta del 24 els dos nombres dels extrems i reparteix el que queda en dues parts iguals."
   ]
 ];
 const storageKey = "maduka-advent-2026";
@@ -938,14 +938,32 @@ function presentCard() {
     {transform:"none",opacity:1}
   ], {duration:480,easing:"cubic-bezier(.2,.72,.24,1)"});
 }
+function pendingDays() {
+  return challenges.slice(0, 23).map((_, i) => i + 1).filter(day => !solved.has(day));
+}
+function finalReady() {
+  return activeDay === 24 && dateKey(new Date()) >= unlockDate(24) && !pendingDays().length;
+}
 function openDoor(day) {
   activeDay = day;
   replay.hidden = !solved.has(day) || dateKey(new Date()) < unlockDate(day);
   const available = dateKey(new Date()) >= unlockDate(day);
   giftForm.hidden = true;
   if (day === 24 && available) {
-    openSchoolGift();
-    return;
+    const missing = pendingDays();
+    if (missing.length) {
+      title.textContent = "24 de desembre";
+      question.textContent = "Per descobrir el repte final, primer has d’encendre les 23 estrelles anteriors.";
+      document.querySelector("#scene-clue").hidden = true;
+      form.hidden = true;
+      replay.hidden = true;
+      delete feedback.dataset.success;
+      feedback.textContent = missing.length === 1 ? "Et falta el sobre " + missing[0] + "." :
+        "Et falten els sobres " + missing.slice(0, -1).join(", ") + " i " + missing.at(-1) + ".";
+      presentCard();
+      return;
+    }
+    if (solved.has(24)) return openSchoolGift();
   }
   title.textContent = day + " de desembre";
   question.textContent = available ? challenges[day - 1][0] : "Aquest sobre s’obrirà el " + day + " de desembre.";
@@ -1012,13 +1030,14 @@ async function rankingRequest(payload) {
 }
 
 async function openSchoolGift() {
+  if (!finalReady() || !solved.has(24)) return;
   title.textContent = "24 de desembre";
-  question.textContent = "Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
+  question.textContent = "Has encès les 24 estrelles! Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
   document.querySelector("#scene-clue").hidden = true;
   form.hidden = true;
   delete feedback.dataset.success;
   feedback.textContent = "";
-  presentCard();
+  if (!dialog.open) presentCard();
   try {
     const gift = getGift();
     if (gift?.sent) {
@@ -1056,7 +1075,7 @@ async function openSchoolGift() {
 
 giftForm.addEventListener("submit", async event => {
   event.preventDefault();
-  if (giftBusy || activeDay !== 24 || dateKey(new Date()) < unlockDate(24)) return;
+  if (giftBusy || !finalReady() || !solved.has(24) || giftForm.hidden) return;
   giftBusy = true;
   giftButton.disabled = true;
   const school = giftSchool.value;
@@ -1082,12 +1101,9 @@ giftForm.addEventListener("submit", async event => {
       }
       if (activeDay === 24 && dialog.open) {
         giftForm.hidden = true;
-        completeChallenge();
+        feedback.dataset.success = "";
+        document.querySelector("#close").focus();
         feedback.textContent = "Has regalat 100.000 punts a " + gift.school + "!";
-      } else {
-        solved.add(24);
-        localStorage.setItem(storageKey, JSON.stringify([...solved]));
-        refresh();
       }
     });
   } catch {
@@ -1101,6 +1117,7 @@ giftForm.addEventListener("submit", async event => {
 });
 
 function checkAnswer(response) {
+  if (form.hidden || (activeDay === 24 && !finalReady())) return;
   const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
   if (!valid) {
     feedback.textContent = "Prova-ho un altre cop!";
@@ -1110,6 +1127,7 @@ function checkAnswer(response) {
     return;
   }
   completeChallenge();
+  if (activeDay === 24) openSchoolGift();
 }
 function completeChallenge() {
   dialog.setAttribute("data-earned", "");

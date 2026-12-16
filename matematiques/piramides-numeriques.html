@@ -3021,6 +3021,18 @@ body.dueling :is(#game-guide,#streak-slot,#last-result,#status,#clock,#start,#re
 body.dueling #stage{filter:none!important;pointer-events:auto!important;opacity:1!important}
 body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{color:#fff}body.dueling .maduka-notice-toolbar{visibility:hidden}
 #dBox #count{font:900 56px system-ui}#dBox #medal{font-size:38px}#dBox #awards{background:#e2efd2;border-radius:14px;padding:10px;font-weight:bold}
+#duelPot{display:none}
+body.dueling #duelPot{display:inline-block;flex:none;background:linear-gradient(#fff4a8,#ffcd48);color:#163b30;border-radius:16px;padding:6px 12px;font:900 clamp(14px,2vw,21px) system-ui;box-shadow:0 3px #a16a17;font-variant-numeric:tabular-nums}
+#dBox{max-height:90dvh;overflow:auto;background:radial-gradient(ellipse at top,#fff2bf,transparent 58%),#fffdf6;overflow-wrap:anywhere}
+#dBox #awards{background:linear-gradient(120deg,#123f35,#056c51);color:white;padding:16px}
+#awards strong{display:block;color:#ffda62;font:900 32px system-ui}
+#dBox #detail{font-size:13px;color:#496654}
+#dBox #count{color:#105844}
+@media(prefers-reduced-motion:no-preference){
+#result:not([hidden]) #medal,#intro:not([hidden]) #count{animation:duelPop .38s ease-out}
+#result:not([hidden]) #awards{animation:duelPop .4s .12s both}
+@keyframes duelPop{from{transform:scale(.75);opacity:0}70%{transform:scale(1.06)}to{transform:scale(1);opacity:1}}
+}
 </style>
 <div id=dBox hidden role=dialog aria-modal=true>
 <div id=pending hidden><h2 id=waiting></h2><p id=dStatus></p><button id=accept>Accepta</button><button id=cancel>Rebutja</button></div>
@@ -3147,7 +3159,7 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
               <header class="play-scorebar maduka-hud"><div class="hud-top"><div id="player-summary" hidden aria-label="Perfil del jugador">
       <button type="button" class="player-avatar" id="maduka-avatar" aria-label="Canvia el teu avatar" title="Canvia el teu avatar"></button>
       <span class="player-details"><span class="player-name-row"><strong id="player-display-name"></strong><span id="player-display-grade"></span></span><span id="player-display-school"></span></span>
-    </div><div class="hud-points"><strong id="points">0 punts totals</strong></div></div><div class="hud-bottom"><div class="play-round">
+    </div><strong id="duelPot">0</strong><div class="hud-points"><strong id="points">0 punts totals</strong></div></div><div class="hud-bottom"><div class="play-round">
                   <h2 id="puzzle-title">Piràmide 1</h2>
                   <span id="score">0 resoltes</span>
                 </div><div class="play-time">
@@ -3663,7 +3675,8 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
       motion.onfinish=motion.oncancel=()=>{if(streakHudMotion===motion){streakHudMotion=null;hud.classList.remove('streak-pop');}};
     }
   }
-  let totalPoints = 0;
+  let totalPoints = 0, duelSessionBonus = 0;
+  const sessionScore = () => totalPoints + duelSessionBonus;
   let startedAt = 0;
   let pyramidStartedAt = 0;
   let puzzle;
@@ -5387,7 +5400,7 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
     shown.forEach(([id,e],i)=>{
       const self = id === localPresenceId;
       const school = e.school ? presenceSchool(e.school) : {};
-      const score = self ? totalPoints : liveScores[id];
+      const score = self ? sessionScore() : liveScores[id];
       const values = [e.name + (self ? ' · Tu' : ''), school.name || '—', school.town || e.schoolTown || '—', score == null ? '—' : Number(score).toLocaleString('ca-ES')];
       let item = onlineList.children[i];
       if (item?.dataset.key !== id) {
@@ -5430,13 +5443,13 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
     if (!presenceReady || !playerProfile || document.hidden || scoreTimer !== null) return;
     scoreTimer = setTimeout(() => {
       scoreTimer = null;
-      if (!presenceBusy && totalPoints !== lastSentPoints) syncPresence();
+      if (!presenceBusy && sessionScore() !== lastSentPoints) syncPresence();
     }, Math.max(0, 4000 - (Date.now() - lastWriteAttempt)));
   }
   async function syncPresence(poll = false) {
     if (!presenceReady || !playerProfile || document.hidden) return;
     if (presenceBusy) { if (!poll) presenceQueued = true; return; }
-    const snapshotPoints = totalPoints;
+    const snapshotPoints = sessionScore();
     const readOnly = poll && (snapshotPoints === lastSentPoints || !scoresSupported) && profilesSupported && Date.now()-lastSent < 35000;
     if (readOnly && (!panelVisible || Date.now()-lastRead < 4500)) return;
     if (poll && !profilesSupported && Date.now()-lastSent < 35000) return;
@@ -5472,7 +5485,7 @@ body.dueling #elapsed.hot{color:#d92716!important}body.dueling #puzzle-title{col
       clearTimeout(timeout);
       presenceBusy = false;
       if (presenceQueued) { presenceQueued = false; syncPresence(); }
-      else if (snapshotPoints !== totalPoints) scheduleScoreSync();
+      else if (snapshotPoints !== sessionScore()) scheduleScoreSync();
     }
   }
   function enablePresence() {
@@ -8328,6 +8341,7 @@ function board(){
  puzzle={rows:pyramid(baseFor(seed,me)),clues:[...baseClues],decimal:false,special93:false,levelMode:'base'};
  tiles=displayBoard($('pyramid-rows'),puzzle.rows,puzzle.clues,false);
  $('score').textContent=me+(me===1?' resolta':' resoltes');$('puzzle-title').textContent='⚔️ Duel · '+(me+1);
+ $('duelPot').textContent=(me*800).toLocaleString('ca-ES')+' al pot';
  if(phase==='arena')first()
 }
 function first(){tiles.filter(t=>!t.given&&!matches(t)).sort((a,b)=>a.floor-b.floor||a.col-b.col)[0]?.element.focus({preventScroll:true})}
@@ -8358,7 +8372,16 @@ function start(g){
  if(phase!=='arena'||performance.now()>=end)return;
  const fields=tiles.filter(t=>!t.given);
  for(const t of fields) t.element.classList.toggle('correct',matches(t));
- if(fields.every(matches)){record(fields);me++;board();return}
+ if(fields.every(matches)){record(fields);
+ const target=$('duelPot'),source=fields.find(t=>t.floor===2)?.element||fields[0].element;
+ const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(motion){
+  flyAward('+800',source,target,490);
+  for(const arc of [-50,-24,24,50])flyAward('',source,target,450,arc)
+ }
+ me++;board();
+ if(motion)target.animate?.([{scale:'1'},{scale:'1.13'},{scale:'1'}],{delay:425,duration:260});
+ return}
  const current=fields.find(t=>t.element===document.activeElement);
  if(current&&matches(current))first()
  };
@@ -8447,12 +8470,18 @@ function onMessage(m){
  if(m.type==='cancelled')return inform('El duel s’ha cancel·lat.');
  if(m.type==='failed')return inform('No s’ha pogut registrar el premi.');
  if(m.type==='start'){clearTimeout(timeout);start(m);return}
- if(m.type==='result'){
+ if(m.type==='result'&&(phase==='arena'||phase==='endwait')){
   clearTimeout(timeout);const {mine,other,points}=m;
   $('medal').textContent=mine>other?'🏆':mine===other?'🤝':'👏';
   $('dTitle').textContent=mine>other?'Victòria!':mine===other?'Empat!':'Guanya '+otherName;
   $('summary').textContent='Tu '+mine+' – '+other+' '+otherName;
-  $('awards').textContent='+'+points.toLocaleString('ca-ES')+' punts per a '+playerProfile.school;
+  const amount=document.createElement('strong');
+  amount.textContent='+'+points.toLocaleString('ca-ES')+' punts';
+  $('awards').replaceChildren(amount,'per a '+playerProfile.school);
+  if(mine>other&&Number.isSafeInteger(points)&&points>0){
+   duelSessionBonus+=points;
+   paintPresence();scheduleScoreSync()
+  }
   $('detail').textContent='Pot de '+((mine+other)*800).toLocaleString('ca-ES')+' punts · Rival +'+(other>mine?(other+mine)*800:other===mine?other*800:other*400).toLocaleString('ca-ES')+(mine!==me?' · Només compten les piràmides validades a temps.':'');
   restore();show('result')
  }

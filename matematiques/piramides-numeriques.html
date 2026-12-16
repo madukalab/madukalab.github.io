@@ -3040,9 +3040,12 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 #online-table tr>:last-child{padding:5px 2px;text-align:center}
 #online-list .duel-sword{display:inline-grid;place-items:center;vertical-align:middle;width:38px;height:36px;padding:4px;margin:2px 0 5px;border:2px solid #163b30;border-radius:11px;background:#ffda62;box-shadow:0 3px #163b30;color:#173c31;cursor:pointer}
 #online-list .duel-sword svg{width:24px;height:24px;display:block}
-#online-list .duel-sword[data-state="wait"]{background:#e5ebe8;color:#526960;border-color:#94aba0;box-shadow:0 2px #94aba0;cursor:help}
+#duel-toggle svg{width:26px;height:26px}
+#duel-toggle[aria-pressed="true"],#online-list .duel-sword[data-state="ready"]{background:linear-gradient(#56e69b,#16ba6b);color:#063920;border-color:#086638;box-shadow:0 3px #085831}
+#duel-toggle[aria-pressed="false"],#online-list .duel-sword[data-state="wait"]{background:linear-gradient(#ff8784,#fa474f);color:#590f19;border-color:#a01a2a;box-shadow:0 3px #871525}
+#online-list .duel-sword[data-state="wait"]{cursor:help}
 #online-list .duel-sword:focus-visible{outline:3px solid #7041d4;outline-offset:2px}
-#online-list .duel-sword[data-state="ready"]:hover{background:#ffbf31;transform:translateY(-1px)}
+#online-list .duel-sword[data-state="ready"]:hover{filter:brightness(1.08);transform:translateY(-1px)}
 #online-list .duel-sword:active{transform:translateY(2px);box-shadow:none}
 @media(max-width:520px){#online-table th:nth-child(4){font-size:0}#online-table th:nth-child(4)::after{content:"Punts";font-size:11px}#online-list .duel-sword{width:34px;height:33px}#online-list .duel-sword svg{width:22px;height:22px}}
 #dBox{position:fixed;z-index:2147483646;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,392px);max-height:94dvh;overflow:auto;box-sizing:border-box;text-align:center;background:#fffcf1;color:#25204d;border:3px solid;border-radius:28px;box-shadow:0 6px #25204d,0 0 0 150vmax #191438a8;font:700 16px system-ui;overflow-wrap:anywhere}
@@ -3335,7 +3338,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
       </section>
 
       <div class="maduka-challenge-column">
-        <div class="maduka-notice-toolbar"><button type="button" class="maduka-toolbar-button" data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog" aria-label="Informació del joc" title="Informació del joc"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#ffeac0" stroke="#795020" stroke-width="2"/><circle cx="16" cy="10" r="1.6" fill="#795020"/><path d="M16 14v8" stroke="#795020" stroke-width="3" stroke-linecap="round"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog" aria-label="Veure’n un exemple" title="Veure’n un exemple"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 8Q10 4 3 7v18q7-3 13 1 6-4 13-1V7q-7-3-13 1Z" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" stroke="#a87536" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" id="maduka-notice-mail" aria-label="Obre la bústia de missatges" title="Comunicats oficials" aria-haspopup="dialog" aria-controls="maduka-official-notice">
+        <div class="maduka-notice-toolbar"><button type="button" class="maduka-toolbar-button" id="duel-toggle" aria-pressed="true" aria-label="Disponible per a duels"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 19 8 4 3 3 4 8 19 22M17 25l8-8m-4 4 7 7m-2 1 3-3"/><path fill="white" d="M10 19 24 4 29 3 28 8 13 22Z"/><path d="M7 17l8 8m-4-4-7 7m2 1-3-3"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="info-dialog" aria-haspopup="dialog" aria-controls="info-dialog" aria-label="Informació del joc" title="Informació del joc"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#ffeac0" stroke="#795020" stroke-width="2"/><circle cx="16" cy="10" r="1.6" fill="#795020"/><path d="M16 14v8" stroke="#795020" stroke-width="3" stroke-linecap="round"/></svg></button><button type="button" class="maduka-toolbar-button" data-support-dialog="example-dialog" aria-haspopup="dialog" aria-controls="example-dialog" aria-label="Veure’n un exemple" title="Veure’n un exemple"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 8Q10 4 3 7v18q7-3 13 1 6-4 13-1V7q-7-3-13 1Z" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" stroke="#a87536" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" id="maduka-notice-mail" aria-label="Obre la bústia de missatges" title="Comunicats oficials" aria-haspopup="dialog" aria-controls="maduka-official-notice">
         <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="#f8df9c" stroke="#795020" stroke-width="1.8"/><path d="M4 24 13 15m15 9-9-9" fill="none" stroke="#b37c34" stroke-width="1.5"/><path d="m4 8 12 10L28 8" fill="#ffeac0" stroke="#795020" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="18" r="3" fill="#a84a37"/></svg>
         <span class="notice-unread" hidden aria-hidden="true"></span>
       </button><button type="button" class="maduka-toolbar-button" id="maduka-settings-button" aria-label="Configuració" title="Configuració" aria-haspopup="dialog" aria-controls="maduka-settings"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="#ffeac0" stroke="#795020" stroke-width="1.6"><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v3l3 3-3 5-4-1-3 2-1 3h-6l-1-3-3-2-4 1-3-5 3-3v-3l-3-3 3-5 4 1 3-2z"/><circle cx="16" cy="17" r="5" fill="#b78039"/></g></svg></button></div>
@@ -8534,6 +8537,33 @@ function tick(){
 }
 
 let phase='lobby',timer,me,end,saved,last,seed,current='',otherName,peer,ws,offset=0,ready=false,available=new Set(),retry,failures=0,timeout,lastPing=0;
+const toggle=$('duel-toggle');
+let enabled=true,preferenceKey='';
+function updateToggle(){
+ toggle.setAttribute('aria-pressed',String(enabled));
+ toggle.title=enabled?'Disponible per a duels. Clica per desactivar-los.':'Duels desactivats. Clica per activar-los.';
+}
+function syncAvailability(){
+ if(ready)send('visible',{visible:enabled&&!document.hidden});
+ if(!enabled)available.clear();
+ updateToggle();
+ paintPresence();
+}
+document.addEventListener('player-profile-ready',()=>{
+ preferenceKey='maduka:piramides:duels:'+rankingPlayerKey(playerProfile)+'|'+playerProfile.grade;
+ try{enabled=localStorage.getItem(preferenceKey)!=='off'}catch{enabled=true}
+ updateToggle();
+});
+toggle.onclick=()=>{
+ enabled=!enabled;
+ try{if(preferenceKey)localStorage.setItem(preferenceKey,enabled?'on':'off')}catch{}
+ syncAvailability();
+ if(enabled&&!ready)connect();
+};
+window.addEventListener('storage',e=>{
+ if(preferenceKey&&e.key===preferenceKey){enabled=e.newValue!=='off';syncAvailability()}
+});
+updateToggle();
 const baseFor=(t,i)=>[11,13,17,19].map((m,j)=>1+((t%m+i*[7,5,11,13][j]+i*i)%m)%9);
 function note(text){$('dNote').textContent=text;$('dNote').hidden=!text}
 function send(type,data={}){
@@ -8557,6 +8587,7 @@ function record(fields){
  send('solve',{id:current,index:me,answers:fields.sort((a,b)=>a.floor-b.floor||a.col-b.col).map(f=>Number(f.element.value))})
 }
 function challenge(id,name){
+ if(!enabled)return;
  if(!ready||!available.has(id))return inform('El rival ja no està disponible.');
  if(special93Active||transition!==null)return note('Acaba el repte actual abans del duel.');
  peer=id;otherName=name;note('');send('ask',{to:id})
@@ -8566,28 +8597,31 @@ duelButtons=(cell,id,e,self)=>{
  let b=cell.querySelector('button');
  if(!b){
   b=document.createElement('button');b.type='button';b.className='duel-sword';
-  b.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 19 8 4 3 3 4 8 19 22M17 25l8-8m-4 4 7 7m-2 1 3-3"/><path fill="white" d="M10 19 24 4 29 3 28 8 13 22Z"/><path d="M7 17l8 8m-4-4-7 7m2 1-3-3"/></svg>';
+  b.append(toggle.firstElementChild.cloneNode(true));
   cell.replaceChildren(b)
  }
- const reason=e.school&&playerProfile&&duelSchoolKey(e.school)===duelSchoolKey(playerProfile.school)
+ const reason=!enabled?'Activa les espases per participar en duels.':e.school&&playerProfile&&duelSchoolKey(e.school)===duelSchoolKey(playerProfile.school)
   ?'Els duels són entre escoles diferents.'
-  :current?'Ja tens un duel en curs.':!ready?'Encara no tens connexió amb els duels.':!available.has(id)?'Aquest jugador no està disponible. Tots dos heu de tenir el joc actualitzat i obert en primer pla.':'';
+  :current?'Ja tens un duel en curs.':!ready?'Encara no tens connexió amb els duels.':!available.has(id)?'Aquest jugador no està disponible per a duels.':'';
+ b.setAttribute('aria-disabled',String(Boolean(reason)));
  b.dataset.state=reason?'wait':'ready';
  b.title=reason||'Repta '+e.name;
  b.setAttribute('aria-label',reason?'Duel amb '+e.name+'. '+reason:b.title);
- b.onclick=()=>{if(!reason)challenge(id,e.name);else if(!ready)connect()}
+ b.onclick=()=>{if(!reason)challenge(id,e.name);else if(enabled&&!ready)connect()}
 };
 function onMessage(m){
  lastPing=Date.now();
  if(m.type==='pong'){offset=m.now-(Date.now()+m.sent)/2;return}
- if(m.type==='ready'){ready=true;failures=0;note('');offset=m.now-Date.now();send('ping',{sent:Date.now()});if(document.hidden)send('visible',{visible:false})}
+ if(m.type==='ready'){ready=true;failures=0;note('');offset=m.now-Date.now();send('ping',{sent:Date.now()});if(!enabled||document.hidden)send('visible',{visible:false})}
  if(m.totals){
   duelTotals.clear();for(const [k,v] of Object.entries(m.totals))if(Number.isSafeInteger(v)&&v>0)duelTotals.set(k,v);
   duelRender?.();return
  }
- if(m.type==='list'){available=new Set(m.ids);paintPresence();return}
+ if(m.type==='list'){available=new Set(enabled?m.ids:[]);paintPresence();return}
+ if(m.type==='unavailable'&&!enabled)return;
  if(m.type==='unavailable')return inform('Aquest rival no està disponible. Torna-ho a provar en uns segons.');
  if(m.type==='invite'||m.type==='pending'){
+  if(!enabled){send('cancel',{id:m.id});return}
   const incoming=m.type==='invite';
   if(incoming&&phase==='result'&&peer===m.peer)clear();
   if(current||phase!=='lobby'||special93Active||transition!==null||document.hidden||document.querySelector('dialog[open]')){send('cancel',{id:m.id});return}
@@ -8643,7 +8677,7 @@ function connect(){
  }
 }
 duelConnect=connect;
-document.addEventListener('visibilitychange',()=>{if(ready)send('visible',{visible:!document.hidden});else if(!document.hidden)connect()});
+document.addEventListener('visibilitychange',()=>{if(ready)send('visible',{visible:enabled&&!document.hidden});else if(!document.hidden)connect()});
 setInterval(()=>{if(!ready||document.hidden)return;if(Date.now()-lastPing>90000)ws.close();else send('ping',{sent:Date.now()})},25000);
 window.addEventListener('pagehide',()=>ws?.close());
 window.addEventListener('pageshow',()=>{if(playerProfile)connect()});

@@ -6353,7 +6353,8 @@ document.addEventListener('visibilitychange', () => {
     // Els municipis diferents es mantenen separats.
 
     const schoolGroups = [
-  ["Institut Escola El Pi Gros · Sant Cebrià de Vallalta",["Insitut-escola Pi gros · De Sant Cebrià","Institut Escola Pi Gros · Sant Cebrià de Vallalta","IE El Pi Gros · Sant Cebrià de Vallalta"]],
+  ["Escola Riudellots de la Selva · Riudellots de la Selva",["Escola Riudellots de la Selva"]],
+  ["Institut Escola El Pi Gros · Sant Cebrià de Vallalta",["ie pigros · sant cebria de vallalta","Insitut-escola Pi gros · De Sant Cebrià","Institut Escola Pi Gros · Sant Cebrià de Vallalta","IE El Pi Gros · Sant Cebrià de Vallalta"]],
   ["Escola Puig d'Arques · Cassà de la Selva",["perdona,registra l'escola · Puig D'arques de Cassà de la selva"]],
   ["Escola Sant Jordi · Vilanova i la Geltrú",[]],
   ["Escola Mare de Déu de Montserrat · Les Borges Blanques",[]],
@@ -6566,6 +6567,7 @@ document.addEventListener('visibilitychange', () => {
   [
     "Escola Jaume Balmes · Santa Bàrbara",
     [
+      "SANTA BARBARA ESC0LA JAUME BALMES · CATALUNYA",
       "Jaume Balmes Santa Bàrbara",
       "Jaume Balmes de Santa Bàrbara",
       "Jaume Balmes Santa"
@@ -6715,6 +6717,7 @@ document.addEventListener('visibilitychange', () => {
   [
     "Escola Sot del Camp · Sant Vicenç de Montalt",
     [
+      "escoloa sot del camp · sant vicenç de montalt",
       "Sot del Camp · Sant Vicenç de Montalt",
       "Escola Sot de Camp · Sant Vicens de Montalt", "escolasotdelcamp · sant viçents de montalt"
     ]
@@ -6748,6 +6751,7 @@ document.addEventListener('visibilitychange', () => {
   [
     "Escola Sant Jordi · Pineda de Mar",
     [
+      "Ecola sant jordi · Pineda de mar",
       "Escola Sant Jordi · Pineda de mar"
     ]
   ],
@@ -6828,6 +6832,7 @@ document.addEventListener('visibilitychange', () => {
     function canonicalSchool(value, suppliedTown = '') {
       const clean = String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
       if (!clean) return 'Escola no indicada';
+      if (/^perwue ho vols · .*el cole es carles iii es de la rapita$/i.test(clean)) return 'Escola Carles III';
 
       // Les equivalències revisades tenen prioritat.
       const exact = aliases.get(schoolKey(clean));
@@ -6888,6 +6893,7 @@ document.addEventListener('visibilitychange', () => {
     const hiddenSchools = new Set(
     [
       'Yousuf67676767676767 · Escola Josep Masclans',
+      "arqus · arque cervera", "ca · 67",
       'carlesii · les borges', 'si · si', 'c · carles iii', 'Jau · Ce', // Pendent d’identificar, sense eliminar puntuacions.
       'Prova · Prova',
       "Esc de prova · Lliçà d'Amunt",
@@ -7094,6 +7100,7 @@ document.addEventListener('visibilitychange', () => {
 
 
     const schoolTowns = {
+      "Escola Riudellots de la Selva · Riudellots de la Selva": "Riudellots de la Selva",
       "Institut Escola El Pi Gros · Sant Cebrià de Vallalta": "Sant Cebrià de Vallalta",
       "Escola Puig d'Arques · Cassà de la Selva": "Cassà de la Selva",
       "Escola Sant Jordi · Vilanova i la Geltrú": "Vilanova i la Geltrú",
@@ -7612,9 +7619,9 @@ document.addEventListener('visibilitychange', () => {
     let territoryExpanded = false;
     const provinceTowns = {
       Lleida: ['Sant Guim de Freixenet','Lleida','Aitona','Tremp','Guissona','Torres de Segre','Almacelles','Ivars d’Urgell','Torà','Les Borges Blanques','Juneda','Cervera','Ponts','Fondarella','Torregrossa','Albatàrrec','Artesa de Segre'],
-      Barcelona: ['Santa Coloma de Gramenet','El Prat de Llobregat',"Vallbona d'Anoia",'Vilanova i la Geltrú','Cornellà de Llobregat','Mataró','Vic','La Garriga','Calella','Malgrat de Mar','Pineda de Mar','Sant Vicenç de Montalt','Arenys de Mar','Santa Susanna','La Llagosta','Sitges','Òdena','Igualada'],
+      Barcelona: ['Sant Cebrià de Vallalta','Santa Coloma de Gramenet','El Prat de Llobregat',"Vallbona d'Anoia",'Vilanova i la Geltrú','Cornellà de Llobregat','Mataró','Vic','La Garriga','Calella','Malgrat de Mar','Pineda de Mar','Sant Vicenç de Montalt','Arenys de Mar','Santa Susanna','La Llagosta','Sitges','Òdena','Igualada'],
       Tarragona: ['Santa Oliva','Montbrió del Camp','Tarragona','Pla de Santa Maria','Valls','Montblanc','Deltebre','La Ràpita','Amposta','Santa Bàrbara'],
-      Girona: ['Cassà de la Selva','Girona','Fornells de la Selva']
+      Girona: ['Riudellots de la Selva','Cassà de la Selva','Girona','Fornells de la Selva']
     };
     const provinceByTown = new Map(Object.entries(provinceTowns).flatMap(([province,towns])=>towns.map(t=>[mapTownKey(t),province])));
     function territoryTotals(mode) {

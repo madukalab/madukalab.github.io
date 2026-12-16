@@ -3208,7 +3208,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
             <div id="online-viewport" tabindex="0" role="region" aria-label="Jugadors en línia. Desplaça’t per veure tots els jugadors.">
             <table id="online-table" aria-labelledby="presence-title">
               <colgroup><col style="width:29%"><col style="width:29%"><col style="width:23%"><col style="width:19%"></colgroup>
-              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts de la partida</th></tr></thead>
+              <thead><tr><th scope="col">Usuari</th><th scope="col">Escola</th><th scope="col">Població</th><th scope="col">Punts en directe</th></tr></thead>
               <tbody id="online-list"></tbody>
             </table>
             </div>
@@ -4688,6 +4688,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
 
       totalPoints += earned;
       if (panelVisible && presenceReady) paintPresence();
+      scheduleScoreSync();
       if(registrationFeedback==='success'&&totalPoints!==registeredPoints)registrationFeedback='';
       updateRegistrationButton();
       if (!special) animateNormalAward(earned);
@@ -5391,13 +5392,26 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
     });
   }
   let lastSent = 0, lastRead = 0, panelVisible = false, profilesSupported = false;
+  let scoreTimer = null, lastWriteAttempt = 0;
+  // Agrupa encerts ràpids i envia sempre el total més recent de la partida.
+  function scheduleScoreSync() {
+    if (!presenceReady || !playerProfile || document.hidden || scoreTimer !== null) return;
+    scoreTimer = setTimeout(() => {
+      scoreTimer = null;
+      if (!presenceBusy && totalPoints !== lastSentPoints) syncPresence();
+    }, Math.max(0, 4000 - (Date.now() - lastWriteAttempt)));
+  }
   async function syncPresence(poll = false) {
     if (!presenceReady || !playerProfile || document.hidden) return;
     if (presenceBusy) { if (!poll) presenceQueued = true; return; }
     const snapshotPoints = totalPoints;
     const readOnly = poll && (snapshotPoints === lastSentPoints || !scoresSupported) && profilesSupported && Date.now()-lastSent < 35000;
-    if (readOnly && (!panelVisible || Date.now()-lastRead < 9000)) return;
+    if (readOnly && (!panelVisible || Date.now()-lastRead < 4500)) return;
     if (poll && !profilesSupported && Date.now()-lastSent < 35000) return;
+    if (!readOnly) {
+      if (poll && Date.now()-lastWriteAttempt < 4000) return;
+      lastWriteAttempt = Date.now();
+    }
     presenceBusy = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -5425,6 +5439,7 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       clearTimeout(timeout);
       presenceBusy = false;
       if (presenceQueued) { presenceQueued = false; syncPresence(); }
+      else if (snapshotPoints !== totalPoints) scheduleScoreSync();
     }
   }
   function enablePresence() {
@@ -5443,10 +5458,10 @@ body:not(.marquez-theme) .normal-number-flight.is-points { background:#f6d46e; c
       new IntersectionObserver(([entry])=>{
         panelVisible=entry.isIntersecting;
         if (panelVisible) paintPresence();
-        if (panelVisible && Date.now()-lastRead>5000 && !presenceBusy) syncPresence();
+        if (panelVisible && Date.now()-lastRead>5000 && !presenceBusy) syncPresence(true);
       }).observe(presencePanel);
     } else { panelVisible=true; paintPresence(); }
-    setInterval(()=>syncPresence(true), 10000);
+    setInterval(()=>syncPresence(true), 5000);
     syncPresence();
   }
 

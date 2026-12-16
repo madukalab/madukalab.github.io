@@ -426,6 +426,15 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   background: var(--paper);
 }
 
+#game-rating{padding:13px;border:1px solid #d5c6a9;border-radius:13px;text-align:center;background:linear-gradient(140deg,#fffdf5,#f8efd9);color:#493722}
+#game-rating div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 7px}
+#game-rating button{display:grid;justify-items:center;gap:4px;padding:7px 0;border-radius:12px;border:1px solid #d9cdb5;background:#fffdf8;color:inherit;font:inherit;cursor:pointer;box-shadow:0 2px #dfd1b5}
+#game-rating span{font-size:clamp(24px,2.4vw,32px);line-height:1.2}
+#game-rating b{font-size:14px;font-variant-numeric:tabular-nums}
+#game-rating small{display:block;font:600 12px/1.35 system-ui}
+#game-rating button:enabled:hover,#game-rating button:focus-visible{outline:2px solid #518568}
+#game-rating button:disabled{opacity:1;cursor:default}
+#game-rating button[aria-pressed=true]{background:#dcf6de;border-color:#288655;box-shadow:0 2px #288655;color:#145333}
 #nadal-mode:disabled {
   font: inherit;
   text-align: left;
@@ -3414,7 +3423,15 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
           <span aria-hidden="true">🎄</span>
         </button>
 
-
+        <section id="game-rating" aria-labelledby="rating-title">
+          <strong id="rating-title">Què et sembla el joc?</strong>
+          <div>
+            <button type="button" aria-label="No m’agrada" aria-describedby="votes-0" aria-pressed="false"><span aria-hidden="true">😞</span><b id="votes-0">–</b></button>
+            <button type="button" aria-label="Regular" aria-describedby="votes-1" aria-pressed="false"><span aria-hidden="true">😐</span><b id="votes-1">–</b></button>
+            <button type="button" aria-label="M’encanta" aria-describedby="votes-2" aria-pressed="false"><span aria-hidden="true">😍</span><b id="votes-2">–</b></button>
+          </div>
+          <small role="status">Un vot per partida</small>
+        </section>
       </aside>
       </div>
     </div>
@@ -5974,6 +5991,41 @@ let registrationFeedbackTimer = null;
 let registrationMessage = 'Registrant…';
 let registrationRetryTimer = null;
 const registrationSessionId = globalThis.crypto?.randomUUID?.() || ('game-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2).padEnd(12,'0'));
+function initGameRating(){
+  const panel=document.getElementById('game-rating');
+  const buttons=[...panel.querySelectorAll('button')];
+  const status=panel.querySelector('small');
+  const url='https://maduka-mat.marcteixidopau.workers.dev/duels/v1/ratings';
+  let request=0;
+  async function sync(face=null){
+    const current=++request;
+    const voting=face!==null;
+    if(voting){
+      buttons.forEach(b=>b.disabled=true);
+      status.textContent='Enviant el vot…';
+    }
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(url,{signal:controller.signal,...(voting?{method:'POST',body:registrationSessionId+':'+face}:{})});
+      if(!response.ok)throw Error();
+      const {counts,chosen}=await response.json();
+      if(current!==request)return;
+      if(!Array.isArray(counts)||counts.length!==3||!counts.every(Number.isSafeInteger)||(voting&&![0,1,2].includes(chosen)))throw Error();
+      buttons.forEach((b,i)=>{
+        b.querySelector('b').textContent=counts[i].toLocaleString('ca-ES');
+        b.setAttribute('aria-pressed',String(i===chosen));
+      });
+      if(voting)status.textContent='Gràcies pel teu vot!';
+    }catch{
+      if(current!==request)return;
+      buttons.forEach(b=>b.disabled=false);
+      status.textContent=voting?'Torna a clicar per confirmar el vot.':'Recompte no disponible';
+    }finally{clearTimeout(timeout)}
+  }
+  buttons.forEach((b,i)=>b.addEventListener('click',()=>sync(i)));
+  sync();
+}
 const registrationQueueKey = 'maduka:piramides:pending-scores:v1';
 let registrationQueue = readRegistrationQueue();
 
@@ -6264,6 +6316,7 @@ document.addEventListener('visibilitychange', () => {
       schoolTown
     });
 
+    initGameRating();
     if (!presenceReady) enablePresence();
     else { showLocalPresence(); syncPresence(); }
     get('player-display-name').textContent = name;

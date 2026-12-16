@@ -9297,7 +9297,95 @@ body.marquez-theme .stage .maduka-hud #points{background:#962232;color:#ffe19c}
 body.marquez-theme .hud-bottom{border-color:#81505b}
 @media(max-width:600px){body .stage .play-scorebar.maduka-hud{padding:8px;gap:7px}.hud-top,.hud-bottom{gap:7px}.maduka-hud .player-avatar{flex-basis:30px;height:30px}.maduka-hud .player-avatar svg{width:20px;height:20px}.maduka-hud #player-display-name{font-size:16px}.maduka-hud #player-display-school{font-size:11px}.maduka-hud .player-name-row{gap:4px}body .stage .maduka-hud #points{font-size:clamp(13px,3.8vw,18px);padding:7px 6px}}
 </style>
-<style id="maduka-avatar-css">.maduka-hud #maduka-avatar,.maduka-avatar-choice{background-size:400% 200%;background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none;padding:0;cursor:pointer;aspect-ratio:1;flex-shrink:0}.maduka-hud #maduka-avatar{width:48px;height:48px;flex-basis:48px}.maduka-avatar-dialog{border:0;border-radius:20px;padding:20px;background:#f4f7ed;color:#304c3d;max-width:calc(100vw - 24px);box-sizing:border-box}.maduka-avatar-dialog::backdrop{background:#0008}.maduka-avatar-dialog h3{margin:12px 0 8px;font-size:16px;text-align:left}#avatar-winter{display:grid;grid-template-columns:repeat(4,minmax(0,68px));gap:8px;justify-content:center;background:#d9ece1;padding:8px;border-radius:16px}.maduka-avatar-grid{display:grid;grid-template-columns:repeat(6,minmax(0,68px));gap:8px}.maduka-avatar-choice{width:100%;height:auto;border-radius:12px}.maduka-avatar-choice[aria-pressed=true]{outline:3px solid #31834d}.maduka-avatar-dialog h2{margin:0 0 12px;font-size:20px}.maduka-avatar-close{margin-top:14px;width:100%;padding:8px;cursor:pointer}@media(max-width:600px){.maduka-hud #maduka-avatar{width:36px;height:36px;flex-basis:36px}} .maduka-avatar-dialog{max-height:85vh;overflow:auto}.maduka-avatar-choice{min-width:0}@media(max-width:480px){.maduka-avatar-grid{grid-template-columns:repeat(4,minmax(0,60px))}}</style><dialog class="maduka-avatar-dialog" id="maduka-avatar-dialog"><h2>Tria el teu avatar</h2><h3>🎄 Nadal</h3><div id="avatar-winter"></div><h3>Clàssics</h3><div class="maduka-avatar-grid"></div><button type="button" class="maduka-avatar-close">Tanca</button></dialog><script>(()=>{const b=document.getElementById('maduka-avatar'),d=document.getElementById('maduka-avatar-dialog'),g=d.querySelector('.maduka-avatar-grid'),winter=d.querySelector('#avatar-winter'),sheets=[1,2,3,4].map(n=>'./assets/piramides-avatars-'+n+'.svg'),names=["Guineu","Robot","Drac","Astronauta","Ninja","Mag","Pirata","Mussol","Abella","Granota","Tauró","Tigre","Extraterrestre","Ieti","Cavaller","Os rentador","Camaleó","Panda","Pop","Esquelet","Foc","Gel","Guineu daurada","Guardià còsmic","Tió de Nadal","Guineu de Nadal","Pare Noel","Ren del nas vermell","Ninot de neu","Follet de Nadal","Galeta de gingebre","Pingüí de Nadal"];let n=Math.floor(Math.random()*24);const key='maduka.avatar.v2';try{const v=localStorage.getItem(key);if(v!==null&&/^\d{1,2}$/.test(v)&&Number(v)<names.length)n=Number(v)}catch(e){}const pos=(el,i)=>{el.style.backgroundImage='url("'+sheets[Math.floor(i/8)]+'")';el.style.backgroundPosition=((i%4)*100/3)+'% '+(Math.floor((i%8)/4)*100)+'%'};function choose(i){n=i;pos(b,i);b.dataset.avatar=String(i);b.title='Canvia el teu avatar';try{localStorage.setItem(key,String(i))}catch(e){}[...g.children,...winter.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))}function populateAvatars(){if(g.children.length)return;names.forEach((name,i)=>{const el=document.createElement('button');el.type='button';el.className='maduka-avatar-choice';el.setAttribute('aria-label',name);el.title=name;pos(el,i);el.addEventListener('click',()=>{choose(i);d.close();document.dispatchEvent(new Event('maduka-avatar-change'))});el.setAttribute('aria-pressed',String(i===n));(i>=24?winter:g).appendChild(el)})}choose(n);b.addEventListener('click',()=>{populateAvatars();if(!d.open)d.showModal()});d.querySelector('.maduka-avatar-close').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()})})();</script><style id="maduka-official-notice-style">
+<style id="maduka-avatar-css">.maduka-hud #maduka-avatar,.maduka-avatar-choice{background-size:400% 200%;background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none;padding:0;cursor:pointer;aspect-ratio:1;flex-shrink:0}.maduka-hud #maduka-avatar{width:48px;height:48px;flex-basis:48px}
+@media(max-width:600px){.maduka-hud #maduka-avatar{width:36px;height:36px;flex-basis:36px}}
+#maduka-avatar-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto auto max(5vh,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px));max-width:none;max-height:90vh;max-height:90dvh;padding:0;border:1px solid #dfe6e2;border-radius:22px;background:#fff;color:#23372f;box-shadow:0 12px 48px #102e3440;overflow:hidden}
+@media(min-width:601px){#maduka-avatar-dialog{margin:auto}}
+#maduka-avatar-dialog[open]{display:flex;flex-direction:column}
+#maduka-avatar-dialog::backdrop{background:#10241f66}
+#maduka-avatar-dialog button{appearance:none;display:grid;place-items:center;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:12px;box-shadow:none;background-color:transparent;color:#60716c;cursor:pointer}
+#avatar-categories{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 10px;background:#f4f7f6;border-bottom:1px solid #e3ebe6}
+#avatar-categories button{height:40px;background-image:none}
+#avatar-categories svg{width:23px;height:23px}
+#avatar-categories button[aria-pressed=true]{background:#d1f2e3;color:#086346}
+#avatar-categories button:last-child{border-left:1px solid #d8e2dd}
+#avatar-items{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 14px 14px;max-height:min(345px,60vh);max-height:min(345px,60dvh)}
+#avatar-items h3{margin:14px 2px 7px;font:700 14px/1.3 system-ui;text-align:left;color:#53675d}
+#avatar-items .maduka-avatar-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#avatar-items button{width:100%;height:auto;background-size:400% 200%;background-repeat:no-repeat;aspect-ratio:1}
+#avatar-items button[aria-pressed=true]{box-shadow:0 0 0 2px #12855e}
+#maduka-avatar-dialog button:focus-visible{outline:2px solid #3167cd;outline-offset:1px}
+@media(hover:hover){#maduka-avatar-dialog button:hover{background-color:#e2eee8;color:#183b2c}#avatar-items button:hover{transform:scale(1.07)}}
+@media(max-width:360px){#avatar-items{padding-inline:9px}#avatar-items .maduka-avatar-grid{gap:3px}}
+</style>
+<dialog id="maduka-avatar-dialog" class="maduka-avatar-dialog" aria-label="Tria el teu avatar">
+<div id="avatar-categories" role="group" aria-label="Categories d’avatars"></div>
+<div id="avatar-items"></div>
+</dialog>
+<script>
+(()=>{
+const b=document.getElementById('maduka-avatar'),d=document.getElementById('maduka-avatar-dialog');
+const nav=d.querySelector('#avatar-categories'),items=d.querySelector('#avatar-items');
+const sheets=[1,2,3,4].map(n=>'./assets/piramides-avatars-'+n+'.svg'),names=["Guineu","Robot","Drac","Astronauta","Ninja","Mag","Pirata","Mussol","Abella","Granota","Tauró","Tigre","Extraterrestre","Ieti","Cavaller","Os rentador","Camaleó","Panda","Pop","Esquelet","Foc","Gel","Guineu daurada","Guardià còsmic","Tió de Nadal","Guineu de Nadal","Pare Noel","Ren del nas vermell","Ninot de neu","Follet de Nadal","Galeta de gingebre","Pingüí de Nadal"];
+const categories=[
+ ['Més utilitzats','M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 6v6l4 2'],
+ ['Nadal','M12 2 5 10h3l-5 6h4l-3 3h16l-3-3h4l-5-6h3ZM12 19v3',[24,25,26,27,28,29,30,31]],
+ ['Animals','M5 18Q5 16 9 12Q12 9 15 12Q19 16 19 18Q19 22 12 20Q5 22 5 18ZM3 8a2 2.5 0 1 0 .1 0M9 3a2 2.5 0 1 0 .1 0M15 3a2 2.5 0 1 0 .1 0M21 8a2 2.5 0 1 0 .1 0',[0,7,8,9,10,11,15,16,17,18,22]],
+ ['Personatges','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8.5 9v1M15.5 9v1M7.5 14Q12 20 16.5 14',[1,3,4,5,6,14]],
+ ['Fantasia','M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',[2,12,13,19,20,21,23]]
+];
+const key='maduka.avatar.v2';
+let n=Math.floor(Math.random()*24),historyKey,usage={};
+const pos=(el,i)=>{el.style.backgroundImage='url("'+sheets[Math.floor(i/8)]+'")';el.style.backgroundPosition=((i%4)*100/3)+'% '+(Math.floor((i%8)/4)*100)+'%'};
+function select(i){
+ n=i;pos(b,i);b.dataset.avatar=String(i);b.title='Canvia el teu avatar · '+names[i];
+ try{localStorage.setItem(key,String(i))}catch{}
+}
+try{const v=localStorage.getItem(key);if(v!==null&&/^\d{1,2}$/.test(v)&&Number(v)<names.length)n=Number(v)}catch{}
+select(n);
+function loadUsage(){
+ const profile=['name','school','grade'].map(k=>document.getElementById('player-display-'+k).textContent.trim().toLowerCase());
+ historyKey='maduka.avatar.usage.v1:'+JSON.stringify(profile);
+ try{usage=JSON.parse(localStorage.getItem(historyKey))||{}}catch{usage={}}
+}
+function frequent(){
+ const ids=names.map((_,i)=>i).filter(i=>usage[i]?.count>0);
+ ids.sort((a,b)=>usage[b].count-usage[a].count||usage[b].last-usage[a].last);
+ return ids.length?ids.slice(0,6):[n];
+}
+function pick(i){
+ loadUsage();
+ usage[i]={count:(usage[i]?.count||0)+1,last:Date.now()};
+ try{localStorage.setItem(historyKey,JSON.stringify(usage))}catch{}
+ select(i);d.close();document.dispatchEvent(new Event('maduka-avatar-change'));
+}
+function control(label,parent,action){
+ const el=document.createElement('button');el.type='button';el.title=label;
+ el.setAttribute('aria-label',label);el.addEventListener('click',action);parent.appendChild(el);return el;
+}
+function render(active){
+ items.replaceChildren();
+ categories.forEach(([label,,ids],j)=>{
+  nav.children[j].setAttribute('aria-pressed',String(j===active));
+  if(active&&active!==j)return;
+  const heading=document.createElement('h3'),grid=document.createElement('div');
+  heading.textContent=label;grid.className='maduka-avatar-grid';items.append(heading,grid);
+  (ids||frequent()).forEach(i=>{
+   const el=control(names[i],grid,()=>pick(i));el.className='maduka-avatar-choice';
+   pos(el,i);el.setAttribute('aria-pressed',String(i===n));
+  });
+ });
+ items.scrollTop=0;
+}
+[...categories,['Tanca','M6 6l12 12M6 18 18 6']].forEach(([label,path],j)=>{
+ const el=control(label,nav,()=>j===categories.length?d.close():render(j));
+ el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+});
+b.addEventListener('click',()=>{loadUsage();render(0);if(!d.open)d.showModal();items.scrollTop=0});
+d.addEventListener('click',e=>{if(e.target===d)d.close()});
+})();
+</script>
+<style id="maduka-official-notice-style">
 .maduka-challenge-column{min-width:0;display:flex;flex-direction:column;gap:12px;align-self:stretch}
 @media(min-width:701px){.maduka-challenge-column>aside.card{flex:1}}
 .maduka-notice-toolbar{display:flex;gap:12px;justify-content:flex-end;align-items:center;padding:0 3px 3px;min-height:44px}

@@ -6062,7 +6062,7 @@ function initGameRating(){
         b.querySelector('b').textContent=counts[i].toLocaleString('ca-ES');
         b.setAttribute('aria-pressed',String(i===chosen));
       });
-      if(voting)status.textContent='Gràcies pel teu vot!';
+      if(voting)status.textContent='';
     }catch{
       if(current!==request)return;
       buttons.forEach(b=>b.disabled=false);

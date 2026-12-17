@@ -147,7 +147,7 @@ dialog button { background:#225448; color:white; font-weight:700; }
 #feedback { color:#285f49; font-weight:750; }
 #feedback[data-success] { font-size:1.3rem; }
 #scene-clue { display:block; width:100%; max-height:190px; object-fit:contain; border-radius:8px; margin-bottom:.75rem; }
-[hidden],#choices[hidden] { display:none !important; }
+[hidden],#written[hidden],#choices[hidden] { display:none !important; }
 .spark { position:absolute; top:50%; left:50%; pointer-events:none; color:var(--spark-color); animation:scatter 660ms ease-out both; }
 @keyframes scatter {
   from { transform:scale(.25); opacity:1; }
@@ -383,9 +383,9 @@ body {
   z-index:4; left:0; width:100%; top:75%; clip-path:none; color:var(--ink); font-size:.72em;
 }
 .door[data-opening] .lid-front::after { animation:release-seal 220ms ease-out both; }
-.door[data-opening] .envelope-lid { animation:unseal-lid 1050ms both; }
-.door[data-opening] .envelope-pocket { animation:paper-shadow 1050ms both; }
-.door[data-opening] .envelope-note { animation:withdraw-note 1050ms both; }
+.door[data-opening] .envelope-lid { animation:unseal-lid 850ms both; }
+.door[data-opening] .envelope-pocket { animation:paper-shadow 850ms both; }
+.door[data-opening] .envelope-note { animation:withdraw-note 850ms both; }
 @keyframes release-seal {
   45% { transform:translate(-50%,35%) rotate(-5deg) scale(1.05); box-shadow:1px 5px 5px #34191277; }
 }
@@ -587,6 +587,30 @@ dialog[data-earned] .letter-seal {
     to { transform:none; }
   }
 }
+#solution:not([hidden]) {
+  position:relative; overflow:hidden; margin:1rem auto; padding:.78rem 1rem;
+  text-align:center; color:#184c3b; background:linear-gradient(115deg,#edf2dc,#dae9d4);
+  border:1px solid #afbb91; border-radius:10px; box-shadow:inset 0 0 0 3px #ffffff66;
+}
+#solution small { display:block; font:700 .74rem/1.6 system-ui; letter-spacing:.1em; text-transform:uppercase; }
+#solution strong { font: bold 1.55rem/1.35 Georgia,serif; }
+.door[data-opened] { cursor:pointer; }
+@media (prefers-reduced-motion:no-preference) {
+  #solution:not([hidden]), #feedback[data-success], #hint:not([hidden]) {
+    animation:answer-in 340ms cubic-bezier(.2,.8,.25,1.25) backwards;
+  }
+  #solution:not([hidden])::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,#fff9,transparent 70%);
+    animation:glisten 740ms 160ms ease-in-out both;
+  }
+  @keyframes glisten { from { transform:translateX(-110%); } to { transform:translateX(110%); } }
+  @keyframes answer-in { from { opacity:0; transform:translateY(8px) scale(.96); } }
+  dialog[data-closing]::backdrop { animation:dim-paper-scene 210ms ease-in reverse both; }
+  dialog[data-closing] { pointer-events:none; }
+  #choices button { transition:transform 150ms ease; }
+  #choices button:active { transform:scale(.94); }
+}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -619,6 +643,8 @@ dialog[data-earned] .letter-seal {
 <button type="button" id="hint-toggle" aria-expanded="false" aria-controls="hint">Vull una pista</button>
 <p id="hint" hidden></p>
 </form>
+<div id="solution" hidden aria-live="polite"><small></small><strong></strong></div>
+<p id="gift-info" hidden>Has encès les 24 estrelles! Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.</p>
 <form id="gift-form" hidden>
 <label for="gift-school">A quina escola vols regalar els punts?</label>
 <select id="gift-school" required></select>
@@ -852,7 +878,9 @@ const doors = challenges.map((_, index) => {
   letter.className = "envelope-note";
   letter.textContent = "✦";
   letter.setAttribute("aria-label", "Llegeix la carta del dia " + day);
-  letter.addEventListener("click", () => openDoor(day));
+  door.addEventListener("click", event => {
+    if (!dialog.open && !letter.disabled && !trigger.contains(event.target)) openDoor(day);
+  });
   door.append(trigger, letter);
   for (const part of ["envelope-pocket", "envelope-lid", "door-number"]) {
     const layer = document.createElement("span");
@@ -884,7 +912,7 @@ const doors = challenges.map((_, index) => {
     try { localStorage.setItem(openedKey + day, "1"); } catch {}
     door.dataset.opening = "";
     if (reducedMotion.matches) revealLetter();
-    else setTimeout(revealLetter, 1050);
+    else setTimeout(revealLetter, 850);
   });
   let previouslyOpened = solved.has(day);
   try { previouslyOpened ||= localStorage.getItem(openedKey + day) === "1"; } catch {}
@@ -922,6 +950,26 @@ function refresh() {
   });
   progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
+let cardMotion;
+function closeCard() {
+  if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+  if (reducedMotion.matches) return dialog.close();
+  cardMotion?.cancel();
+  const box = dialog.getBoundingClientRect();
+  const target = doors[activeDay - 1].getBoundingClientRect();
+  const x = target.left + target.width/2 - box.left - box.width/2;
+  const y = target.top + target.height/2 - box.top - box.height/2;
+  dialog.dataset.closing = "";
+  cardMotion = dialog.animate([
+    {transform:"none",opacity:1},
+    {transform:`translate(${x}px,${y}px) rotate(-5deg) scale(.16)`,opacity:0}
+  ], {duration:230,easing:"cubic-bezier(.5,0,.8,.55)"});
+  cardMotion.onfinish = () => {
+    delete dialog.dataset.closing;
+    dialog.close();
+  };
+}
+dialog.addEventListener("cancel", event => { event.preventDefault(); closeCard(); });
 function presentCard() {
   dialog.toggleAttribute("data-earned", solved.has(activeDay));
   const door = doors[activeDay - 1];
@@ -933,11 +981,11 @@ function presentCard() {
   const dx = source.left + source.width / 2 - card.left - card.width / 2;
   const dy = source.top + source.height / 2 - card.top - card.height / 2;
   const scale = Math.min(1, source.width / card.width);
-  dialog.animate([
+  cardMotion = dialog.animate([
     {transform:`translate(${dx}px,${dy}px) rotate(-4deg) scale(${scale})`,opacity:.45},
     {transform:"translateY(-4px) rotate(.6deg) scale(1.012)",opacity:1,offset:.83},
     {transform:"none",opacity:1}
-  ], {duration:480,easing:"cubic-bezier(.2,.72,.24,1)"});
+  ], {duration:410,easing:"cubic-bezier(.2,.72,.24,1)"});
 }
 function pendingDays(day) {
   return challenges.slice(0, day - 1).map((_, i) => i + 1).filter(day => !solved.has(day));
@@ -948,7 +996,20 @@ function canOpen(day, today = dateKey(new Date())) {
 function finalReady() {
   return activeDay === 24 && canOpen(24);
 }
+const solutionBox = document.querySelector("#solution");
+function showSolution(day) {
+  const [, key, , options] = challenges[day - 1];
+  const variants = key?.split("|") || [];
+  const label = options?.find(option => variants.some(v => normalize(v) === normalize(option)))
+    || variants.filter(v => !/^(un|una|el|la) /i.test(v)).join(" o ") || variants[0];
+  solutionBox.querySelector("small").textContent = key ? "✦ Resposta correcta ✦" : "✦ Estrella aconseguida ✦";
+  solutionBox.querySelector("strong").textContent = key ? label[0].toUpperCase() + label.slice(1) : "Activitat completada!";
+  solutionBox.hidden = false;
+}
 function openDoor(day) {
+  document.querySelector("#gift-info").hidden = true;
+  solutionBox.hidden = true;
+  if (solved.has(day) && canOpen(day)) showSolution(day);
   activeDay = day;
   replay.hidden = !solved.has(day) || dateKey(new Date()) < unlockDate(day);
   const available = dateKey(new Date()) >= unlockDate(day);
@@ -995,7 +1056,7 @@ function openDoor(day) {
   }
   form.hidden = !available || solved.has(day);
   form.style.display = form.hidden ? "none" : "";
-  feedback.textContent = solved.has(day) ? "Ja has resolt aquest repte!" : "";
+  feedback.textContent = "";
   presentCard();
   if (!form.hidden) (choices.firstElementChild || answer).focus();
 }
@@ -1036,7 +1097,8 @@ async function rankingRequest(payload) {
 async function openSchoolGift() {
   if (!finalReady() || !solved.has(24)) return;
   title.textContent = "24 de desembre";
-  question.textContent = "Has encès les 24 estrelles! Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.";
+  question.textContent = challenges[23][0];
+  document.querySelector("#gift-info").hidden = false;
   document.querySelector("#scene-clue").hidden = true;
   form.hidden = true;
   delete feedback.dataset.success;
@@ -1045,6 +1107,7 @@ async function openSchoolGift() {
   try {
     const gift = getGift();
     if (gift?.sent) {
+      document.querySelector("#gift-info").hidden = true;
       feedback.textContent = "Has regalat 100.000 punts a " + gift.school + ".";
       return;
     }
@@ -1105,6 +1168,7 @@ giftForm.addEventListener("submit", async event => {
       }
       if (activeDay === 24 && dialog.open) {
         giftForm.hidden = true;
+        document.querySelector("#gift-info").hidden = true;
         feedback.dataset.success = "";
         document.querySelector("#close").focus();
         feedback.textContent = "Has regalat 100.000 punts a " + gift.school + "!";
@@ -1124,6 +1188,8 @@ function checkAnswer(response) {
   if (form.hidden || !canOpen(activeDay)) return;
   const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
   if (!valid) {
+    if (!reducedMotion.matches) (answer.disabled ? choices : answer).animate(
+      [0,-5,4,-2,0].map(x => ({transform:"translateX(" + x + "px)"})), {duration:240});
     feedback.textContent = "Prova-ho un altre cop!";
     hint.hidden = false;
     hintToggle.setAttribute("aria-expanded", "true");
@@ -1143,6 +1209,7 @@ function completeChallenge() {
   refresh();
   form.hidden = true;
   form.style.display = "none";
+  showSolution(activeDay);
   feedback.dataset.success = "";
   feedback.textContent = solved.size === 24 ? "Has encès les 24 estrelles!" : "Molt bé! Has encès una estrella!";
   if (!reducedMotion.matches) celebrate();
@@ -1174,13 +1241,13 @@ replay.addEventListener("click", () => {
   rewardDay = activeDay;
   if (!reducedMotion.matches) celebrate();
   replay.disabled = true;
-  const timer = setTimeout(() => dialog.close(), reducedMotion.matches ? 0 : 680);
+  const timer = setTimeout(closeCard, reducedMotion.matches ? 0 : 680);
   dialog.addEventListener("close", () => {
     clearTimeout(timer);
     replay.disabled = false;
   }, { once:true });
 });
-document.querySelector("#close").addEventListener("click", () => dialog.close());
+document.querySelector("#close").addEventListener("click", closeCard);
 function isBackdrop(event) {
   if (event.target !== dialog) return false;
   const bounds = dialog.getBoundingClientRect();
@@ -1193,7 +1260,7 @@ dialog.addEventListener("pointerdown", event => {
 });
 dialog.addEventListener("pointercancel", () => { pressedBackdrop = false; });
 dialog.addEventListener("click", event => {
-  if (pressedBackdrop && isBackdrop(event)) dialog.close();
+  if (pressedBackdrop && isBackdrop(event)) closeCard();
   pressedBackdrop = false;
 });
 dialog.addEventListener("close", () => {
@@ -1212,11 +1279,23 @@ function deliverStar(day) {
   const y = source.top + source.height / 2 - 13;
   const endX = destination.left + destination.width / 2 - 13;
   const endY = destination.top + destination.height / 2 - 13;
-  const flight = star.animate([
+  const trail = [1,2,3].map(i => {
+    const dot = star.cloneNode(true);
+    dot.style.fontSize = (16 - i * 3) + "px";
+    document.body.append(dot);
+    return dot;
+  });
+  const path = [
     {transform:`translate(${x}px,${y}px) scale(.5)`},
     {transform:`translate(${(x+endX)/2}px,${(y+endY)/2-52}px) scale(1.6) rotate(45deg)`},
     {transform:`translate(${endX}px,${endY}px) scale(.55) rotate(90deg)`}
-  ], {duration:840,easing:"ease-in-out"});
+  ];
+  const timing = {duration:740,easing:"ease-in-out"};
+  const flight = star.animate(path,timing);
+  trail.forEach((dot,i) => {
+    dot.style.opacity = .7 - i * .16;
+    dot.animate(path,{...timing,delay:36*(i+1),fill:"backwards"}).onfinish = () => dot.remove();
+  });
   flight.onfinish = () => {
     star.remove();
     starLights[day - 1].animate([{transform:"scale(1.85)"},{transform:"scale(1)"}],{duration:380});

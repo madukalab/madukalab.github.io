@@ -2014,15 +2014,15 @@ function writeWishes() {
         transform:`translate(${x}px,${y}px) rotate(${tilt}deg)`,opacity:i===0||i===steps ? 0 : 1});
     }
   }
-  pen.hidden=false;
+  pen.removeAttribute("hidden");
   penMotion=pen.animate(frames,{duration,fill:"both"});
-  penMotion.onfinish=()=>{pen.hidden=true;};
+  penMotion.onfinish=()=>{pen.setAttribute("hidden","");};
 }
 
 let showTimers = [];
 function stopShow() {
   penMotion?.cancel();
-  pen.hidden = true;
+  pen.setAttribute("hidden","");
   signOff.classList.remove("ready");
   showTimers.forEach(clearTimeout);
   showTimers = [];

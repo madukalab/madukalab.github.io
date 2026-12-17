@@ -2116,7 +2116,7 @@ function showTreeIfNeeded(day) {
 }
 function faceReward(day){
   if(activeModel?.childElementCount===24){
-    activeModel.cameraOrbit=rewardTarget(day).dataset.azimuth+'rad 83deg 110%';
+    activeModel.cameraOrbit=rewardTarget(day).dataset.azimuth+'rad 80deg 110%';
     activeModel.jumpCameraToGoal();
     return true;
   }
@@ -2826,7 +2826,8 @@ function placeViewer(){
 }
 
 function addRewards(viewer){
-  const d=viewer.getDimensions(),c=viewer.getBoundingBoxCenter();
+  // Les estrelles es fixen a les branques. La base de neu i els paquets amplien els límits del model.
+  const d={x:.734636,y:1,z:.725382},c={x:0,y:0,z:0};
   let day=0;
   for(const [row,total] of [8,6,5,3,1,1].entries()){
     const radius=[.374,.31,.234,.148,.069,0][row];
@@ -2872,7 +2873,7 @@ async function loadFirModel(){
           const dx=e.clientX-touch.x, dy=e.clientY-touch.y;
           if(!moved && (Math.abs(dx)<5 || Math.abs(dy)>Math.abs(dx)))return;
           moved=true;
-          viewer.cameraOrbit=(touch.theta-dx*5/viewer.clientWidth)+'rad 83deg 110%';
+          viewer.cameraOrbit=(touch.theta-dx*5/viewer.clientWidth)+'rad 80deg 110%';
         }
       },true);
     }
@@ -2902,13 +2903,13 @@ async function loadFirModel(){
       if(activeModel!==viewer)return;
       try{
         addRewards(viewer);
-        viewer.cameraOrbit=(-(fir?.angle||0))+'rad 83deg 110%';
+        viewer.cameraOrbit=(-(fir?.angle||0))+'rad 80deg 110%';
         viewer.jumpCameraToGoal();
         syncRewards();
         placeViewer();
       }catch{fallback();}
     },{once:true});
-    viewer.setAttribute('src','./avet-tripo.glb');
+    viewer.setAttribute('src','./avet-regals.glb');
     placeViewer();
   }catch{fallback();}
 }

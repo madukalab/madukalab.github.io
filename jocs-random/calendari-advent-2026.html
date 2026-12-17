@@ -724,7 +724,28 @@ dialog[data-earned] .letter-seal {
   position:absolute; inset:-3px; z-index:6; pointer-events:none; border-radius:6px;
   border:1px solid #fff3b1; box-shadow:0 0 5px #ffe295,inset 0 0 6px #ffc14a;
 }
-.door[data-opened] .next-glow { inset:-39% 5% 53%; border-radius:4px; }
+.door[data-opened] .next-glow {
+  inset:-31% 9% 85%; border:0; box-shadow:none;
+}
+.door[data-opened] .next-glow::before,
+.door[data-opened] .next-glow b { display:none; }
+.door[data-opened]:has(.next-glow):not([data-returning]) .envelope-note {
+  box-shadow:inset 0 0 0 2px #fff3dc,inset 0 0 0 3px #c5a46f,0 0 9px #ffe594,0 0 20px #ffc342b0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .door:has(.next-glow):not([data-opened],[data-opening],[data-returning]) {
+    animation:float-mail 3s ease-in-out infinite;
+  }
+  .door[data-opened]:has(.next-glow):not([data-returning]) .envelope-note {
+    animation:float-mail 3s ease-in-out infinite;
+  }
+  @keyframes float-mail {
+    0%,100% { translate:0 0; }
+    50% { translate:0 -4px; }
+  }
+  body:has(dialog[open]) .door:has(.next-glow),
+  body:has(dialog[open]) .door:has(.next-glow) .envelope-note { animation-play-state:paused; }
+}
 .door[data-opening] .next-glow, .door[data-returning] .next-glow,
 body:has(dialog[open]) .next-glow { display:none; }
 .next-glow::before {
@@ -764,6 +785,43 @@ body:has(dialog[open]) .next-glow { display:none; }
     51%,100% { transform:translateX(110%); }
   }
 }
+.calendar-heading .advent-title-art { width:min(100%,32svh,300px); margin:auto; }
+.calendar-progress {
+  display:flex; flex-direction:column-reverse; align-items:center;
+  width:100%; margin:0; padding:0; background:none; border:none;
+}
+.calendar-progress #progress {
+  font:600 clamp(.9rem,1.14vw,1.15rem)/1.3 Georgia,serif;
+  text-shadow:0 2px 4px #041e20; color:#ffe4a0;
+}
+.calendar-progress #star-chain {
+  display:block; position:relative; isolation:isolate; width:min(100%,36svh,326px);
+  aspect-ratio:260/278; margin:0 auto; container-type:inline-size;
+  background:radial-gradient(ellipse,#ffc45326,transparent 71%);
+}
+#star-chain svg { display:block; width:100%; height:100%; filter:drop-shadow(0 5px 5px #021d2380); }
+#star-chain span {
+  position:absolute; translate:-50% -50%; line-height:1;
+  color:#e7cd92; font-size:clamp(10px,6cqw,20px);
+}
+#star-chain span.lit { color:#fffde1; text-shadow:0 0 3px #fff,0 0 7px #ffbc29,0 0 12px #ffba22; }
+#star-chain span.lit:not(.arrived)::before {
+  content:""; position:absolute; inset:-45%; z-index:-1;
+  background:radial-gradient(circle,#fffbd4 3%,#ffb01c9c 30%,transparent 68%);
+}
+#star-chain span:last-child { font-size:16cqw; color:#ffdf89; }
+#star-chain span:last-child.lit { color:#fff5a8; text-shadow:0 0 8px #fff6a0,0 0 19px #ffae26; }
+@media (max-width:980px) {
+  .calendar-heading { display:grid; grid-template-columns:1fr 1fr; align-items:center; width:min(100%,540px); margin:auto; }
+  .calendar-heading .advent-title-art { width:100%; }
+  .calendar-progress #star-chain { width:min(100%,220px); }
+  .calendar-progress #progress { font-size:clamp(.76rem,3vw,1rem); }
+}
+.calendar-progress #star-chain.tree-preview {
+  position:fixed; z-index:23; top:8px; left:50%; translate:-50% 0;
+  width:min(155px,32vw,36svh); pointer-events:none;
+  background:radial-gradient(ellipse,#06262aed 42%,transparent 73%);
+}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -776,7 +834,50 @@ body:has(dialog[open]) .next-glow { display:none; }
     <h1 id="calendar-title"><img class="advent-title-art" src="./titol-advent-or.webp" width="840" height="771" alt="Calendari d’Advent 2026"></h1>
     <div class="calendar-progress">
       <p id="progress" aria-live="polite"></p>
-      <div id="star-chain" aria-hidden="true"></div>
+      <div id="star-chain" aria-hidden="true"><svg viewBox="0 0 260 278" width="260" height="278" focusable="false">
+<defs>
+ <linearGradient id="fir" x2=".28" y2="1"><stop stop-color="#55a180"/><stop offset=".62" stop-color="#16624f"/><stop offset="1" stop-color="#08392f"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fff5da"/><stop offset="1" stop-color="#a1cecb"/></linearGradient>
+ <radialGradient id="berry" cx=".32" cy=".2" r=".8"><stop stop-color="#ffdfaa"/><stop offset=".34" stop-color="#ed5d48"/><stop offset="1" stop-color="#91213a"/></radialGradient>
+ <radialGradient id="goldball" cx=".3" cy=".24" r=".8"><stop stop-color="#fffeda"/><stop offset=".5" stop-color="#f8c15c"/><stop offset="1" stop-color="#a95926"/></radialGradient>
+ <g id="bough">
+  <path d="M0 -80 Q-40 -21 -100 -4 Q-96 2 -78 1 L-87 9 Q-62 13 -46 7 L-53 16 Q-26 16 -14 10 L0 21 L14 10 Q37 18 53 16 L46 7 Q62 13 87 9 L78 1 Q96 2 100 -4 Q40 -21 0 -80Z" fill="url(#fir)" stroke="#062e2a" stroke-width="2"/>
+  <path d="M-98 -4 Q-62 -14 -41 -35 Q-58 -11 -77 -6 Q-55 -9 -43 -19 Q-53 -3 -72 -2 T-98 -4 M98 -4 Q62 -14 41 -35 Q58 -11 77 -6 Q55 -9 43 -19 Q53 -3 72 -2 T98 -4 M-46 12 Q-24 10 -11 1 Q-23 15 -46 12 M-9 10 L0 16 L16 6 L0 20Z" fill="url(#snow)"/>
+  <path d="M-62 3 Q-42 -2 -32 -19 M62 3 Q42 -2 32 -19 M-28 4 L-16 -9 M28 4 L16 -9 M-2 6 L1 -7" stroke="#88bc90" stroke-opacity=".46" stroke-linecap="round" stroke-width="2" fill="none"/>
+ </g>
+</defs>
+<ellipse cx="130" cy="260" rx="113" ry="11" fill="#062225" opacity=".45"/>
+<ellipse cx="130" cy="257" rx="103" ry="8" fill="url(#snow)"/>
+<path d="M117 222h26l-3 36h-20Z" fill="#854728"/>
+<use href="#bough" transform="translate(130 224) scale(1.14 1)"/>
+<path d="M47 209 q83 28 166 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
+<path d="M61 213V221" stroke="#fcdc9b"/><circle cx="61" cy="221" r="5" fill="url(#berry)"/>
+<path d="M89 220V232" stroke="#fcdc9b"/><circle cx="89" cy="232" r="5" fill="url(#goldball)"/>
+<path d="M116 223V231" stroke="#fcdc9b"/><circle cx="116" cy="231" r="5" fill="url(#berry)"/>
+<path d="M144 223V235" stroke="#fcdc9b"/><circle cx="144" cy="235" r="5" fill="url(#goldball)"/>
+<path d="M172 220V228" stroke="#fcdc9b"/><circle cx="172" cy="228" r="5" fill="url(#berry)"/>
+<path d="M199 213V225" stroke="#fcdc9b"/><circle cx="199" cy="225" r="5" fill="url(#goldball)"/>
+<use href="#bough" transform="translate(130 184) scale(0.96 1)"/>
+<path d="M60 169 q70 28 140 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
+<path d="M74 174V182" stroke="#fcdc9b"/><circle cx="74" cy="182" r="5" fill="url(#goldball)"/>
+<path d="M102 181V193" stroke="#fcdc9b"/><circle cx="102" cy="193" r="5" fill="url(#berry)"/>
+<path d="M130 183V191" stroke="#fcdc9b"/><circle cx="130" cy="191" r="5" fill="url(#goldball)"/>
+<path d="M158 181V193" stroke="#fcdc9b"/><circle cx="158" cy="193" r="5" fill="url(#berry)"/>
+<path d="M186 174V182" stroke="#fcdc9b"/><circle cx="186" cy="182" r="5" fill="url(#goldball)"/>
+<use href="#bough" transform="translate(130 145) scale(0.79 0.95)"/>
+<path d="M72 130 q58 28 116 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
+<path d="M87 136V144" stroke="#fcdc9b"/><circle cx="87" cy="144" r="5" fill="url(#berry)"/>
+<path d="M116 143V155" stroke="#fcdc9b"/><circle cx="116" cy="155" r="5" fill="url(#goldball)"/>
+<path d="M145 143V151" stroke="#fcdc9b"/><circle cx="145" cy="151" r="5" fill="url(#berry)"/>
+<path d="M174 136V148" stroke="#fcdc9b"/><circle cx="174" cy="148" r="5" fill="url(#goldball)"/>
+<use href="#bough" transform="translate(130 108) scale(0.61 0.85)"/>
+<path d="M85 93 q45 28 90 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
+<path d="M108 104V112" stroke="#fcdc9b"/><circle cx="108" cy="112" r="5" fill="url(#goldball)"/>
+<path d="M153 104V116" stroke="#fcdc9b"/><circle cx="153" cy="116" r="5" fill="url(#berry)"/>
+<use href="#bough" transform="translate(130 76) scale(0.42 0.66)"/>
+<path d="M99 61 q31 12 62 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
+<path d="M130 67V75" stroke="#fcdc9b"/><circle cx="130" cy="75" r="5" fill="url(#berry)"/>
+<g transform="translate(49 235) rotate(-7) scale(1.0666666666666667)"><rect width="30" height="22" rx="2" fill="#b83149"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(80 245) rotate(5) scale(0.7333333333333333)"><rect width="30" height="22" rx="2" fill="#eca748"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(171 239) rotate(7) scale(1.1666666666666667)"><rect width="30" height="22" rx="2" fill="#c7413f"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(198 248) rotate(-7) scale(0.6666666666666666)"><rect width="30" height="22" rx="2" fill="#488979"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g></svg></div>
     </div>
   </div>
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
@@ -1106,9 +1207,13 @@ const doors = challenges.map((_, index) => {
   return door;
 });
 const starChain = document.querySelector("#star-chain");
-const starLights = challenges.map(() => {
+const lightPositions = [[47,209],[75,217],[102,221],[130,223],[158,221],[185,217],[213,209],[200,169],[172,178],[144,182],[116,182],[88,178],[60,169],[72,130],[101,141],[130,144],[159,141],[188,130],[175,93],[130,107],[85,93],[99,61],[161,61],[130,21]];
+const starLights = challenges.map((_,i) => {
   const light = document.createElement("span");
-  light.textContent = "✧";
+  const [x,y] = lightPositions[i];
+  light.style.left = x / 260 * 100 + "%";
+  light.style.top = y / 278 * 100 + "%";
+  light.textContent = i === 23 ? "☆" : "✧";
   light.style.setProperty("--phase", -(starChain.childElementCount % 12)*.29 + "s");
   starChain.append(light);
   return light;
@@ -1127,7 +1232,7 @@ const awaitingLight = new Set();
 function refresh() {
   starLights.forEach((light, index) => {
     const lit = solved.has(index + 1) && !awaitingLight.has(index + 1);
-    light.textContent = lit ? "✦" : "✧";
+    light.textContent = index === 23 ? (lit ? "★" : "☆") : (lit ? "✦" : "✧");
     light.classList.toggle("lit", lit);
   });
   const today = dateKey(new Date());
@@ -1544,7 +1649,7 @@ dialog.addEventListener("close", () => {
 function lightStar(day) {
   awaitingLight.delete(day);
   const light = starLights[day - 1];
-  light.textContent = "✦";
+  light.textContent = day === 24 ? "★" : "✦";
   light.classList.add("lit");
   if (reducedMotion.matches) return;
   light.classList.add("arrived");
@@ -1553,7 +1658,8 @@ function lightStar(day) {
   starBurst(rect.left+rect.width/2, rect.top+rect.height/2, day === 24 ? 26 : 14);
   starLights.forEach((neighbor,i) => {
     if (i === day-1 || !solved.has(i+1) || awaitingLight.has(i+1)) return;
-    const distance = Math.hypot(i%12-(day-1)%12, Math.floor(i/12)-Math.floor((day-1)/12));
+    const [x,y] = lightPositions[day-1];
+    const distance = Math.hypot(lightPositions[i][0]-x,lightPositions[i][1]-y)/22;
     neighbor.animate([
       {transform:"scale(1)"}, {transform:"scale(1.48) rotate(16deg)",color:"#fff"},
       {transform:"scale(1)"}
@@ -1579,7 +1685,25 @@ function starBurst(x,y,count) {
     flash.onfinish = flash.oncancel = () => spark.remove();
   }
 }
+let previewTimer;
+function showTreeIfNeeded(day) {
+  const box = starLights[day-1].getBoundingClientRect();
+  if (!previewTimer && box.top >= 4 && box.bottom <= window.innerHeight - 4) return;
+  if (!previewTimer) {
+    const holder = starChain.parentElement;
+    holder.style.height = holder.getBoundingClientRect().height + "px";
+    starChain.classList.add("tree-preview");
+    starChain.animate([{opacity:0},{opacity:1}],{duration:270});
+  }
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    starChain.classList.remove("tree-preview");
+    starChain.parentElement.style.height = "";
+    previewTimer = null;
+  },2450);
+}
 function deliverStar(day) {
+  showTreeIfNeeded(day);
   const source = doors[day - 1].getBoundingClientRect();
   const destination = starLights[day - 1].getBoundingClientRect();
   const star = document.createElement("span");

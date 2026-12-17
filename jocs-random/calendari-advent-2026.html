@@ -989,10 +989,38 @@ body:has(dialog[open]) .next-glow { display:none; }
 #sound-toggle svg { width:20px; height:20px; fill:currentColor; }
 #sound-toggle[aria-pressed="true"] .off-mark,
 #sound-toggle[aria-pressed="false"] .waves { display:none; }
-#finale.awaiting-music #festive-tree, #finale.awaiting-music .wishes,
+#finale.awaiting-music .wishes,
 #finale.awaiting-music #sound-toggle { display:none; }
-#music-start { position:relative; width:min(94vw,540px); text-align:center; }
-#music-start img { width:min(52vw,38svh,275px); display:block; margin:0 auto 2svh; }
+#music-start { order:1; position:relative; text-align:center; }
+#finale[open].awaiting-music {
+  flex-direction:column; justify-content:center; gap:0;
+  padding:5svh 0 2svh;
+}
+#finale.awaiting-music #festive-tree {
+  width:min(94vw,69svh,810px); margin:0;
+}
+#finale.awaiting-music #festive-tree span.lit:not(:last-child) {
+  font-size:clamp(13px,4.6cqw,33px);
+}
+#festive-tree .tree-glint {
+  position:absolute; color:#fff6bc; pointer-events:none; opacity:0;
+  font:normal clamp(11px,3cqw,20px)/1 Georgia,serif;
+  text-shadow:0 0 5px #ffe995,0 0 11px #ffae21;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #finale.awaiting-music #festive-tree::before { animation:tree-breathe 4s ease-in-out infinite alternate; }
+  #festive-tree .tree-glint { animation:drift-gold var(--duration) var(--delay) ease-in-out infinite; }
+  @keyframes tree-breathe { from {opacity:.33} to {opacity:.83} }
+  @keyframes drift-gold {
+    0% { opacity:0; transform:translateY(0) scale(.25); }
+    30% { opacity:.95; transform:translate(5px,-3cqw) scale(1) rotate(45deg); }
+    63%,100% { opacity:0; transform:translate(-3px,-10cqw) scale(.25) rotate(120deg); }
+  }
+}
+@media (max-height:520px) {
+  #finale.awaiting-music #festive-tree { width:min(90vw,61svh); }
+}
+
 #finale #start-song { margin:2svh auto 1svh; display:block; padding:.9em 1.7em;
   color:#45280d; background:linear-gradient(115deg,#ffd478,#fff2c4,#e8b960);
   box-shadow:0 0 25px #ffcf6333; }
@@ -1002,7 +1030,7 @@ body:has(dialog[open]) .next-glow { display:none; }
 @media (max-height:530px) and (orientation:landscape) {
   #finale #sound-toggle { top:3svh; left:auto; right:2vw; min-height:34px; padding:6px; }
   #sound-toggle span { display:none; }
-  #music-start img { width:27svh; }
+
 }
 header { display:flex; align-items:center; justify-content:space-between; }
 #effects-toggle { display:grid; place-items:center; width:40px; height:40px; color:#ffe7ab; border:1px solid #ffdc934f; border-radius:50%; background:#062a30b8; }
@@ -1064,7 +1092,6 @@ header { display:flex; align-items:center; justify-content:space-between; }
 <dialog id="finale" aria-labelledby="final-message">
   <audio id="winter-song" src="./nadal-piano.mp3" preload="none"></audio>
   <div id="music-start" hidden>
-    <img src="./avet-advent-2026.webp" alt="">
     <button id="start-song" type="button">✦ Encén l’arbre</button>
   </div>
   <button id="sound-toggle" type="button" aria-label="Música de Nadal" aria-pressed="true">
@@ -2207,7 +2234,32 @@ function setSound(enabled) {
   soundToggle.setAttribute("aria-pressed",String(enabled));
   song.muted = !enabled;
 }
+function buildFestiveTree(litTop) {
+  displayTree.replaceChildren();
+  displayTree.append(starChain.querySelector("img").cloneNode(true));
+  return starLights.map((original,i) => {
+    const lamp = original.cloneNode(false);
+    lamp.className = i === 23 && !litTop ? "" : "lit";
+    lamp.textContent = i === 23 ? (litTop ? "★" : "☆") : "✦";
+    displayTree.append(lamp);
+    return lamp;
+  });
+}
 function promptMusic() {
+  buildFestiveTree(true);
+  if (!reducedMotion.matches) {
+    for(let i=0;i<16;i++){
+      const spark=document.createElement("i");
+      spark.className="tree-glint";
+      spark.textContent="✦";
+      const depth=(i%8)/7;
+      spark.style.top=(22+depth*69)+"%";
+      spark.style.left=(49+(i<8?-1:1)*(14+depth*32))+"%";
+      spark.style.setProperty("--duration",(2.9+(i%5)*.37)+"s");
+      spark.style.setProperty("--delay",-(i*1.43%4)+"s");
+      displayTree.prepend(spark);
+    }
+  }
   musicStart.hidden = false;
   finale.classList.add("awaiting-music");
   if (!finale.open) finale.showModal();
@@ -2233,6 +2285,8 @@ function stopShow() {
   showTimers = [];
   finale.querySelectorAll(".final-spark").forEach(s => s.remove());
   displayTree.replaceChildren();
+  musicStart.hidden=true;
+  finale.classList.remove("awaiting-music");
   finale.classList.remove("crowned");
 }
 function showFinale() {
@@ -2273,14 +2327,7 @@ function animateFinale() {
   const later = (ms,fn) => showTimers.push(setTimeout(fn,ms));
 
   greeting.style.visibility = still ? "visible" : "hidden";
-  displayTree.append(starChain.querySelector("img").cloneNode(true));
-  const lights = starLights.map((original,i) => {
-    const lamp = original.cloneNode(false);
-    lamp.className = i === 23 && !still ? "" : "lit";
-    lamp.textContent = i === 23 ? (still ? "★" : "☆") : "✦";
-    displayTree.append(lamp);
-    return lamp;
-  });
+  const lights = buildFestiveTree(still);
   syncVotes();
   if (still) { finale.classList.add("crowned"); signOff.classList.add("ready"); return; }
   const top = lights[23];

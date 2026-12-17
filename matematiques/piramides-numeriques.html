@@ -5757,10 +5757,15 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     setInterval(paintPresence, 5000);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry])=>{
-        panelVisible=entry.isIntersecting;
+        panelVisible=entry.isIntersecting || Boolean(get('mrNav')?.offsetWidth);
         if (panelVisible) paintPresence();
         if (panelVisible && Date.now()-lastRead>5000 && !presenceBusy) syncPresence(true);
       }).observe(presencePanel);
+      const mobileNav=get('mrNav');
+      if(mobileNav)new IntersectionObserver(([entry])=>{
+        panelVisible=entry.isIntersecting||Boolean(presencePanel.getClientRects().length&&presencePanel.getBoundingClientRect().bottom>=0&&presencePanel.getBoundingClientRect().top<=innerHeight);
+        if(panelVisible)paintPresence();
+      }).observe(mobileNav);
     } else { panelVisible=true; paintPresence(); }
     setInterval(()=>syncPresence(true), 5000);
     syncPresence();
@@ -8277,6 +8282,7 @@ document.addEventListener('visibilitychange', () => {
 
     let previousSchoolPositions = readPositionSnapshot('schools');
 
+    let updateMobileSchools;
     function renderSchools(entries) {
       const body = get('school-ranking-body');
       const schoolViewport = get('school-ranking-viewport');
@@ -8365,6 +8371,7 @@ document.addEventListener('visibilitychange', () => {
       });
       savePositionSnapshot('schools', currentSchoolPositions);
 
+      updateMobileSchools?.(schools);
       get('school-ranking-status').textContent = schools.length
       ? ''
       : 'Encara no hi ha puntuacions d’escoles validades.';
@@ -8545,6 +8552,171 @@ document.addEventListener('visibilitychange', () => {
       if (!withRanking && schoolRankingEntries.length) renderSchools(schoolRankingEntries);
     };
 
+    {
+    // Mobile rankings share the game data, including validated school totals.
+    const phone = matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 500px)');
+    const weekly = get('weekly-podium');
+    const home = document.createComment('mobile panels');
+    presencePanel.before(home);
+    const nav = document.createElement('nav');
+    nav.id='mrNav';
+    nav.setAttribute('aria-label','Navegació del joc');
+    const icons=[
+      'M8 5h8q4 0 5 7l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-7 5-7ZM6 10h4M8 8v4m7-1h.1m2-2h.1',
+      'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v6m-5 1h10',
+      'M8 3a4 4 0 1 0 .1 0M1 20q0-7 7-7t7 7M16 4q6 3 0 6m2 4q5 1 5 6',
+      'M12 3a4 4 0 1 0 .1 0M4 21q0-8 8-8t8 8Z'
+    ];
+    nav.innerHTML=['Jugar','Rànquings','En línia','Perfil'].map((label,i)=>
+      '<button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+label+(i===2?'<b></b>':'')+'</button>').join('');
+    get('game-screen').append(nav);
+    const card=document.createElement('section');
+    card.id='mrCard';
+    layout.before(card);
+    const dialog=document.createElement('dialog');
+    dialog.id='mrDialog';
+    dialog.setAttribute('aria-labelledby','mrTitle');
+    document.body.append(dialog);
+    dialog.innerHTML='<div class="mrHead"><strong id="mrTitle"></strong><button type="button" aria-label="Tanca" autofocus>×</button></div><div id="mrContent"></div>';
+    const content=get('mrContent');
+    const board=document.createElement('div');
+    board.id='mrBoard';
+    board.innerHTML='<div class="mrBar"><strong>🏆 Rànquings</strong><button type="button">↻ Actualitza</button></div>'+
+      '<div class="mrTabs" role="group" aria-label="Classificació"><button type="button">Individual</button><button type="button">Escoles</button><button type="button">Setmanal</button></div>'+
+      '<input type="search" id="mrFind" autocomplete="off"><div id="mrStatus" role="status"></div><div id="mrList" tabindex="0"></div><div id="mrMine"></div><button id="mrAll" type="button">Veure classificació completa ↗</button>';
+    card.append(board);
+    const list=get('mrList'), mine=get('mrMine'), find=get('mrFind'), all=get('mrAll');
+    const tabs=[...board.querySelector('.mrTabs').children];
+    const refresh=board.querySelector('.mrBar button');
+    refresh.onclick=()=>rankingRefresh.click();
+    let tab=0, mode=0, schoolsMobile=[], results=[], shown=0;
+    function row({entry,position},own=false){
+      const school=tab===1;
+      const el=document.createElement('div');
+      el.className='mrRow';
+      el.dataset.pos=position;
+      el.innerHTML='<b></b><div><strong></strong><small></small></div><span></span>';
+      el.firstChild.textContent=position;
+      const info=school?schoolPresentation(entry.name):null;
+      el.querySelector('strong').textContent=(own?(school?'La teva escola · ':'Tu · '):'')+(school?info.name:entry.name);
+      el.querySelector('small').textContent=school?info.town:[entry.grade,entry.school].filter(Boolean).join(' · ');
+      el.lastChild.textContent=Number(entry.score).toLocaleString('ca-ES')+' pts';
+      const delta=school?get('school-ranking-body').rows[position-1]?.querySelector('.school-movement')?.textContent:rankingMovements.get(rankingPlayerKey(entry));
+      if(delta){
+        const change=document.createElement('em');
+        change.textContent=school?delta:(delta>0?'↑ ':'↓ ')+Math.abs(delta);
+        change.style.color=change.textContent.includes('↑')?'#087252':'#ac3828';
+        el.lastChild.append(change);
+      }
+      return el;
+    }
+    function more(){
+      const end=Math.min(results.length,mode===1?shown+50:5);
+      const frag=document.createDocumentFragment();
+      while(shown<end)frag.append(row(results[shown++]));
+      list.append(frag);
+    }
+    list.onscroll=()=>{if(list.scrollTop+list.clientHeight>=list.scrollHeight-400)more()};
+    function draw(reset=true){
+      if(!phone.matches)return;
+      const full=mode===1, podium=tab===2;
+      board.dataset.tab=tab;
+      tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
+      weekly.hidden=!podium;
+      find.hidden=!full||podium;
+      all.hidden=full||podium;
+      list.hidden=podium;
+      mine.hidden=true;
+      board.querySelector('.mrBar').hidden=full;
+      find.placeholder=tab?'Escola o població':'Àlies o escola';
+      find.setAttribute('aria-label','Cerca per '+find.placeholder.toLowerCase());
+      if(podium)return;
+      const top=reset?0:list.scrollTop;
+      const query=full?normalizeRankingSearch(find.value):'';
+      const data=tab?schoolsMobile:rankIndex;
+      results=query?data.filter(({entry})=>normalizeRankingSearch(tab?entry.name:entry.name+' '+entry.school).includes(query)):data;
+      shown=0;
+      list.replaceChildren();
+      more();
+      while(full&&shown<results.length&&list.scrollHeight<top+list.clientHeight+200)more();
+      list.scrollTop=top;
+      if(!results.length)list.textContent=query?'Cap coincidència.':rankingHasSnapshot?'Encara no hi ha puntuacions.':'Esperant la classificació…';
+      if(full&&playerProfile){
+        const school=schoolKey(canonicalSchool(playerProfile.school)), key=rankingPlayerKey(playerProfile);
+        const self=data.find(({entry})=>tab?schoolKey(entry.name)===school:rankingPlayerKey(entry)===key);
+        if(self){mine.replaceChildren(row(self,true));mine.hidden=false}
+      }
+    }
+    function select(i){
+      if(i<0||i>2||i===tab)return;
+      const x=i>tab?28:-28;
+      tab=i;find.value='';draw();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        (tab===2?weekly:list).animate?.([{opacity:.4,transform:'translateX('+x+'px)'},{opacity:1,transform:'none'}],{duration:210});
+    }
+    tabs.forEach((b,i)=>b.onclick=()=>select(i));
+    find.oninput=()=>draw();
+    function gesture(el,vertical,action){
+      let start;
+      el.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+      el.addEventListener('touchend',e=>{
+        if(!start)return;
+        const t=e.changedTouches[0], dx=t.clientX-start.clientX, dy=t.clientY-start.clientY;
+        start=null;
+        if(vertical?dy>60&&dy>Math.abs(dx)*1.5:Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)action(dx);
+      },{passive:true});
+      el.addEventListener('touchcancel',()=>start=null);
+    }
+    gesture(board,false,dx=>select(tab+(dx<0?1:-1)));
+    gesture(dialog.firstChild,true,()=>dialog.close());
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    function active(i){[...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))}
+    function restore(){
+      mode=0;active(0);find.value='';
+      card.style.minHeight='';
+      card.append(board);
+      content.replaceChildren(presencePanel);
+      if(!phone.matches){weekly.hidden=false;home.after(presencePanel,weekly)}
+      draw();
+    }
+    dialog.onclose=restore;
+    function open(i){
+      if(!i){get('stage').scrollIntoView({block:'center'});return}
+      if(i===3){get('maduka-avatar').click();active(3);return}
+      mode=i;active(i);
+      get('mrTitle').textContent=i===1?'Rànquings':'En línia';
+      if(i===1){
+        card.style.minHeight=card.offsetHeight+'px';
+        content.append(board);
+      }
+      dialog.showModal();
+      draw();
+    }
+    [...nav.children].forEach((b,i)=>b.onclick=()=>open(i));
+    all.onclick=()=>open(1);
+    document.addEventListener('close',e=>{if(e.target.id==='maduka-avatar-dialog')active(0)},true);
+    function adapt(){
+      if(dialog.open)dialog.close();
+      if(phone.matches)board.append(weekly);
+      restore();
+    }
+    phone.addEventListener('change',adapt);
+    function syncMobile(){
+      nav.querySelector('b').textContent=get('online-count').textContent;
+      refresh.disabled=rankingRefresh.disabled;
+      get('mrStatus').textContent=rankingStatus.textContent;
+    }
+    const observer=new MutationObserver(syncMobile);
+    for(const node of [get('online-count'),rankingStatus,rankingRefresh])observer.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled']});
+    syncMobile();adapt();
+    new MutationObserver(()=>draw(false)).observe(get('player-display-name'),{childList:true});
+
+    updateMobileSchools=items=>{
+      schoolsMobile=items.map((entry,i)=>({entry,position:i+1}));
+      draw(false);
+    };
+    if(schoolRankingEntries.length)updateMobileSchools(calculateSchools(schoolRankingEntries));
+    }
   })();
 
   // 4. CONTROLS SUPERPOSATS A LA PIRÀMIDE
@@ -8770,6 +8942,7 @@ function challenge(id,name){
  if(!enabled)return;
  if(!ready||!available.has(id))return inform('El rival ja no està disponible.');
  if(special93Active||transition!==null)return note('Acaba el repte actual abans del duel.');
+ document.querySelector('#mrDialog[open]')?.close();
  peer=id;otherName=name;note('');send('ask',{to:id})
 }
 duelButtons=(cell,id,e,self)=>{
@@ -8822,6 +8995,7 @@ function onMessage(m){
   if(!enabled){send('cancel',{id:m.id});return}
   const incoming=m.type==='invite';
   if(incoming&&phase==='result'&&peer===m.peer)clear();
+  if(incoming&&phase==='lobby'&&!current&&!special93Active&&transition===null&&!document.hidden)document.querySelector('#mrDialog[open]:has(#presence-panel):not(:has(#mrBoard))')?.close();
   if(current||phase!=='lobby'||special93Active||transition!==null||document.hidden||document.querySelector('dialog[open]')){send('cancel',{id:m.id});return}
   current=m.id;peer=m.peer;
   if(incoming)otherName=liveAliases.get(peer)?.name||onlineIndex.get(peer)?.name||'Un jugador';
@@ -10010,6 +10184,63 @@ body.marquez-theme #special-93-shell.ms-offscreen #stage .cell,
 #ms-diagnostics b{display:block;color:#ffdd85;font:900 19px/1.6 system-ui;font-variant-numeric:tabular-nums}
 #maduka-settings #ms-clear{font-size:13px;padding:6px 10px}
 @media(max-width:520px){#ms-diagnostics .ms-readings{grid-template-columns:repeat(2,1fr)}}
+</style>
+<style>
+#mrNav,#mrCard,#mrDialog:not([open]),#mrBoard [hidden]{display:none!important}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+  body #game-screen .rankings-layout>:is(.ranking-panel,#school-ranking),body.dueling #mrNav,#game-screen[inert] #mrNav{display:none!important}
+  body{padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+  html:has(#mrDialog[open]),body:has(#mrDialog[open]){overflow:hidden}
+  #mrNav,#mrCard,#mrDialog{box-sizing:border-box;color:#302552;font-family:inherit}
+  :is(#mrNav,#mrCard,#mrDialog) button:where(:not(#online-table button)){
+    min-width:0;min-height:44px;width:auto;margin:0;padding:6px;border:0;border-radius:13px;
+    background:none;box-shadow:none;color:inherit;line-height:1.2;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s
+  }
+  #mrNav{position:fixed;z-index:90;inset:auto 0 0;display:grid!important;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#241c49;color:#e3defc;box-shadow:0 -4px 18px #241c4926;border-radius:20px 20px 0 0}
+  #mrNav button{position:relative;display:grid;justify-items:center;gap:4px;font-size:12px}
+  #mrNav svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px;transition:transform .2s}
+  #mrNav button[aria-pressed=true]{background:#493c7e;color:#ffe08b}
+  #mrNav button[aria-pressed=true] svg{transform:translateY(-2px)}
+  #mrNav b{position:absolute;top:0;left:60%;padding:2px 5px;background:#81f1c0;color:#153b33;border-radius:14px;font-size:11px}
+  #mrCard{display:block!important;margin:18px auto;width:100%;border:1px solid #c5bde6;border-radius:22px;background:#f4f1ff;box-shadow:0 4px #c5bde6}
+  #mrBoard{--accent:#503792;touch-action:pan-y pinch-zoom;padding:10px;min-width:0}
+  #mrBoard[data-tab="1"]{--accent:#106754}
+  #mrBoard[data-tab="2"]{--accent:#884811}
+  .mrBar,.mrHead{display:flex;align-items:center;justify-content:space-between;font-size:19px;padding:4px 10px 4px 16px;background:linear-gradient(115deg,#302357,var(--accent,#5945a2));color:white}
+  .mrBar{margin:-10px -10px 10px;border-radius:21px 21px 10px 10px}
+  #mrBoard .mrBar button,#mrDialog .mrHead button{background:#ffffff20}
+  .mrTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#e5e0f6;border-radius:14px;margin-bottom:8px}
+  #mrBoard .mrTabs button{padding:3px;font-size:clamp(11px,3.55vw,14px)}
+  #mrBoard .mrTabs button[aria-pressed=true],#mrBoard #mrAll{background:var(--accent);color:white;box-shadow:0 3px 0 #18123233}
+  #mrBoard #mrAll{width:100%;margin-top:8px;font-size:15px}
+  #mrList{padding:2px;text-align:center;overflow-wrap:anywhere}
+  #mrStatus{font-size:12px;text-align:center}
+  .mrRow{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;background:white;border-radius:13px;padding:9px 8px;margin:5px 0;text-align:left;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+  .mrRow>b{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#efedf8}
+  .mrRow[data-pos="1"]>b{background:#ffcf54}
+  .mrRow[data-pos="2"]>b{background:#d6e0ee}
+  .mrRow[data-pos="3"]>b{background:#f5b889}
+  .mrRow small,.mrRow em{display:block;margin-top:3px;color:#625b78;font-size:12px;font-style:normal}
+  .mrRow>span{text-align:right;font-size:13px;font-weight:900;color:var(--accent);max-width:30vw}
+  #mrDialog[open]{display:flex;flex-direction:column;position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0 0 env(safe-area-inset-bottom);border:none;border-radius:0;background:#f5f3ff;overflow:hidden}
+  #mrDialog .mrHead{padding-top:calc(12px + env(safe-area-inset-top));touch-action:none;position:relative;flex:none}
+  #mrDialog .mrHead:before{content:'';position:absolute;top:calc(7px + env(safe-area-inset-top));left:45%;width:10%;height:4px;border-radius:4px;background:#ffffff88}
+  #mrDialog .mrHead button{width:44px;font-size:24px}
+  #mrContent,#mrContent #mrBoard,#mrDialog #presence-panel{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;width:100%;box-sizing:border-box}
+  #mrContent #mrList,#mrDialog #online-viewport,#mrContent #weekly-podium{min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;flex:1}
+  #mrContent #mrFind{width:100%;padding:10px;border:1px solid #bdb1df;background:white;color:#282045;font-size:16px;border-radius:12px;box-sizing:border-box}
+  #mrMine .mrRow{border:2px solid var(--accent);background:#fff8df}
+  #mrBoard #weekly-podium[hidden]{display:none!important}
+  #mrBoard #weekly-podium{margin:8px auto;width:100%}
+  @media(prefers-reduced-motion:no-preference){#mrDialog[open]{animation:mrRise .26s ease-out}}
+  @keyframes mrRise{from{transform:translateY(100%)}to{transform:none}}
+}
+#mrDialog #mrContent:has(#mrBoard) #presence-panel{display:none!important}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+  #mrNav{padding-right:59px;grid-template-columns: .87fr 1.28fr 1fr .85fr}
+  #mrNav button{font-size:clamp(10px,3vw,12px);padding-inline:1px}
+  body:not(.dueling):has(#game-screen:not([inert])) #mat-private-toggle{right:7px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important;min-height:0!important;min-width:0!important;padding:1px!important}
+}
 </style>
 </body>
 </html>

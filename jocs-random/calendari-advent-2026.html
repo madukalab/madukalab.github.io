@@ -471,8 +471,17 @@ body {
 #calendar {
   width:min(100%,860px);
   justify-self:center;
-  row-gap:clamp(20px,2.1vw,32px);
-  padding-top:clamp(24px,2.5vw,38px);
+  row-gap:5px;
+  padding-top:12px;
+  align-items:start;
+}
+/* El marge superior depèn de l’amplada de cada cel·la, igual que la solapa. */
+#calendar .door {
+  width:100%;
+  margin-top:max(26px,34%);
+}
+@media (max-width:640px) {
+  #calendar .door { margin-top:max(26px,40%); }
 }
 @media (max-width:640px) {
   #calendar { width:min(100%,395px); }
@@ -652,9 +661,9 @@ dialog[data-earned] .letter-seal {
   dialog[data-closing]::backdrop { animation:clear-scene 460ms ease-in-out both; }
   @keyframes clear-scene { to { background:transparent; } }
   dialog[data-closing] { pointer-events:none; }
-  .door[data-returning] { z-index:4; }
+  .door[data-returning] .envelope-note { transition:none; }
   .door[data-returning]::after {
-    content:""; position:absolute; inset:-70% -35% -30%; z-index:5; pointer-events:none;
+    content:""; position:absolute; inset:-70% -25% 7%; z-index:5; pointer-events:none;
     background:radial-gradient(ellipse,#fff9cfb0, #ffc14a57 35%,transparent 69%);
     animation:paper-light 550ms 350ms both;
   }
@@ -691,6 +700,26 @@ dialog[data-earned] .letter-seal {
   }
   #choices button { transition:transform 150ms ease; }
   #choices button:active { transform:scale(.94); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .star-flight.hero-star {
+    color:#fffce3; font-size:32px;
+    text-shadow:0 0 3px white,0 0 8px #ffda64,0 0 17px #ff9a17;
+  }
+  .hero-star::before {
+    content:""; position:absolute; inset:-14px; border-radius:50%;
+    background:radial-gradient(circle,#fff6c77a,#ffc44044 34%,transparent 70%);
+  }
+  .star-dust {
+    position:fixed; z-index:26; left:0; top:0; pointer-events:none;
+    color:#fff7c0; font:16px/1 Georgia,serif; text-shadow:0 0 5px #ffb429;
+  }
+  #star-chain .lit { animation:twinkle 3.8s var(--phase) ease-in-out infinite; }
+  #star-chain .lit.arrived { animation:ignite 780ms ease-out; }
+  @keyframes twinkle {
+    0%,64%,100% { opacity:.9; }
+    78% { opacity:1; transform:scale(1.13) rotate(6deg); }
+  }
 }
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -1035,6 +1064,7 @@ const starChain = document.querySelector("#star-chain");
 const starLights = challenges.map(() => {
   const light = document.createElement("span");
   light.textContent = "✧";
+  light.style.setProperty("--phase", -(starChain.childElementCount % 12)*.29 + "s");
   starChain.append(light);
   return light;
 });
@@ -1463,11 +1493,34 @@ function lightStar(day) {
   if (reducedMotion.matches) return;
   light.classList.add("arrived");
   setTimeout(() => light.classList.remove("arrived"), 800);
-  for (const i of [day-2, day]) {
-    if (i >= 0 && Math.floor(i/12) === Math.floor((day-1)/12) && solved.has(i+1)) {
-      starLights[i].animate([{transform:"scale(1)"},{transform:"scale(1.35)"},{transform:"scale(1)"}],
-        {duration:380,delay:180});
-    }
+  const rect = light.getBoundingClientRect();
+  starBurst(rect.left+rect.width/2, rect.top+rect.height/2, day === 24 ? 26 : 14);
+  starLights.forEach((neighbor,i) => {
+    if (i === day-1 || !solved.has(i+1) || awaitingLight.has(i+1)) return;
+    const distance = Math.hypot(i%12-(day-1)%12, Math.floor(i/12)-Math.floor((day-1)/12));
+    neighbor.animate([
+      {transform:"scale(1)"}, {transform:"scale(1.48) rotate(16deg)",color:"#fff"},
+      {transform:"scale(1)"}
+    ],{duration:420,delay:140+distance*58});
+  });
+}
+function starBurst(x,y,count) {
+  for (let i=0;i<count;i++) {
+    const spark = document.createElement("span");
+    spark.className = "star-dust";
+    spark.textContent = i%2 ? "✦" : "•";
+    spark.setAttribute("aria-hidden","true");
+    const angle = 2*Math.PI*i/count;
+    const radius = 36 + (i%4)*13;
+    const dx = radius*Math.cos(angle), dy = radius*Math.sin(angle);
+    const at = (t,fall) => `translate(${x-8+dx*t}px,${y-8+dy*t+fall}px)`;
+    document.body.append(spark);
+    const flash = spark.animate([
+      {transform:at(0,0)+" scale(.2)",opacity:0},
+      {transform:at(.46,0)+" scale(1.12) rotate(45deg)",opacity:1,offset:.24},
+      {transform:at(1,17)+" scale(.1) rotate(135deg)",opacity:0}
+    ],{duration:530+i%4*72,easing:"ease-out"});
+    flash.onfinish = flash.oncancel = () => spark.remove();
   }
 }
 function deliverStar(day) {
@@ -1492,7 +1545,20 @@ function deliverStar(day) {
     const size = .55 + arc + .52*Math.sin(Math.min(1,t*3)*Math.PI);
     return {transform:`translate(${px}px,${py}px) rotate(${t*270}deg) scale(${size})`};
   });
-  const timing = {duration:880,easing:"cubic-bezier(.32,.08,.29,1)"};
+  const timing = {duration:1020,easing:"cubic-bezier(.36,.03,.35,1)"};
+  // Dues cintes de llum giren al voltant de l’estrella i es retroben al marcador.
+  for (const sign of [-1,1]) {
+    const comet = star.cloneNode(true);
+    comet.style.fontSize = "14px";
+    comet.style.color = sign > 0 ? "#fff6cd" : "#ffd16a";
+    document.body.append(comet);
+    const orbit = comet.animate(path.map((frame,i) => {
+      const t = i/24, radius = sign*21*Math.sin(Math.PI*t);
+      const ox = radius*Math.cos(4*Math.PI*t), oy = radius*Math.sin(4*Math.PI*t);
+      return {transform:`translate(${ox}px,${oy}px) `+frame.transform};
+    }),timing);
+    orbit.onfinish = orbit.oncancel = () => comet.remove();
+  }
   for (let i=1;i<=5;i++) {
     const dot = star.cloneNode(true);
     dot.style.fontSize = (19 - i*2) + "px";
@@ -1501,6 +1567,7 @@ function deliverStar(day) {
     const tail = dot.animate(path,{...timing,delay:28*i,fill:"backwards"});
     tail.onfinish = tail.oncancel = () => dot.remove();
   }
+  star.classList.add("hero-star");
   const flight = star.animate(path,timing);
   flight.onfinish = flight.oncancel = () => {
     star.remove();

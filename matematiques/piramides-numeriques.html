@@ -3101,10 +3101,110 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 #result:not([hidden]) #awards{animation:duelPop .4s .12s both}
 @keyframes duelPop{from{transform:scale(.75);opacity:0}70%{transform:scale(1.06)}to{transform:scale(1);opacity:1}}
 }
+/* Presentació del duel */
+#dBox.matchup {
+ width:min(95vw,680px);background:#151236;color:white;border:3px solid #afa7ff;
+ box-shadow:0 6px #08051f,0 0 0 150vmax #090620c9;
+}
+#dBox.matchup>div{padding:0 0 19px}
+#dBox.matchup #faceoff{padding:0;overflow:hidden;background:#17133e}
+#dBox #duelBanner{
+ padding:15px 6px;color:#ffe372;font:italic 1000 clamp(19px,4vw,27px)/1.1 system-ui;
+ text-transform:uppercase;letter-spacing:.035em;text-shadow:0 3px #8e402f;
+ background:repeating-linear-gradient(115deg,#ffffff06 0 4px,transparent 4px 12px);
+}
+#faceoff .clash{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(44px,11vw,86px) minmax(0,1fr);
+ align-items:center;position:relative;isolation:isolate;
+}
+#faceoff .players{
+ padding:clamp(15px,3vh,28px) 0;border-block:2px solid #fff9;
+ background:radial-gradient(circle,#fff2 1px,transparent 1.5px) 0 0/7px 7px,
+ linear-gradient(104deg,#1436a2,#097cc9 49.8%,#f23a58 50%,#a20c56);
+}
+#faceoff .players::before,#faceoff .players::after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:repeating-conic-gradient(from 6deg,#fff1 0deg 4deg,transparent 4deg 14deg);
+}
+#faceoff .players::after{
+ inset:0 43%;background:#fffad2;
+ clip-path:polygon(68% 0,87% 0,59% 43%,85% 40%,24% 100%,45% 56%,18% 59%);
+}
+#faceoff .fighter{
+ min-width:0;padding:0 4px;display:grid;justify-items:center;gap:8px;
+ font:1000 clamp(17px,4.4vw,32px)/1.1 system-ui;text-shadow:0 3px 1px #110c47aa;
+}
+#faceoff .fighter strong{max-width:100%;min-width:0;font-weight:inherit}
+#faceoff .fighter i{
+ width:clamp(68px,min(22vw,16vh),118px);aspect-ratio:1;box-sizing:border-box;
+ display:grid;place-items:center;background:#17133e center/400% 200% no-repeat;
+ border:4px solid white;border-radius:50%;box-shadow:0 5px #130d4b88,0 0 0 8px #ffffff38;
+ font:1000 clamp(28px,6vw,50px)/1 system-ui;
+}
+#faceoff .fighter small{
+ text-transform:uppercase;font:900 11px/1 system-ui;letter-spacing:.1em;
+ background:#100b3dbf;padding:5px 10px;border-radius:99px;margin-bottom:4px;
+}
+#faceoff .versus{
+ position:relative;z-index:1;justify-self:center;transform:rotate(-9deg);
+ font:italic 1000 clamp(34px,9vw,66px)/1 system-ui;letter-spacing:-.08em;
+ color:#ffdf45;-webkit-text-stroke:.09em #1c113f;paint-order:stroke fill;
+ text-shadow:0 .085em #9c3d11,0 .14em #1c113f;
+}
+#faceoff .schools{background:linear-gradient(90deg,#153177,#19143c 50%,#721444);padding:16px 0}
+#faceoff .schools div{padding:0 5px;font:900 clamp(14px,3.2vw,22px)/1.15 system-ui}
+#faceoff .schools small{display:block;color:#d9eaff;font:650 clamp(12px,2.4vw,15px)/1.2 system-ui;margin-top:5px}
+#faceoff .schools b{font:italic 1000 clamp(16px,4vw,24px)/1 system-ui;color:#ffe575}
+#dBox.matchup #dRules{margin:0;padding:11px 6px;background:#231d51;color:#eeeaff;font:800 14px system-ui;border-radius:0}
+#dBox.matchup #dStatus{color:#fff;font-size:15px}
+#dBox.matchup .dActions{margin:15px auto 3px;width:90%;justify-content:center}
+#dBox.matchup button{max-width:295px;box-shadow:0 4px #09071f;min-height:48px}
+#dBox.matchup #cancel{color:#eeeaff;background:#302958;border-color:#9388d2}
+#dBox.matchup #accept{border-color:#fff6a8;background:linear-gradient(#ffed75,#ffb927);box-shadow:0 4px #bc5b17}
+#dBox.matchup button:hover{filter:brightness(1.13)}
+#dBox.matchup button:focus-visible{outline-color:white}
+#dBox.matchup #count{display:inline-block;color:#ffdf47;font:italic 1000 clamp(54px,11vh,90px)/1 system-ui;text-shadow:0 4px #aa4717;margin-top:8px}
+#dBox.matchup #dSteps{width:42%;margin:12px auto 0}
+#dBox.matchup #dSteps i{background:#443b78}
+#dBox.matchup #dSteps i:first-child,#dBox.matchup #dSteps[data-n="2"] i:nth-child(2),#dBox.matchup #dSteps[data-n="1"] i{background:#ffdf47}
+@media(max-height:550px){
+ #dBox #duelBanner,#faceoff .schools,#faceoff .players,#dBox.matchup #dRules{padding-block:6px}
+ #faceoff .fighter{gap:4px;font-size:17px}
+ #faceoff .fighter i{width:46px;border-width:2px;box-shadow:none}
+ #faceoff .fighter small{margin:0;font-size:10px;padding:3px 6px}
+ #faceoff .schools div{font-size:14px}
+ #dBox.matchup .dActions{margin-top:7px}
+ #dBox.matchup button{min-height:36px;padding:6px}
+ #dBox.matchup #dStatus{margin-top:4px}
+ #dBox.matchup>div{padding-bottom:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #dBox.matchup #faceoff .fighter{animation:duelRush .38s cubic-bezier(.16,.88,.34,1.22) both}
+ #faceoff .fighter:last-child{--from:105%}
+ #dBox.matchup .versus{animation:duelImpact .42s .17s both}
+ #dBox.matchup .schools{animation:duelPop .32s .25s both}
+ #dBox.matchup #accept{animation:duelGlow 1.6s ease-in-out infinite}
+ @keyframes duelRush{from{transform:translateX(var(--from,-105%));opacity:0}}
+ @keyframes duelImpact{from{transform:scale(2.4) rotate(-22deg);opacity:0}70%{transform:scale(.88) rotate(-5deg)}}
+ @keyframes duelGlow{50%{box-shadow:0 4px #bc5b17,0 0 18px #ffcf4088}}
+}
 </style>
 <div id=dBox hidden role=dialog aria-modal=true>
-<div id=pending hidden><div class="dHero"><div class="dSeal"><svg aria-hidden="true" viewBox="0 0 92 92"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/><g transform="translate(92 0) scale(-1 1)"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/></g></svg></div></div><h2 id=waiting></h2><p id=dStatus></p><div id=dRules class=dInfo><strong>60 segons</strong>Base donada</div><div class=dActions><button id=cancel>Rebutja</button><button id=accept>Accepta</button></div></div>
-<div id=intro hidden><div class="dHero"><div class="dSeal"><span id=count></span></div></div><h2><strong id=self></strong> vs <strong id=opp></strong></h2><p id=dSchools></p><div class=dInfo><strong>Base donada</strong>60 segons</div><div id=dSteps aria-hidden=true><i></i><i></i><i></i></div></div>
+<div id=faceoff hidden>
+ <h2 id=duelBanner></h2>
+ <div class="clash players">
+  <div class=fighter><small>Tu</small><i id=myBadge aria-hidden=true></i><strong id=self></strong></div>
+  <span class=versus>VS</span>
+  <div class=fighter><small>Rival</small><i id=peerBadge aria-hidden=true></i><strong id=opp></strong></div>
+ </div>
+ <div class="clash schools">
+  <div><strong id=mySchool></strong><small id=myTown></small></div>
+  <b>VS</b>
+  <div><strong id=peerSchool></strong><small id=peerTown></small></div>
+ </div>
+</div>
+<div id=pending hidden><div class="dHero"><div class="dSeal"><svg aria-hidden="true" viewBox="0 0 92 92"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/><g transform="translate(92 0) scale(-1 1)"><path d="M12 9L25 12 70 60 61 69 14 23Z" fill="#FFF8D6"/><path d="M53 73L75 51M65 64L80 79" stroke="#FFBE35" stroke-width="9" stroke-linecap="round"/></g></svg></div></div><h2 id=waiting></h2><div id=dRules class=dInfo>60 segons · Base donada</div><p id=dStatus></p><div class=dActions><button id=cancel>Rebutja</button><button id=accept>Accepta</button></div></div>
+<div id=intro hidden><span id=count></span><div id=dSteps aria-hidden=true><i></i><i></i><i></i></div></div>
 <div id=endwait hidden><h2>Temps!</h2><p>Esperant els dos resultats…</p><button id=leave>Torna al joc</button></div>
 <div id=result hidden><div class="dHero"><div class="dSeal"><span id=medal></span><svg aria-hidden="true" viewBox="0 0 92 92"><path d="M30 22H10Q12 50 38 50M62 22H82Q80 50 54 50" fill="none" stroke="#FFE998" stroke-width="7"/><path d="M24 13H68Q69 52 51 58V70H64V79H28V70H41V58Q23 52 24 13" fill="#FFCD42"/><path d="M46 20L50 29L60 30L52 37L54 47L46 42L38 47L32 30L42 29Z" fill="#FFF7CD"/></svg></div></div><h2 id=dTitle></h2><p id=summary></p><div id=awards></div><p id=detail></p><div class=dActions><button id=back>Torna al joc</button><button id=again>Revanxa</button></div></div></div>
   <header class="site-header" id="site-header" inert>
@@ -8481,6 +8581,14 @@ document.addEventListener('visibilitychange', () => {
 const $=get;
 function show(p){
  phase=p;
+ const match=p==='intro'||(p==='pending'&&!$('dRules').hidden);
+ $('faceoff').hidden=!match;
+ $('dBox').classList.toggle('matchup',match);
+ $('waiting').hidden=match;
+ $('pending').querySelector('.dHero').hidden=match;
+ if(p==='intro')$('duelBanner').textContent='El duel comença en…';
+ if(match)$('dBox').setAttribute('aria-labelledby','duelBanner');
+ else $('dBox').removeAttribute('aria-labelledby');
  
  let modal=false;
  for(const k of ['pending','intro','endwait','result']){const on=phase===k;$(k).hidden=!on;modal||=on}
@@ -8520,7 +8628,7 @@ function start(g){
  $('duelHud').classList.remove('urgent');$('dhLabel').textContent='Temps';$('dhClock').textContent='1:00';
  $('dhFill').style.transform='scaleX(1)';
  seed=g.time;me=0;last=-1;
- $('opp').textContent=otherName;show('intro');board();
+ presentMatch();show('intro');board();
  duelCheck=()=>{
  if(phase!=='arena'||performance.now()>=end)return;
  const fields=tiles.filter(t=>!t.given);
@@ -8628,6 +8736,24 @@ duelButtons=(cell,id,e,self)=>{
  b.setAttribute('aria-label',reason?'Duel amb '+e.name+'. '+reason:b.title);
  b.onclick=()=>{if(!reason)challenge(id,e.name);else if(enabled&&!ready)connect()}
 };
+function duelFighter(side,profile,index){
+ const name=profile.name;
+ const school=profile.school?presenceSchool(profile.school):{};
+ $(side==='my'?'self':'opp').textContent=name;
+ $(side+'School').textContent=school.name||profile.school||'Escola desconeguda';
+ $(side+'Town').textContent=school.town||profile.schoolTown||'';
+ const badge=$(side+'Badge');
+ const valid=Number.isInteger(index)&&index>=0&&index<32;
+ badge.style.backgroundImage=valid?'url("./assets/piramides-avatars-'+(1+Math.floor(index/8))+'.svg")':'';
+ badge.style.backgroundPosition=valid?((index%4)*100/3)+'% '+(Math.floor(index%8/4)*100)+'%':'';
+ badge.textContent=valid?'':Array.from(name.trim())[0]?.toUpperCase()||'?';
+}
+function presentMatch(){
+ const live=liveAliases.get(peer),stored=onlineIndex.get(peer);
+ const rival=live?.school?live:stored||live||{};
+ duelFighter('my',playerProfile,currentAvatar());
+ duelFighter('peer',{...rival,name:otherName},onlineAvatars[peer]);
+}
 function onMessage(m){
  lastPing=Date.now();
  if(m.type==='pong'){offset=m.now-(Date.now()+m.sent)/2;return}
@@ -8646,12 +8772,14 @@ function onMessage(m){
   if(current||phase!=='lobby'||special93Active||transition!==null||document.hidden||document.querySelector('dialog[open]')){send('cancel',{id:m.id});return}
   current=m.id;peer=m.peer;
   if(incoming)otherName=liveAliases.get(peer)?.name||onlineIndex.get(peer)?.name||'Un jugador';
-  $('self').textContent=playerProfile.name;$('waiting').textContent=incoming?otherName+' et repta!':'Repte a '+otherName;
-  $('accept').hidden=!incoming;$('cancel').textContent=incoming?'Rebutja':'Cancel·la';const rival=liveAliases.get(peer)||onlineIndex.get(peer)||{};
-  const school=rival.school?presenceSchool(rival.school):{};
+  presentMatch();
+  $('duelBanner').textContent=incoming?'Et repten a un duel!':'Repte enviat';
+  $('accept').hidden=!incoming;
+  $('accept').textContent='Accepta el duel';
+  $('cancel').textContent=incoming?'Rebutja':'Cancel·la';
   $('dRules').hidden=false;
-  $('dStatus').textContent=incoming?[school.name||rival.school,school.town||rival.schoolTown].filter(Boolean).join(' · '):'Esperant resposta…';
-  $('dSchools').textContent=[playerProfile.school,school.name||rival.school].filter(Boolean).join(' · ');
+  $('dStatus').hidden=incoming;
+  $('dStatus').textContent=incoming?'':'Esperant resposta…';
   show('pending');paintPresence();timeout=setTimeout(()=>{if(current===m.id&&phase==='pending'){send('cancel',{id:current});inform('El repte ha caducat.')}},33000);return
  }
  if(!current||current!==m.id)return;

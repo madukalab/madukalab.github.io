@@ -973,9 +973,11 @@ body:has(dialog[open]) .next-glow { display:none; }
 body:has(#tree-view[open]) { overflow:hidden; }
 body:has(#tree-view[open]) #star-chain { visibility:hidden; }
 #tree-view #large-tree { width:min(96vw,82svh,820px); margin:0; }
-#large-tree canvas { width:100%; height:100%; position:absolute; inset:0; cursor:grab; touch-action:none; }
-#large-tree canvas:active { cursor:grabbing; }
-#tree-view small { position:absolute; bottom:3svh; color:#fff1c8; font:500 15px system-ui; text-shadow:0 1px 5px #000; pointer-events:none; }
+#tree-view #large-tree {cursor:default}
+#tree-view #large-tree span:not(:last-child) {font-size:3.3cqw}
+#tree-view #large-tree span.lit:not(:last-child) {font-size:4.7cqw}
+#tree-view #large-tree span:last-child {font-size:12cqw}
+#tree-view:has(#replay-greeting:not([hidden])) #large-tree {width:min(96vw,72svh,820px)}
 #tree-view button {
   position:absolute; top:12px; right:12px; z-index:2; width:46px; height:46px;
   padding:0; border-radius:50%; background:#092f33; color:#fff5cb;
@@ -1065,67 +1067,16 @@ header { display:flex; align-items:center; justify-content:space-between; }
   #finale .wish-lines .ink-line:is(:nth-child(5),:nth-child(8),:nth-child(11)) { margin-top:.32em; }
   #finale #final-message { font-size:1.68em; margin:.19em 0; }
 }
-#star-chain canvas.fir-tree {height:100%;cursor:grab;touch-action:pan-y;user-select:none}
-#star-chain canvas:active {cursor:grabbing}
-#star-chain:has(canvas) img.fir-tree {display:none}
 #star-chain span {pointer-events:none}
 body:has(#tree-view[open]) :is(.snowfall span,main *) {animation-play-state:paused!important}
-:is(#large-tree,#star-chain) model-viewer {
-  position:absolute; inset:0; width:100%; height:100%; opacity:0;
-  pointer-events:none; --progress-bar-color:transparent; touch-action:none;
+:is(#large-tree,#star-chain) span.lit:not(.arrived)::before {
+  inset:-95%;
+  background:radial-gradient(circle,#fffbd8 0%,#ffea85bd 13%,#ffb11770 26%,#ff980021 49%,transparent 70%);
 }
-:is(#large-tree,#star-chain).ready model-viewer {opacity:1;pointer-events:auto}
-:is(#large-tree,#star-chain).ready > :not(model-viewer) {visibility:hidden}
-:is(#large-tree,#star-chain) .reward {
-  font:normal clamp(16px,4cqw,35px)/1 serif; color:#ffe7a76b;
-  pointer-events:none; text-shadow:0 1px 3px #312208; opacity:0;
-}
-:is(#large-tree,#star-chain) .reward[data-visible],:is(#large-tree,#star-chain) .reward.crown {opacity:1}
-:is(#large-tree,#star-chain) .reward.crown {font-size:11cqw;color:#ffdf89}
-:is(#large-tree,#star-chain) .reward.earned {
-  position:relative; isolation:isolate; color:#fffef4;
-  text-shadow:0 0 .11em #fff,0 0 .24em #fff6ae,0 0 .44em #ffb82e;
-}
-.reward.earned::before,.reward.earned::after {
-  content:""; position:absolute; top:50%; left:50%; translate:-50% -50%;
-  pointer-events:none; z-index:-1; border-radius:50%;
-}
-.reward.earned::before {
-  width:3.3em; height:3.3em;
-  background:radial-gradient(circle,#fffbd8 0%,#ffea85bd 10%,#ffb11770 22%,#ff980021 46%,transparent 70%);
-}
-.reward.earned::after {
-  width:1.75em;height:1.75em;
-  background:radial-gradient(ellipse 4% 50%,#fffde4,transparent),radial-gradient(ellipse 50% 4%,#fffbd9,transparent);
-  rotate:var(--slant);
-}
-.reward.earned.crown::before {width:2.4em;height:2.4em}
-@media (prefers-reduced-motion:no-preference) {
-  .reward.earned::before {animation:fir-pulse var(--cycle) var(--offset) ease-in-out infinite}
-  .reward.earned::after {animation:fir-spark var(--cycle) var(--offset) ease-in-out infinite}
-  @keyframes fir-pulse {
-    0%,100% {opacity:.49;scale:.76}
-    27% {opacity:1;scale:1.21}
-    51% {opacity:.64;scale:.87}
-    72% {opacity:.91;scale:1.04}
-  }
-  @keyframes fir-spark {
-    0%,55%,100% {opacity:.08;scale:.48}
-    28% {opacity:1;scale:1.28}
-    74% {opacity:.65;scale:.93}
-  }
-}
-#star-chain.ready > :not(model-viewer) {display:none}
-#star-chain model-viewer {touch-action:pan-y;cursor:grab}
-#star-chain model-viewer:active {cursor:grabbing}
-#star-chain.ready:is(:hover,:focus-visible) model-viewer {filter:drop-shadow(0 0 7px #ffda70)}
-#star-chain .reward {font-size:clamp(11px,5.6cqw,20px)}
-#star-chain .reward.crown {font-size:12cqw}
 #tree-view #replay-greeting {
   top:auto;bottom:2svh;right:50%;transform:translateX(50%);
   width:max-content;height:auto;padding:.65em 1.1em;font-size:16px;border-radius:28px;
 }
-#tree-view:has(#replay-greeting:not([hidden])) small {display:none}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -1172,11 +1123,10 @@ body:has(#tree-view[open]) :is(.snowfall span,main *) {animation-play-state:paus
 <button type="button" id="close">Tanca</button>
 </div>
 </dialog>
-<dialog id="tree-view" aria-label="Arbre de Nadal en 3D. Gira’l amb les fletxes esquerra i dreta.">
+<dialog id="tree-view" aria-label="Arbre de Nadal ampliat">
   <button type="button" aria-label="Tanca l’arbre" autofocus>×</button>
   <div id="large-tree"></div>
   <button type="button" id="replay-greeting" hidden>Reviu la felicitació de Nadal</button>
-  <small>↔ Arrossega per girar l’avet</small>
 </dialog>
 <dialog id="finale" aria-labelledby="final-message">
   <audio id="winter-song" src="./nadal-piano.mp3" preload="none"></audio>
@@ -1643,7 +1593,7 @@ function refresh() {
     light.textContent = index === 23 ? (lit ? "★" : "☆") : (lit ? "✦" : "✧");
     light.classList.toggle("lit", lit);
   });
-  syncRewards();
+  syncLargeTree();
   const today = dateKey(new Date());
   doors.forEach((door, index) => {
     const day = index + 1;
@@ -2079,7 +2029,7 @@ dialog.addEventListener("close", () => {
       refresh();
       promptMusic();
     } else if (rewardDay === 24) refresh();
-    else if (reducedMotion.matches) { faceReward(rewardDay); lightStar(rewardDay); }
+    else if (reducedMotion.matches) lightStar(rewardDay);
     else deliverStar(rewardDay);
   }
   rewardDay = 0;
@@ -2089,14 +2039,11 @@ function lightStar(day) {
   const light = starLights[day - 1];
   light.textContent = day === 24 ? "★" : "✦";
   light.classList.add("lit");
-  syncRewards();
+  syncLargeTree();
   if (reducedMotion.matches) return;
-  if(activeModel?.childElementCount===24){
-    rewardTarget(day).animate([{scale:1},{scale:2,offset:.34},{scale:1}],{duration:760,easing:"ease-out"});
-  }
   light.classList.add("arrived");
   setTimeout(() => light.classList.remove("arrived"), 800);
-  const rect = rewardTarget(day).getBoundingClientRect();
+  const rect = starLights[day-1].getBoundingClientRect();
   starBurst(rect.left+rect.width/2, rect.top+rect.height/2, day === 24 ? 26 : 14);
   starLights.forEach((neighbor,i) => {
     if (i === day-1 || !solved.has(i+1) || awaitingLight.has(i+1)) return;
@@ -2129,7 +2076,7 @@ function starBurst(x,y,count) {
 }
 let previewTimer;
 function showTreeIfNeeded(day) {
-  const box = rewardTarget(day).getBoundingClientRect();
+  const box = starLights[day-1].getBoundingClientRect();
   if (!previewTimer && box.top >= 4 && box.bottom <= window.innerHeight - 4) return;
   if (!previewTimer) {
     const holder = starChain.parentElement;
@@ -2144,25 +2091,11 @@ function showTreeIfNeeded(day) {
     previewTimer = null;
   },2450);
 }
-function faceReward(day){
-  if(activeModel?.childElementCount===24){
-    activeModel.cameraOrbit=rewardTarget(day).dataset.azimuth+'rad 80deg 110%';
-    activeModel.jumpCameraToGoal();
-    return true;
-  }
-  fir?.face(day);
-  return false;
-}
 function deliverStar(day) {
   magicSound("star");
-  if(faceReward(day)){
-    requestAnimationFrame(()=>requestAnimationFrame(()=>flyReward(day)));
-  }else flyReward(day);
-}
-function flyReward(day){
   showTreeIfNeeded(day);
   const source = doors[day - 1].getBoundingClientRect();
-  const destination = rewardTarget(day).getBoundingClientRect();
+  const destination = starLights[day-1].getBoundingClientRect();
   const star = document.createElement("span");
   star.className = "star-flight";
   star.textContent = "✦";
@@ -2536,432 +2469,22 @@ function canReplayTree() {
 }
 const treeView = document.querySelector("#tree-view");
 const largeTree = document.querySelector("#large-tree");
-// Orthographic 3D scene. Cache needle clusters and ornaments for the duration of a visit.
-function mountFir() {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const tau = 2*Math.PI;
-  let seed = 2026;
-  const random = () => (seed = seed*16807 % 2147483647)/2147483647;
-  function sprite(size, paint) {
-    const tile = document.createElement("canvas");
-    tile.width = tile.height = size;
-    const c = tile.getContext("2d");
-    c.translate(size/2,size/2);
-    paint(c);
-    return tile;
-  }
-  function disk(c,x,y,r,color) {
-    c.fillStyle=color;
-    c.beginPath(); c.arc(x,y,r,0,tau); c.fill();
-  }
-  // Painted sprays with a dark underside, a central vein and frosted tips.
-  const tips=Array.from({length:8},(_,i)=>sprite(240,c=>{
-    c.lineCap="round";
-    const hue=154+i*2;
-    function frond(x,y,angle,length,width,light,frost){
-      c.save(); c.translate(x,y); c.rotate(angle);
-      const g=c.createLinearGradient(0,0,0,length);
-      g.addColorStop(0,'#04262b');
-      g.addColorStop(.58,'hsl('+hue+' 62% '+light+'%)');
-      g.addColorStop(1,frost?'#def6ed':'hsl('+(hue-12)+' 48% '+(light+16)+'%)');
-      c.fillStyle=g;
-      c.beginPath();c.moveTo(0,-12);
-      c.bezierCurveTo(-width,4,-width*.7,length*.76,0,length);
-      c.bezierCurveTo(width*.8,length*.7,width,0,0,-12);
-      c.fill();
-      for(let j=0;j<34;j++){
-        const f=j/37,side=j%2?1:-1;
-        c.strokeStyle=frost && f>.48?'#ecffffad':j%3?'#98efd34a':'#00333270';
-        c.lineWidth=1.6;
-        c.beginPath();c.moveTo(0,length*f);
-        c.lineTo(side*width*(.79-.58*f+random()*.19),length*f+9+random()*9);c.stroke();
-      }
-      c.restore();
-    }
-    for(let j=0;j<6;j++){
-      for(const side of [-1,1]){
-        frond(0,-77+j*20,side*(1.12-.13*j),94-j*6+random()*9,37-j*2,19+j*2+i%4,i%3===0 && j<3);
-      }
-    }
-    frond(0,9,0,96,32,31,i===3);
-  }));
-  const balls=['#bc1329','#ebb354','#941022'].map((color,i)=>sprite(100,c=>{
-    c.fillStyle='#edbc60'; c.fillRect(-10,-49,20,16);
-    const g=c.createRadialGradient(-15,-19,1,0,0,41);
-    ['#fff6dc',color,i===1?'#af6519':'#670819','#290e14',color].forEach((v,j)=>g.addColorStop([0,.31,.62,.9,1][j],v));
-    disk(c,0,3,41,g); disk(c,-15,-15,5,'#fff9e6');
-    c.strokeStyle='#ffdc8a99'; c.lineWidth=2;
-    c.beginPath(); c.arc(0,-29,40,.75,2.4); c.stroke();
-  }));
-  const bow=sprite(160,c=>{
-    for(const sign of [-1,1]){
-      c.save(); c.scale(sign,1);
-      const g=c.createLinearGradient(0,-30,10,16);
-      ['#f28061','#96152a','#450716','#b01a26','#540718'].forEach((v,i)=>g.addColorStop(i/4,v));
-      c.fillStyle=g; c.strokeStyle='#e99a57'; c.lineWidth=1.6;
-      c.fill(new Path2D('M0 0 L24 0 L45 78 L25 62 L11 77 Z'));
-      const loop=new Path2D('M0 0 Q68 -65 70 -15 Q72 26 0 0Z');
-      c.fill(loop); c.stroke(loop); c.restore();
-    }
-    disk(c,0,0,12,'#d99b42');
-  });
-  const stars=[false,true].map(lit=>sprite(192,c=>{
-    if(lit){
-      const glow=c.createRadialGradient(0,0,0,0,0,96);
-      ['#fffbd9','#ffb520aa','#ff9d002e','#ff910000'].forEach((v,j)=>glow.addColorStop([0,.23,.55,1][j],v));
-      disk(c,0,0,96,glow);
-    }
-    const spark=new Path2D('M0 -36 Q4 -4 30 0 Q4 4 0 36 Q-4 4 -30 0 Q-4 -4 0 -36Z');
-    c.fillStyle='#fffef1'; c.strokeStyle='#e9c186'; c.lineWidth=4;
-    if(lit)c.fill(spark);else c.stroke(spark);
-  }));
-  const parts=[];
-  function add(a,r,y,size,img,shade=1) {
-    parts.push({x:r*Math.sin(a),z:r*Math.cos(a),y,size,img,shade});
-  }
-  // Stagger the tiers to reveal the shadows between neighboring boughs.
-  for(let row=0;row<10;row++){
-    const radius=202-20*row, count=17-row;
-    for(let j=0;j<count;j++){
-      const a=tau*(j+random()*.2)/count+row*2.4;
-      const length=radius*(.94+random()*.1), height=475-row*43+random()*13;
-      for(const f of [.52,.97]){
-        add(a,length*f,height+f*22, (172-row*10)*(f<.6?1.32:1),tips[Math.floor(random()*8)]);
-        parts[parts.length-1].tip=true;
-      }
-    }
-  }
-  for(let row=0;row<6;row++){
-    const r=226-row*35, n=13-row;
-    for(let i=0;i<n;i++){
-      const a=tau*i/n+row*2.37;
-      add(a,r,504-row*72+random()*22,37-row*2, balls[(row+i)%3]);
-      if(i%4===1 && row%2===1) add(a+.26,r+5,481-row*72,78-row*3,bow);
-    }
-  }
-  // Gold beads hang in arcs between the boughs.
-  const bead=sprite(32,c=>{
-    disk(c,0,0,15,'#874c17');disk(c,-2,-2,12,'#edb554');disk(c,-5,-6,6,'#fff5bf');
-  });
-  for(let row=0;row<4;row++){
-    const r=197-row*49, count=Math.round(tau*r/4.7);
-    for(let j=0;j<count;j++){
-      const a=tau*j/count, dip=(1-Math.cos(a*(7-row)+row*4))*.5;
-      add(a,r+17*dip,426-row*103+dip*32,5.1,bead);
-    }
-  }
-  let day=0;
-  [8,6,5,3,1].forEach((n,row)=>{
-    for(let i=0;i<n;i++){
-      add(tau*i/n+row*2.37+.14,236-row*46,480-row*94+12*Math.sin(i*4),55,stars[0]);
-      parts[parts.length-1].day=day++;
-    }
-  });
-  let expanded=false;
-  let yaw=0, frame=0, pointer=null, lastX, lastTime, speed=0;
-  let cos=1,sin=0;
-  const project=(x,z)=>[x*cos+z*sin,z*cos-x*sin];
-  function gift(x,z,size,color){
-    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>project(x+u*size/2,z+v*size/2));
-    const base=579;
-    function face(points,fill){
-      ctx.fillStyle=fill; ctx.beginPath();
-      for(const [u,v,h] of points) ctx.lineTo(u,base+v*.11-h);
-      ctx.closePath();ctx.fill();
-    }
-    face(corners.map(p=>[...p,size]),color);
-    for(let i=0;i<4;i++){
-      const a=corners[i], b=corners[(i+1)%4];
-      if(a[0]<b[0])continue;
-      const at=t=>a.map((v,j)=>v+(b[j]-v)*t);
-      const strip=(p,q,fill)=>face([[...p,0],[...q,0],[...q,size],[...p,size]],fill);
-      strip(a,b,color);
-      face([[...a,size*.85],[...b,size*.85],[...b,size],[...a,size]],'#ffffff35');
-      strip(at(.41),at(.59),'#ffcf74');
-      face([[...a,size*.44],[...b,size*.44],[...b,size*.56],[...a,size*.56]],'#efaf52');
-      strip(a,b,'rgba(40,8,2,'+(.3+.23*(a[1]-b[1])/size)+')');
-    }
-    const [u,v]=project(x,z);
-    ctx.drawImage(bow,u-size*.35,base+v*.11-size*.35-size,size*.7,size*.7);
-  }
-    for(const [x,z,s,col] of [[-76,202,72,'#b1222a'],[0,242,48,'#ecad57'],[73,218,58,'#962232'],[0,-216,63,'#b83327']]){
-      parts.push({x,z,paint:()=>gift(x,z,s,col)});
-    }
-  function draw(){
-    const scale=canvas.width/600;
-    ctx.setTransform(scale,0,0,scale,canvas.width/2,0);
-    ctx.clearRect(-300,0,600,650);
-    ctx.save();ctx.translate(0,579);ctx.scale(1,.15);
-    disk(ctx,0,0,246,'#11282a70');const snow=ctx.createRadialGradient(0,0,80,0,0,246);
-    snow.addColorStop(0,'#274344');snow.addColorStop(.8,'#c7cace');snow.addColorStop(1,'#fff7dd');
-    disk(ctx,0,0,244,snow);ctx.restore();
-    ctx.fillStyle='#47271c';ctx.fillRect(-27,462,54,117);
-    cos=Math.cos(yaw);sin=Math.sin(yaw);
-    for(const p of parts){
-      p.u=p.x*cos+p.z*sin;
-      p.depth=p.z*cos-p.x*sin;
-      if(p.paint && p.depth>0) p.depth*=1.24;
-    }
-    parts.sort((a,b)=>a.depth-b.depth);
-    let core=true;
-    for(const p of parts){
-      if(core && p.depth>=0){
-        ctx.fillStyle='#0c291f';ctx.beginPath();ctx.moveTo(0,76);ctx.lineTo(-205,522);ctx.lineTo(205,522);ctx.fill();
-        core=false;
-      }
-      if(p.day!=null){
-        const lamp=starLights[p.day];
-        if(!expanded){
-          lamp.style.left=(50+p.u/6)+'%';
-          lamp.style.top=(p.y+.11*p.depth)/6.5+'%';
-          lamp.style.visibility=p.depth<0?'hidden':'';
-          continue;
-        }
-        const lit=lamp.classList.contains('lit');
-        p.img=stars[+lit];p.size=lit?91:55;
-      }
-      if(p.paint){ctx.globalAlpha=1; p.paint(); continue;}
-      const s=p.size*(1+p.depth*.00043);
-      if(p.tip){
-        ctx.save();
-        ctx.globalAlpha=1;
-        ctx.translate(p.u,p.y+.11*p.depth);
-        ctx.rotate(-.82*p.u/Math.hypot(p.x,p.z));
-        ctx.drawImage(p.img,-s/2,-s/2,s,s);
-        ctx.restore();
-        continue;
-      }
-      ctx.globalAlpha=p.shade;
-      ctx.drawImage(p.img,p.u-s/2,p.y+.11*p.depth-s/2,s,s);
-    }
-    ctx.globalAlpha=1;
-    if(!expanded)return;
-    const crowned=starLights[23].classList.contains('lit');
-    ctx.save();
-    ctx.translate(0,49);
-    ctx.shadowColor='#ffad13';ctx.shadowBlur=crowned?24:7;
-    ctx.beginPath();
-    for(let i=0;i<10;i++){
-      const a=i*tau/10,r=i%2?18:43;
-      ctx.lineTo(Math.sin(a)*r,-Math.cos(a)*r);
-    }
-    ctx.closePath();
-    const foil=ctx.createLinearGradient(-18,-31,17,35);
-    ['#fff8cd','#ffc34b','#fff5a8','#ed9628'].forEach((color,i)=>foil.addColorStop(i/3,color));
-    ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=foil;
-    if(crowned){ctx.fillStyle=foil;ctx.fill();}
-    ctx.stroke();ctx.restore();
-  }
-  function resize(){
-    const w=expanded?largeTree.clientWidth:starChain.clientWidth;
-    canvas.width=Math.min(expanded?1500:840,Math.round(w*devicePixelRatio));
-    canvas.height=Math.round(canvas.width*650/600);
-    draw();
-  }
-  canvas.className='fir-tree';
-  canvas.setAttribute('aria-hidden','true');
-  starChain.prepend(canvas);
-  resize();
-  const observer=new ResizeObserver(resize);
-  observer.observe(starChain);
-  let pending=0;
-  function redraw(){
-    if(!pending) pending=requestAnimationFrame(()=>{pending=0;draw();});
-  }
-  function coast(now){
-    const dt=Math.min(50,now-lastTime);
-    lastTime=now; yaw+=speed*dt; speed*=Math.exp(-dt/190); draw();
-    if(Math.abs(speed)>.0001)frame=requestAnimationFrame(coast);
-  }
-  let startX,dragged=false;
-  canvas.addEventListener('click',e=>{
-    if(dragged){e.stopPropagation();dragged=false;}
-  });
-  canvas.onpointerdown=e=>{
-    if(pointer!==null || e.button!==0)return;
-    cancelAnimationFrame(frame); speed=0; pointer=e.pointerId;
-    dragged=false; startX=e.clientX; canvas.setPointerCapture(pointer); lastX=e.clientX;lastTime=performance.now();
-  };
-  canvas.onpointermove=e=>{
-    if(e.pointerId!==pointer)return;
-    if(!dragged && Math.abs(e.clientX-startX)<5)return;
-    dragged=true;
-    const now=performance.now(), delta=(e.clientX-lastX)*4.2/canvas.clientWidth;
-    speed=.42*speed+.58*Math.max(-.007,Math.min(.007,delta/Math.max(8,now-lastTime)));
-    yaw+=delta; lastTime=now; lastX=e.clientX; redraw();
-  };
-  canvas.onlostpointercapture=e=>{
-    if(e.pointerId!==pointer)return;
-    pointer=null;
-    if(!reducedMotion.matches && performance.now()-lastTime<80 && speed) frame=requestAnimationFrame(coast);
-  };
-  starChain.onkeydown=treeView.onkeydown=e=>{
-    if(modelHost().classList.contains('ready'))return;
-    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();cancelAnimationFrame(frame);
-    yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
-  };
-  return {
-    get angle(){return yaw;},
-    expand(value){
-      cancelAnimationFrame(frame);
-      expanded=value;
-      const host=value?largeTree:starChain;
-      observer.disconnect();
-      host.prepend(canvas);
-      observer.observe(host);
-      resize();
-    },
-    face(day){
-      cancelAnimationFrame(frame);
-      const p=parts.find(item=>item.day===day-1);
-      if(p)yaw=-Math.atan2(p.x,p.z);
-      draw();
-    }
-  };
-}
-let fir;
 const greetingButton=document.querySelector('#replay-greeting');
 greetingButton.onclick=()=>{treeView.close();promptMusic();};
-let activeModel=null;
-function modelHost(){return treeView.open?largeTree:starChain;}
-function rewardTarget(day){
-  return activeModel?.children[day-1] || starLights[day-1];
+function syncLargeTree(){
+  if(!treeView.open)return;
+  largeTree.querySelectorAll("span").forEach((lamp,i)=>{
+    lamp.classList.toggle("lit",starLights[i].classList.contains("lit"));
+    lamp.textContent=starLights[i].textContent;
+  });
 }
-function syncRewards(){
-  if(!activeModel?.loaded)return;
-  for(const [i,el] of [...activeModel.children].entries()){
-    el.classList.toggle('earned',starLights[i].classList.contains('lit'));
-    el.textContent=starLights[i].textContent;
-  }
-  activeModel.alt='Avet de Nadal amb '+starLights.filter(el=>el.classList.contains('lit')).length+' de 24 estrelles enceses';
-}
-function placeViewer(){
-  if(!activeModel)return;
-  const host=modelHost();
-  const old=activeModel.parentElement;
-  if(old!==host){
-    old?.classList.remove('ready');
-    const orbit=activeModel.loaded?activeModel.getCameraOrbit():null;
-    host.prepend(activeModel);
-    activeModel.setAttribute('touch-action',treeView.open?'none':'pan-y');
-    if(orbit){
-      activeModel.cameraOrbit=orbit.theta+'rad '+orbit.phi+'rad 110%';
-      activeModel.jumpCameraToGoal();
-    }
-  }
-  host.classList.toggle('ready',activeModel.childElementCount===24);
-}
-
-function addRewards(viewer){
-  // Les estrelles es fixen a les branques. La base de neu i els paquets amplien els límits del model.
-  const d={x:.734636,y:1,z:.725382},c={x:0,y:0,z:0};
-  let day=0;
-  for(const [row,total] of [8,6,5,3,1,1].entries()){
-    const radius=[.374,.31,.234,.148,.069,0][row];
-    for(let j=0;j<total;j++,day++){
-      const a=j*2*Math.PI/total+row*2.35;
-      const h=[.2,.35,.51,.66,.763,.977][row]+.021*Math.sin(j*4);
-      const star=document.createElement('i');
-      const earned=starLights[day].classList.contains('lit');
-      star.style.setProperty('--cycle',(2.15+(day*11%17)*.098)+'s');
-      star.style.setProperty('--offset',-(day*1.73%4.8)+'s');
-      star.style.setProperty('--slant',(day*37%60-30)+'deg');
-      star.dataset.azimuth=a;
-      star.slot='hotspot-day-'+(day+1);
-      star.className='reward'+(earned?' earned':'')+(day===23?' crown':'');
-      star.textContent=day===23?(earned?'★':'☆'):(earned?'✦':'✧');
-      star.setAttribute('aria-hidden','true');
-      star.dataset.position=[c.x+d.x*radius*Math.sin(a),c.y+d.y*(h-.5),c.z+d.z*radius*Math.cos(a)].map(x=>x+'m').join(' ');
-      star.dataset.normal=[Math.sin(a),0,Math.cos(a)].join(' ');
-      star.dataset.visibilityAttribute='visible';
-      viewer.append(star);
-    }
-  }
-}
-async function loadFirModel(){
-  const viewer=document.createElement('model-viewer');
-  const fallback=()=>{
-    viewer.parentElement?.classList.remove('ready');
-    viewer.remove();
-    activeModel=null;
-  };
-  try{
-    await import('./model-viewer-4.1.0.js');
-    activeModel=viewer;
-    // Let the page handle vertical scroll. Apply a horizontal touch drag to the orbit.
-    let touch=null;
-    for(const type of ['pointerdown','pointermove','pointerup','pointercancel']){
-      viewer.addEventListener(type,e=>{
-        if(e.pointerType!=='touch' || !viewer.loaded)return;
-        e.stopPropagation();
-        if(type==='pointerdown' && e.isPrimary){
-          moved=false;
-          touch={id:e.pointerId,x:e.clientX,y:e.clientY,theta:viewer.getCameraOrbit().theta};
-          viewer.setPointerCapture(e.pointerId);
-        }else if(touch?.id===e.pointerId){
-          if(type!=='pointermove'){touch=null;return;}
-          const dx=e.clientX-touch.x, dy=e.clientY-touch.y;
-          if(!moved && (Math.abs(dx)<5 || Math.abs(dy)>Math.abs(dx)))return;
-          moved=true;
-          viewer.cameraOrbit=(touch.theta-dx*5/viewer.clientWidth)+'rad 80deg 110%';
-        }
-      },true);
-    }
-    let down=null, moved=false;
-    viewer.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary){moved=true;return;}
-      down=[e.clientX,e.clientY];moved=false;
-    },true);
-    viewer.addEventListener('pointermove',e=>{
-      if(down && Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)moved=true;
-    },true);
-    viewer.addEventListener('pointercancel',()=>{moved=true;down=null;},true);
-    viewer.addEventListener('pointerup',()=>{down=null;},true);
-    viewer.addEventListener('click',e=>{if(moved)e.stopPropagation();},true);
-    viewer.setAttribute('camera-controls','');
-    viewer.setAttribute('disable-pan','');
-    viewer.setAttribute('disable-zoom','');
-    viewer.setAttribute('touch-action',treeView.open?'none':'pan-y');
-    viewer.setAttribute('interaction-prompt','none');
-    viewer.setAttribute('alt','Avet de Nadal amb '+starLights.filter(el=>el.classList.contains('lit')).length+' de 24 estrelles enceses');
-    viewer.setAttribute('min-camera-orbit','auto 66deg auto');
-    viewer.setAttribute('max-camera-orbit','auto 100deg auto');
-    viewer.setAttribute('exposure','1.15');
-    viewer.setAttribute('shadow-intensity','.8');
-    viewer.addEventListener('error',fallback);
-    viewer.addEventListener('load',()=>{
-      if(activeModel!==viewer)return;
-      try{
-        addRewards(viewer);
-        viewer.cameraOrbit=(-(fir?.angle||0))+'rad 80deg 110%';
-        viewer.jumpCameraToGoal();
-        syncRewards();
-        placeViewer();
-      }catch{fallback();}
-    },{once:true});
-    viewer.setAttribute('src','./avet-bosc.glb');
-    placeViewer();
-  }catch{fallback();}
-}
-for(const host of [treeView,starChain])host.addEventListener('keydown',e=>{
-  if(!modelHost().classList.contains('ready') || !['ArrowLeft','ArrowRight'].includes(e.key))return;
-  e.preventDefault();e.stopPropagation();
-  const orbit=activeModel.getCameraOrbit();
-  activeModel.cameraOrbit=(orbit.theta+(e.key==='ArrowRight'?-1:1)*Math.PI/12)+'rad '+orbit.phi+'rad '+orbit.radius+'m';
-},true);
-
 treeView.addEventListener("click", e => {
   if (!largeTree.contains(e.target)) treeView.close();
 });
 treeView.addEventListener("close", () => {
   if(treeView.open)return;
-  fir?.expand(false);
-  placeViewer();
   largeTree.getAnimations().forEach(animation => animation.cancel());
-  for(const node of [...largeTree.children])if(node!==activeModel)node.remove();
+  largeTree.replaceChildren();
   starChain.focus({preventScroll:true});
 });
 function updateTreeReplay() {
@@ -2969,16 +2492,22 @@ function updateTreeReplay() {
   starChain.setAttribute("role","button");
   starChain.setAttribute("tabindex","0");
   starChain.setAttribute("aria-haspopup","dialog");
-  starChain.setAttribute("aria-label","Arrossega o fes servir les fletxes per girar l’arbre. Clica per ampliar-lo");
+  starChain.setAttribute("aria-label","Amplia l’arbre de Nadal");
 }
 function replayTree() {
   if (dialog.open || finale.open || treeView.open) return;
   greetingButton.hidden=!canReplayTree();
   const source = starChain.getBoundingClientRect();
-  if(!fir && !activeModel)largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
+  const image=starChain.querySelector("img").cloneNode(false);
+  image.srcset="./avet-original.webp 1254w, ./avet-advent-2026.webp 720w";
+  image.sizes="min(96vw,82svh,820px)";
+  const lamps=starLights.map(light=>{
+    const lamp=light.cloneNode(true);
+    lamp.classList.remove("arrived");
+    return lamp;
+  });
+  largeTree.replaceChildren(image,...lamps);
   treeView.showModal();
-  fir?.expand(true);
-  placeViewer();
   moveTreeFrom(source,550,0,largeTree);
 }
 starChain.addEventListener("click",replayTree);
@@ -2994,8 +2523,7 @@ if (demoTree) promptMusic();
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
-fir=mountFir();
-loadFirModel();
+
 
 const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;

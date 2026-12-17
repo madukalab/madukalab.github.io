@@ -3772,6 +3772,9 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
   }
   let totalPoints = 0, duelSessionBonus = 0;
   const sessionScore = () => totalPoints + duelSessionBonus;
+// Legacy servers already credited the school for these wins.
+let autoCreditedWins = 0;
+const registrationScore = () => sessionScore() - autoCreditedWins;
   let startedAt = 0;
   let pyramidStartedAt = 0;
   let puzzle;
@@ -4824,7 +4827,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
       totalPoints += earned;
       if (panelVisible && presenceReady) paintPresence();
       scheduleScoreSync();
-      if(registrationFeedback==='success'&&totalPoints!==registeredPoints)registrationFeedback='';
+      if(registrationFeedback==='success'&&registrationScore()!==registeredPoints)registrationFeedback='';
       updateRegistrationButton();
       if (!special) animateNormalAward(earned);
 
@@ -6079,13 +6082,13 @@ rankingSubmit.setAttribute('aria-live', 'polite');
 rankingSubmit.setAttribute('aria-atomic', 'true');
 
 function updateRegistrationButton() {
-  const alreadyRegistered = registeredPoints === totalPoints;
-  const queued = playerProfile && registrationQueue.find(item => !item.blocked && item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === registrationIdentity(playerProfile) && item.payload.score >= totalPoints);
+  const alreadyRegistered = registeredPoints === registrationScore();
+  const queued = playerProfile && registrationQueue.find(item => !item.blocked && item.payload.sessionId === registrationSessionId && registrationIdentity(item.payload) === registrationIdentity(playerProfile) && item.payload.score >= registrationScore());
 
   rankingSubmit.disabled =
     !!queued ||
     !playerProfile ||
-    totalPoints <= 0 ||
+    registrationScore() <= 0 ||
     alreadyRegistered;
 
   rankingSubmit.setAttribute(
@@ -6106,7 +6109,7 @@ function updateRegistrationButton() {
     return;
   }
 
-  if (registrationFeedback === 'pending' && totalPoints <= 0) {
+  if (registrationFeedback === 'pending' && registrationScore() <= 0) {
     rankingSubmit.dataset.state = 'pending';
     rankingSubmit.textContent = 'Enviament pendent';
     return;
@@ -6122,10 +6125,10 @@ function updateRegistrationButton() {
 
   if (alreadyRegistered) {
     rankingSubmit.textContent = '✓ Registrada';
-  } else if (totalPoints > 0) {
+  } else if (registrationScore() > 0) {
     rankingSubmit.textContent =
       'Registra · ' +
-      totalPoints.toLocaleString('ca-ES') +
+      registrationScore().toLocaleString('ca-ES') +
       ' punts';
   } else {
     rankingSubmit.textContent = 'Registra la puntuació';
@@ -6237,7 +6240,7 @@ async function flushRegistrationQueue() {
     if (item.sessionId === registrationSessionId && playerProfile &&
         registrationIdentity(item.payload) === registrationIdentity(playerProfile)) {
       registeredPoints = item.payload.score;
-      registrationFeedback = totalPoints === item.payload.score ? 'success' : '';
+      registrationFeedback = registrationScore() === item.payload.score ? 'success' : '';
       registrationFeedbackTimer = setTimeout(() => { registrationFeedback = ''; updateRegistrationButton(); }, 3500);
     }
     rankingStatus.textContent = '';
@@ -6258,9 +6261,9 @@ async function flushRegistrationQueue() {
 
 rankingForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (!playerProfile || totalPoints <= 0 || registeredPoints === totalPoints) return;
+  if (!playerProfile || registrationScore() <= 0 || registeredPoints === registrationScore()) return;
   const {name,school,grade,schoolTown} = playerProfile;
-  queueRegistration({name,school,grade,schoolTown,score:totalPoints});
+  queueRegistration({name,school,grade,schoolTown,score:registrationScore()});
   registrationFeedback = 'pending';
   updateRegistrationButton();
   if (!rankingBusy) void flushRegistrationQueue();
@@ -8662,6 +8665,11 @@ function onMessage(m){
   $('awards').replaceChildren(amount,'per a '+playerProfile.school);
   if(mine>other&&Number.isSafeInteger(points)&&points>0){
    duelSessionBonus+=points;
+    if(m.registerWin===true){
+     $('awards').replaceChildren(amount,'Registra els punts perquè sumin a '+playerProfile.school);
+     if(registrationFeedback==='success')registrationFeedback='';
+    }else autoCreditedWins+=points;
+    updateRegistrationButton();
    paintPresence();scheduleScoreSync()
   }
   $('detail').textContent='Pot de '+((mine+other)*800).toLocaleString('ca-ES')+' punts · Rival +'+(other>mine?(other+mine)*800:other===mine?other*800:other*400).toLocaleString('ca-ES')+(mine!==me?' · Només compten les piràmides validades a temps.':'');
@@ -8677,7 +8685,7 @@ function connect(){
  clearTimeout(retry);
  try{ws=new WebSocket('wss://maduka-mat.marcteixidopau.workers.dev/duels/v1/socket')}catch{return note('Duels sense connexió.')}
  const sock=ws;
- ws.onopen=()=>{lastPing=Date.now();send('hello',{id:localPresenceId,school:playerProfile.school,grade:playerProfile.grade})};
+ ws.onopen=()=>{lastPing=Date.now();send('hello',{registerWins:true,id:localPresenceId,school:playerProfile.school,grade:playerProfile.grade})};
  ws.onmessage=e=>{if(sock===ws)onMessage(JSON.parse(e.data))};
  ws.onclose=e=>{
   if(sock!==ws)return;
@@ -9452,7 +9460,7 @@ const dialog=document.getElementById('maduka-official-notice'),copy=dialog.query
 const lines=[
 ['Ara pots reptar un alumne d’una altra escola a un duel de piràmides!',''],
 ['Ves a «Jugadors en línia», tria un rival disponible i prem la icona de les espases que trobaràs al costat del seu nom. ⚔️',''],
-['Si guanyes, la teva escola s’emporta tots els punts que heu acumulat entre tots dos durant el duel! 🏆','notice-highlight'],
+['Si guanyes, t’emportes els punts de tots dos. Prem «Registra» perquè sumin al rànquing de la teva escola! 🏆','notice-highlight'],
 ['T’atreveixes a fer el primer duel?',''],
 ['Equip Maduka','notice-sign']];
 const schools62=[

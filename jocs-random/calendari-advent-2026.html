@@ -868,8 +868,6 @@ body:has(dialog[open]) .next-glow { display:none; }
   background:repeating-conic-gradient(from 6deg,#ffdf85aa 0deg,transparent 4deg 18deg);
   inset:-130%; mask-image:radial-gradient(black 7%,transparent 68%);
 }
-#final-message { position:relative; margin:0; font:bold min(8vw,5.3svh,58px)/1.1 Georgia,serif; color:#ffe59c; text-shadow:0 2px 6px #041e20,0 0 20px #f4ac3733; }
-#final-message small { display:block; font:600 min(3.6vw,1.9svh,18px)/1.6 system-ui; letter-spacing:.06em; color:#fff4d8; margin-top:.5svh; }
 #finale button { position:relative; border:1px solid #f9d485aa; border-radius:99px; padding:.65em 1.15em; font:600 clamp(13px,1.8svh,18px)/1.2 system-ui; color:#fff2ca; background:#0b3739; }
 #finale button:hover { background:#23544e; }
 #finale #end-show { position:absolute; right:3vw; top:3svh; z-index:5; }
@@ -880,12 +878,101 @@ body:has(dialog[open]) .next-glow { display:none; }
   @keyframes gold-rays { to { transform:rotate(360deg); } }
   #finale.crowned #festive-tree::before { animation:tree-dawn 2.8s both; }
   @keyframes tree-dawn { 0% { opacity:.2; } 24% { opacity:1; } 100% { opacity:.55; } }
-  #finale.crowned #final-message { animation:answer-in .8s .65s backwards; }
 }
-@media (max-height:510px) {
-  #finale[open] { flex-direction:row; gap:3vw; }
-  #finale #festive-tree { width:min(46vw,73svh); margin:0; }
-  #finale #final-message { margin-bottom:4svh; }
+@font-face {
+  font-family:"Great Vibes"; src:url("./GreatVibes.woff") format("woff"); font-display:swap;
+}
+#finale[open] {
+  flex-direction:row; gap:clamp(16px,3vw,64px); padding:6svh 3vw 3svh;
+  overflow-y:auto; justify-content:center;
+}
+#finale #festive-tree { width:min(43vw,67svh,650px); margin:0; }
+#finale .wishes {
+  position:relative; flex:none; width:min(46vw,665px); text-align:center;
+  display:flex; flex-direction:column; align-items:center;
+  font-size:min(3.2vw,4.7svh,46px);
+}
+#finale #final-message {
+  color:#ffe192; margin:0 0 .22em; letter-spacing:0;
+  font:400 2.45em/1.26 "Great Vibes","Snell Roundhand",cursive;
+}
+#finale .wish-lines {
+  margin:0; color:#ffe5a7;
+  font:400 1em/1.45 "Great Vibes","Snell Roundhand",cursive;
+}
+#finale .ink-line {
+  position:relative; display:block; margin-inline:auto; width:max-content;
+  white-space:nowrap; text-shadow:0 2px 3px #031918,0 0 15px #f4c15b38;
+}
+#finale .ink-line > span { display:block; }
+#finale .wish-lines .ink-line:nth-child(3) { margin-top:.42em; }
+#finale .wish-count {
+  display:flex; align-items:center; gap:12px; color:#ffdf95;
+  margin:clamp(22px,4.5svh,52px) 0 clamp(16px,2.7svh,32px);
+  font:600 clamp(13px,1.12vw,18px)/1.4 system-ui;
+  letter-spacing:.03em;
+}
+#finale .wish-count::before,#finale .wish-count::after {
+  content:""; width:clamp(23px,3vw,52px); height:1px;
+  background:linear-gradient(90deg,transparent,#e9bf6f);
+}
+#finale .wish-count::after { transform:rotate(180deg); }
+#finale #repeat-show { padding:.76em 1.5em; background:#0b302ec9; }
+#finale #repeat-show:hover { background:#23544e; }
+#finale:not(.crowned) .wishes { visibility:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+  #finale.crowned .ink-line > span {
+    animation:write-gold var(--time) var(--wait) linear backwards;
+  }
+  #finale.crowned .ink-line::after {
+    content:"✦"; position:absolute; left:0; top:50%; pointer-events:none; opacity:0;
+    font:normal clamp(15px,1.6vw,27px)/1 Georgia,serif; color:#fffdeb;
+    text-shadow:0 0 6px #fff,0 0 12px #ffd65c,0 0 24px #ffae21;
+    animation:pen-star var(--time) var(--wait) linear both;
+  }
+  #finale.crowned .ink-line::before {
+    content:""; position:absolute; width:4px; height:4px; border-radius:50%;
+    top:50%; left:0; opacity:0; background:#fff5a2;
+    box-shadow:-10px 7px 3px #fff4ad,-17px -6px 1px #fff7cd,-24px 2px 1px #ffd95b,-31px 10px 2px #ffe995;
+    animation:gold-trail var(--time) var(--wait) linear both;
+  }
+  @keyframes write-gold {
+    from { clip-path:inset(-50% 105% -50% -6%); }
+    to { clip-path:inset(-50% -6% -50% -6%); }
+  }
+  @keyframes pen-star {
+    0% { opacity:0; left:-4%; }
+    6%,93% { opacity:1; }
+    100% { opacity:0; left:105%; }
+    0%,32%,64%,96% { transform:translate(-50%,-20%) rotate(0) scale(.8); }
+    16%,48%,80% { transform:translate(-50%,-90%) rotate(90deg) scale(1.15); }
+  }
+  @keyframes gold-trail {
+    0% { left:-3%; opacity:0; }
+    12%,45%,80% { opacity:.9; }
+    27%,63%,94% { opacity:.3; }
+    100% { left:104%; opacity:0; }
+  }
+  #finale.crowned .wish-count, #finale.crowned #repeat-show {
+    animation:sign-off .65s 7.6s backwards;
+  }
+  @keyframes sign-off { from { opacity:0; transform:translateY(7px); } }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  #finale[open] { flex-direction:column; justify-content:safe center; gap:1.6svh; padding:6svh 2vw 3svh; }
+  #finale #festive-tree { width:min(78vw,37svh); }
+  #finale .wishes { width:95vw; font-size:min(6.6vw,3.35svh); }
+  #finale #final-message { font-size:2em; margin-bottom:.1em; }
+  #finale .wish-lines { line-height:1.33; }
+  #finale .wish-count { margin:2.5svh 0 1.8svh; }
+  #finale #end-show { font-size:12px; top:1svh; min-height:36px; }
+}
+@media (max-height:530px) and (orientation:landscape) {
+  #finale #end-show { left:2vw; right:auto; font-size:12px; min-height:34px; }
+  #finale .wishes { font-size:min(3.3vw,5.25svh); }
+  #finale #final-message { font-size:2em; margin-bottom:.05em; }
+  #finale .wish-count { margin:3svh 0; font-size:12px; }
+  #finale #repeat-show { min-height:36px; padding:.45em 1em; }
 }
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -936,8 +1023,15 @@ body:has(dialog[open]) .next-glow { display:none; }
 <dialog id="finale" aria-labelledby="final-message">
   <button type="button" id="end-show">Tanca ✕</button>
   <div id="festive-tree" aria-hidden="true"></div>
-  <div>
-    <h2 id="final-message" aria-live="polite">Bones festes!<small>24 de 24 estrelles enceses</small></h2>
+  <div class="wishes">
+    <h2 id="final-message"><span class="ink-line" style="--wait:.85s;--time:1.24s"><span>Bon Nadal!</span></span></h2>
+    <p class="wish-lines">
+      <span class="ink-line" style="--wait:2.2s;--time:1s"><span>Que no et faltin rialles,</span></span>
+      <span class="ink-line" style="--wait:3.2s;--time:1.42s"><span>abraçades llargues i temps per jugar.</span></span>
+      <span class="ink-line" style="--wait:4.85s;--time:1.3s"><span>I que l’any que ve et passin coses</span></span>
+      <span class="ink-line" style="--wait:6.15s;--time:1.4s"><span>boniques que encara ni t’imagines.</span></span>
+    </p>
+    <p class="wish-count">24 de 24 estrelles enceses</p>
     <button type="button" id="repeat-show">✦ Reviu l’encesa</button>
   </div>
 </dialog>
@@ -1806,6 +1900,7 @@ function stopShow() {
 function showFinale() {
   stopShow();
   if (!finale.open) finale.showModal();
+  document.fonts?.load('36px "Great Vibes"');
   const still = reducedMotion.matches;
   const later = (ms,fn) => showTimers.push(setTimeout(fn,ms));
   repeatShow.disabled = !still;
@@ -1819,7 +1914,7 @@ function showFinale() {
     displayTree.append(lamp);
     return lamp;
   });
-  if (still) return;
+  if (still) { finale.classList.add("crowned"); return; }
   const top = lights[23];
   const lamps = lights.slice(0,23);
   lamps.forEach((lamp,i) => {
@@ -1868,7 +1963,7 @@ function showFinale() {
     lamps.forEach((lamp,i) => lamp.animate([{transform:"scale(1)"},{transform:"scale(1.85)",color:"white"},{transform:"scale(1)"}],
       {duration:680,delay:300+(22-i)*48}));
   });
-  later(4650,() => { repeatShow.disabled = false; });
+  later(10000,() => { repeatShow.disabled = false; });
 }
 repeatShow.addEventListener("click",showFinale);
 document.querySelector("#end-show").addEventListener("click",() => finale.close());

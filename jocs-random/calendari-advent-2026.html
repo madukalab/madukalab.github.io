@@ -712,11 +712,26 @@ dialog[data-earned] .letter-seal {
     position:fixed; z-index:26; left:0; top:0; pointer-events:none;
     color:#fff7c0; font:16px/1 Georgia,serif; text-shadow:0 0 5px #ffb429;
   }
-  #star-chain .lit { animation:twinkle 3.8s var(--phase) ease-in-out infinite; }
+  #star-chain .lit { animation:twinkle var(--tempo) var(--phase) ease-in-out infinite; }
   #star-chain .lit.arrived { animation:ignite 780ms ease-out; }
   @keyframes twinkle {
-    0%,64%,100% { opacity:.9; }
-    78% { opacity:1; transform:scale(1.13) rotate(6deg); }
+    0%,100% { opacity:.76; transform:scale(.88); }
+    18% { opacity:1; transform:scale(1.19); }
+    38% { opacity:.6; transform:scale(.74); }
+    51% { opacity:.86; transform:scale(.95); }
+    62% { opacity:1; transform:scale(1.35); }
+    75% { opacity:.94; transform:scale(1.02); }
+    89% { opacity:.66; transform:scale(.8); }
+  }
+  #star-chain span.lit:not(.arrived,:last-child)::after {
+    content:""; position:absolute; inset:-70%;
+    background:linear-gradient(90deg,transparent,#fffde7,transparent) center/100% 1px no-repeat,
+      linear-gradient(transparent,#fffde7,transparent) center/1px 100% no-repeat;
+    animation:glimmer var(--tempo) var(--phase) ease-in-out infinite;
+  }
+  @keyframes glimmer {
+    0%,48%,79%,100% { opacity:0; transform:rotate(12deg) scale(.2); }
+    62% { opacity:1; transform:rotate(38deg) scale(1.12); }
   }
 }
 /* Una sola corona de llum acompanya el següent repte disponible. */
@@ -785,7 +800,15 @@ body:has(dialog[open]) .next-glow { display:none; }
     51%,100% { transform:translateX(110%); }
   }
 }
-.calendar-heading .advent-title-art { width:min(100%,32svh,300px); margin:auto; }
+@media (min-width:981px) {
+  .calendar-frame {
+    max-width:1240px; margin-inline:auto; grid-template-columns:minmax(0,1fr) minmax(0,2.52fr);
+    gap:clamp(22px,2.65vw,42px);
+  }
+  .calendar-heading h1 { width:min(100%,34svh,322px); margin:auto; }
+  .calendar-heading .advent-title-art { width:100%; margin:-7% auto -6%; }
+  .calendar-heading { align-self:center; }
+}
 .calendar-progress {
   display:flex; flex-direction:column-reverse; align-items:center;
   width:100%; margin:0; padding:0; background:none; border:none;
@@ -795,25 +818,26 @@ body:has(dialog[open]) .next-glow { display:none; }
   text-shadow:0 2px 4px #041e20; color:#ffe4a0;
 }
 .calendar-progress #star-chain {
-  display:block; position:relative; isolation:isolate; width:min(100%,36svh,326px);
+  display:block; position:relative; isolation:isolate; width:min(100%,39svh,345px);
   aspect-ratio:260/278; margin:0 auto; container-type:inline-size;
   background:radial-gradient(ellipse,#ffc45326,transparent 71%);
 }
-#star-chain svg { display:block; width:100%; height:100%; filter:drop-shadow(0 5px 5px #021d2380); }
+#star-chain .fir-tree { display:block; position:absolute; bottom:0; left:0; width:100%; height:auto; filter:drop-shadow(0 6px 6px #041e2080); }
+.calendar-progress #progress { margin-top:.5rem; }
 #star-chain span {
   position:absolute; translate:-50% -50%; line-height:1;
-  color:#e7cd92; font-size:clamp(10px,6cqw,20px);
+  color:#efc88999; font-size:clamp(7px,3.8cqw,13px);
 }
-#star-chain span.lit { color:#fffde1; text-shadow:0 0 3px #fff,0 0 7px #ffbc29,0 0 12px #ffba22; }
+#star-chain span.lit { font-size:clamp(9px,5.25cqw,19px); color:#fffde1; text-shadow:0 0 3px #fff,0 0 7px #ffbc29,0 0 12px #ffba22; }
 #star-chain span.lit:not(.arrived)::before {
-  content:""; position:absolute; inset:-45%; z-index:-1;
-  background:radial-gradient(circle,#fffbd4 3%,#ffb01c9c 30%,transparent 68%);
+  content:""; position:absolute; inset:-68%; z-index:-1;
+  background:radial-gradient(circle,#fffde8 4%,#ffc744b0 25%,#ff982535 45%,transparent 69%);
 }
-#star-chain span:last-child { font-size:16cqw; color:#ffdf89; }
+#star-chain span:last-child { font-size:14cqw; color:#ffdf89; text-shadow:0 2px 3px #371b03; }
 #star-chain span:last-child.lit { color:#fff5a8; text-shadow:0 0 8px #fff6a0,0 0 19px #ffae26; }
 @media (max-width:980px) {
   .calendar-heading { display:grid; grid-template-columns:1fr 1fr; align-items:center; width:min(100%,540px); margin:auto; }
-  .calendar-heading .advent-title-art { width:100%; }
+  .calendar-heading .advent-title-art { display:block; width:100%; margin:auto; }
   .calendar-progress #star-chain { width:min(100%,220px); }
   .calendar-progress #progress { font-size:clamp(.76rem,3vw,1rem); }
 }
@@ -834,50 +858,7 @@ body:has(dialog[open]) .next-glow { display:none; }
     <h1 id="calendar-title"><img class="advent-title-art" src="./titol-advent-or.webp" width="840" height="771" alt="Calendari d’Advent 2026"></h1>
     <div class="calendar-progress">
       <p id="progress" aria-live="polite"></p>
-      <div id="star-chain" aria-hidden="true"><svg viewBox="0 0 260 278" width="260" height="278" focusable="false">
-<defs>
- <linearGradient id="fir" x2=".28" y2="1"><stop stop-color="#55a180"/><stop offset=".62" stop-color="#16624f"/><stop offset="1" stop-color="#08392f"/></linearGradient>
- <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fff5da"/><stop offset="1" stop-color="#a1cecb"/></linearGradient>
- <radialGradient id="berry" cx=".32" cy=".2" r=".8"><stop stop-color="#ffdfaa"/><stop offset=".34" stop-color="#ed5d48"/><stop offset="1" stop-color="#91213a"/></radialGradient>
- <radialGradient id="goldball" cx=".3" cy=".24" r=".8"><stop stop-color="#fffeda"/><stop offset=".5" stop-color="#f8c15c"/><stop offset="1" stop-color="#a95926"/></radialGradient>
- <g id="bough">
-  <path d="M0 -80 Q-40 -21 -100 -4 Q-96 2 -78 1 L-87 9 Q-62 13 -46 7 L-53 16 Q-26 16 -14 10 L0 21 L14 10 Q37 18 53 16 L46 7 Q62 13 87 9 L78 1 Q96 2 100 -4 Q40 -21 0 -80Z" fill="url(#fir)" stroke="#062e2a" stroke-width="2"/>
-  <path d="M-98 -4 Q-62 -14 -41 -35 Q-58 -11 -77 -6 Q-55 -9 -43 -19 Q-53 -3 -72 -2 T-98 -4 M98 -4 Q62 -14 41 -35 Q58 -11 77 -6 Q55 -9 43 -19 Q53 -3 72 -2 T98 -4 M-46 12 Q-24 10 -11 1 Q-23 15 -46 12 M-9 10 L0 16 L16 6 L0 20Z" fill="url(#snow)"/>
-  <path d="M-62 3 Q-42 -2 -32 -19 M62 3 Q42 -2 32 -19 M-28 4 L-16 -9 M28 4 L16 -9 M-2 6 L1 -7" stroke="#88bc90" stroke-opacity=".46" stroke-linecap="round" stroke-width="2" fill="none"/>
- </g>
-</defs>
-<ellipse cx="130" cy="260" rx="113" ry="11" fill="#062225" opacity=".45"/>
-<ellipse cx="130" cy="257" rx="103" ry="8" fill="url(#snow)"/>
-<path d="M117 222h26l-3 36h-20Z" fill="#854728"/>
-<use href="#bough" transform="translate(130 224) scale(1.14 1)"/>
-<path d="M47 209 q83 28 166 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
-<path d="M61 213V221" stroke="#fcdc9b"/><circle cx="61" cy="221" r="5" fill="url(#berry)"/>
-<path d="M89 220V232" stroke="#fcdc9b"/><circle cx="89" cy="232" r="5" fill="url(#goldball)"/>
-<path d="M116 223V231" stroke="#fcdc9b"/><circle cx="116" cy="231" r="5" fill="url(#berry)"/>
-<path d="M144 223V235" stroke="#fcdc9b"/><circle cx="144" cy="235" r="5" fill="url(#goldball)"/>
-<path d="M172 220V228" stroke="#fcdc9b"/><circle cx="172" cy="228" r="5" fill="url(#berry)"/>
-<path d="M199 213V225" stroke="#fcdc9b"/><circle cx="199" cy="225" r="5" fill="url(#goldball)"/>
-<use href="#bough" transform="translate(130 184) scale(0.96 1)"/>
-<path d="M60 169 q70 28 140 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
-<path d="M74 174V182" stroke="#fcdc9b"/><circle cx="74" cy="182" r="5" fill="url(#goldball)"/>
-<path d="M102 181V193" stroke="#fcdc9b"/><circle cx="102" cy="193" r="5" fill="url(#berry)"/>
-<path d="M130 183V191" stroke="#fcdc9b"/><circle cx="130" cy="191" r="5" fill="url(#goldball)"/>
-<path d="M158 181V193" stroke="#fcdc9b"/><circle cx="158" cy="193" r="5" fill="url(#berry)"/>
-<path d="M186 174V182" stroke="#fcdc9b"/><circle cx="186" cy="182" r="5" fill="url(#goldball)"/>
-<use href="#bough" transform="translate(130 145) scale(0.79 0.95)"/>
-<path d="M72 130 q58 28 116 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
-<path d="M87 136V144" stroke="#fcdc9b"/><circle cx="87" cy="144" r="5" fill="url(#berry)"/>
-<path d="M116 143V155" stroke="#fcdc9b"/><circle cx="116" cy="155" r="5" fill="url(#goldball)"/>
-<path d="M145 143V151" stroke="#fcdc9b"/><circle cx="145" cy="151" r="5" fill="url(#berry)"/>
-<path d="M174 136V148" stroke="#fcdc9b"/><circle cx="174" cy="148" r="5" fill="url(#goldball)"/>
-<use href="#bough" transform="translate(130 108) scale(0.61 0.85)"/>
-<path d="M85 93 q45 28 90 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
-<path d="M108 104V112" stroke="#fcdc9b"/><circle cx="108" cy="112" r="5" fill="url(#goldball)"/>
-<path d="M153 104V116" stroke="#fcdc9b"/><circle cx="153" cy="116" r="5" fill="url(#berry)"/>
-<use href="#bough" transform="translate(130 76) scale(0.42 0.66)"/>
-<path d="M99 61 q31 12 62 0" fill="none" stroke="#f8c978" stroke-width="1.6"/>
-<path d="M130 67V75" stroke="#fcdc9b"/><circle cx="130" cy="75" r="5" fill="url(#berry)"/>
-<g transform="translate(49 235) rotate(-7) scale(1.0666666666666667)"><rect width="30" height="22" rx="2" fill="#b83149"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(80 245) rotate(5) scale(0.7333333333333333)"><rect width="30" height="22" rx="2" fill="#eca748"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(171 239) rotate(7) scale(1.1666666666666667)"><rect width="30" height="22" rx="2" fill="#c7413f"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g><g transform="translate(198 248) rotate(-7) scale(0.6666666666666666)"><rect width="30" height="22" rx="2" fill="#488979"/><path d="M15 0V22M0 5H30" stroke="#ffe2a0" stroke-width="4"/><path d="M15 0C-6 -3 9 -16 15 0C22 -16 35 -3 15 0" fill="none" stroke="#ffdb85" stroke-width="2"/></g></svg></div>
+      <div id="star-chain" aria-hidden="true"><img class="fir-tree" src="./avet-advent-2026.webp" width="720" height="720" alt=""></div>
     </div>
   </div>
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
@@ -1207,14 +1188,15 @@ const doors = challenges.map((_, index) => {
   return door;
 });
 const starChain = document.querySelector("#star-chain");
-const lightPositions = [[47,209],[75,217],[102,221],[130,223],[158,221],[185,217],[213,209],[200,169],[172,178],[144,182],[116,182],[88,178],[60,169],[72,130],[101,141],[130,144],[159,141],[188,130],[175,93],[130,107],[85,93],[99,61],[161,61],[130,21]];
+const lightPositions = [[30.27,224.71],[64.27,232.59],[90.4,215.8],[125.85,217.25],[155.3,220.15],[189.71,222.43],[221.02,215.18],[203.6,181.59],[183.08,170.19],[141.61,167.9],[110.3,175.58],[80.65,188.43],[51.83,177.03],[63.65,130.79],[102.63,138.05],[133.94,129.13],[157.37,140.12],[181,120.22],[145.96,103.84],[112.17,96.37],[91.23,79.99],[143.27,70.04],[119.63,52.21],[130,19.24]];
 const starLights = challenges.map((_,i) => {
   const light = document.createElement("span");
   const [x,y] = lightPositions[i];
   light.style.left = x / 260 * 100 + "%";
   light.style.top = y / 278 * 100 + "%";
   light.textContent = i === 23 ? "☆" : "✧";
-  light.style.setProperty("--phase", -(starChain.childElementCount % 12)*.29 + "s");
+  light.style.setProperty("--phase", -(i*1.73 % 4.7) + "s");
+  light.style.setProperty("--tempo", (3.15 + (i*13 % 19)*.125) + "s");
   starChain.append(light);
   return light;
 });

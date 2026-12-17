@@ -1080,7 +1080,7 @@ header { display:flex; align-items:center; justify-content:space-between; }
 <p id="hint" hidden></p>
 </form>
 <div id="solution" hidden aria-live="polite"><small></small><strong></strong></div>
-<p id="gift-info" hidden>Has encès les 24 estrelles! Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.</p>
+<p id="gift-info" hidden>Has resolt els 24 reptes! Tens 100.000 punts per regalar a una escola al rànquing de les Piràmides numèriques.</p>
 <form id="gift-form" hidden>
 <label for="gift-school">A quina escola vols regalar els punts?</label>
 <select id="gift-school" required></select>
@@ -1531,10 +1531,14 @@ for (let i=0; i<5; i++) {
 }
 let rewardDay = 0;
 const awaitingLight = new Set();
+function giftSent() {
+  try { return getGift()?.sent === true; } catch { return false; }
+}
 function refresh() {
+  const pendingGift = solved.has(24) && !giftSent();
   updateTreeReplay();
   starLights.forEach((light, index) => {
-    const lit = solved.has(index + 1) && !awaitingLight.has(index + 1);
+    const lit = solved.has(index + 1) && !awaitingLight.has(index + 1) && !(index === 23 && pendingGift);
     light.textContent = index === 23 ? (lit ? "★" : "☆") : (lit ? "✦" : "✧");
     light.classList.toggle("lit", lit);
   });
@@ -1543,11 +1547,12 @@ function refresh() {
     const day = index + 1;
     const available = canOpen(day, today);
     door.dataset.open = String(available);
-    door.dataset.solved = String(solved.has(day));
+    const done = solved.has(day) && !(day === 24 && pendingGift);
+    door.dataset.solved = String(done);
     for (const number of door.querySelectorAll(".door-number")) {
-      number.textContent = solved.has(day) ? day + " ★" : day;
+      number.textContent = done ? day + " ★" : day;
     }
-    const status = solved.has(day) ? "repte resolt" : available ? "disponible" : today < unlockDate(day) ? "tancat" : "pendent de completar els reptes anteriors";
+    const status = done ? "repte resolt" : available ? "disponible" : today < unlockDate(day) ? "tancat" : "pendent de completar els reptes anteriors";
     door.querySelector(".envelope-trigger").setAttribute("aria-label", day + " de desembre, " + status);
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
     else door.removeAttribute("aria-current");
@@ -1555,7 +1560,7 @@ function refresh() {
   const next = doors.find(door => door.dataset.open === "true" && door.dataset.solved === "false");
   if (!next) nextGlow.remove();
   else if (nextGlow.parentElement !== next) next.append(nextGlow);
-  progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
+  progress.textContent = pendingGift ? "23 de 24 estrelles enceses" : solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
 let cardMotion;
 function returnMagic(door) {
@@ -1578,7 +1583,7 @@ function returnMagic(door) {
   }
 }
 function closeCard() {
-  if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+  if (giftBusy || !dialog.open || dialog.hasAttribute("data-closing")) return;
   magicSound("return");
   if (reducedMotion.matches) return dialog.close();
   const initial = getComputedStyle(dialog).transform;
@@ -1816,8 +1821,11 @@ async function openSchoolGift() {
 
 giftForm.addEventListener("submit", async event => {
   event.preventDefault();
-  if (giftBusy || !finalReady() || !solved.has(24) || giftForm.hidden) return;
+  if (!dialog.open || dialog.hasAttribute("data-closing") || giftBusy || !finalReady() || !solved.has(24) || giftForm.hidden) return;
   giftBusy = true;
+  const closeButton = document.querySelector("#close");
+  closeButton.disabled = true;
+  let confirmed = false;
   giftButton.disabled = true;
   const school = giftSchool.value;
   try {
@@ -1844,7 +1852,7 @@ giftForm.addEventListener("submit", async event => {
         giftForm.hidden = true;
         document.querySelector("#gift-info").hidden = true;
         feedback.dataset.success = "";
-        document.querySelector("#close").focus();
+        confirmed = true;
         feedback.textContent = "Has regalat 100.000 punts a " + gift.school + "!";
       }
     });
@@ -1855,6 +1863,12 @@ giftForm.addEventListener("submit", async event => {
     }
   } finally {
     giftBusy = false;
+    closeButton.disabled = false;
+    if (confirmed && activeDay === 24 && dialog.open) {
+      rewardDay = 24;
+      awaitingLight.add(24);
+      closeCard();
+    }
   }
 });
 
@@ -1871,16 +1885,13 @@ function checkAnswer(response) {
     return;
   }
   completeChallenge();
-  if (activeDay === 24) {
-    giftAfterShow = true;
-    closeCard();
-  }
+  if (activeDay === 24) openSchoolGift();
 }
 function completeChallenge() {
   if (form.hidden || !canOpen(activeDay)) return;
   dialog.setAttribute("data-earned", "");
   replay.hidden = activeDay === 24;
-  if (!solved.has(activeDay)) {
+  if (activeDay !== 24 && !solved.has(activeDay)) {
     rewardDay = activeDay;
     if (!reducedMotion.matches) awaitingLight.add(activeDay);
   }
@@ -1950,11 +1961,12 @@ document.addEventListener("click", event => {
 }, true);
 dialog.addEventListener("close", () => {
   if (rewardDay) {
-    if (rewardDay === 24) {
+    if (rewardDay === 24 && giftSent()) {
       awaitingLight.delete(24);
       refresh();
       promptMusic();
-    } else if (reducedMotion.matches) lightStar(rewardDay);
+    } else if (rewardDay === 24) refresh();
+    else if (reducedMotion.matches) lightStar(rewardDay);
     else deliverStar(rewardDay);
   }
   rewardDay = 0;
@@ -2229,7 +2241,6 @@ const song = document.querySelector("#winter-song");
 const musicStart = document.querySelector("#music-start");
 const startSong = document.querySelector("#start-song");
 let playSession = 0;
-let giftAfterShow = false;
 function buildFestiveTree(litTop) {
   displayTree.replaceChildren();
   displayTree.append(starChain.querySelector("img").cloneNode(true));
@@ -2382,7 +2393,7 @@ function animateFinale() {
 }
 
 function canReplayTree() {
-  return demoTree || (solved.size === 24 && canOpen(24));
+  return demoTree || (solved.size === 24 && canOpen(24) && giftSent());
 }
 function updateTreeReplay() {
   if (!canReplayTree()) return;
@@ -2402,10 +2413,7 @@ starChain.addEventListener("keydown",event=>{
 document.querySelector("#end-show").addEventListener("click",() => finale.close());
 finale.addEventListener("close",() => {
   stopShow();
-  if (giftAfterShow) {
-    giftAfterShow = false;
-    openSchoolGift();
-  } else if (canReplayTree()) starChain.focus({preventScroll:true});
+  if (canReplayTree()) starChain.focus({preventScroll:true});
 });
 if (demoTree) promptMusic();
 document.addEventListener("visibilitychange", refresh);

@@ -1069,6 +1069,27 @@ header { display:flex; align-items:center; justify-content:space-between; }
 #star-chain canvas:active {cursor:grabbing}
 #star-chain:has(canvas) img {display:none}
 #star-chain span {pointer-events:none}
+body:has(#tree-view[open]) :is(.snowfall span,main *) {animation-play-state:paused!important}
+#large-tree model-viewer {
+  position:absolute; inset:0; width:100%; height:100%; opacity:0;
+  pointer-events:none; --progress-bar-color:transparent; touch-action:none;
+}
+#large-tree.ready model-viewer {opacity:1;pointer-events:auto}
+#large-tree.ready > :not(model-viewer) {visibility:hidden}
+#large-tree .reward {
+  font:normal clamp(16px,4cqw,35px)/1 serif; color:#ffe7a76b;
+  pointer-events:none; text-shadow:0 1px 3px #312208; opacity:0;
+}
+#large-tree .reward[data-visible],#large-tree .reward.crown {opacity:1}
+#large-tree .reward.crown {font-size:11cqw;color:#ffdf89}
+#large-tree .reward.earned {
+  color:#fff9ce; text-shadow:0 0 4px white,0 0 10px #ffc047,0 0 22px #ff9200;
+}
+#tree-view #replay-greeting {
+  top:auto;bottom:2svh;right:50%;transform:translateX(50%);
+  width:max-content;height:auto;padding:.65em 1.1em;font-size:16px;border-radius:28px;
+}
+#tree-view:has(#replay-greeting:not([hidden])) small {display:none}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -1117,7 +1138,8 @@ header { display:flex; align-items:center; justify-content:space-between; }
 </dialog>
 <dialog id="tree-view" aria-label="Arbre de Nadal en 3D. Gira’l amb les fletxes esquerra i dreta.">
   <button type="button" aria-label="Tanca l’arbre" autofocus>×</button>
-  <div id="large-tree" aria-hidden="true"></div>
+  <div id="large-tree"></div>
+  <button type="button" id="replay-greeting" hidden>Reviu la felicitació de Nadal</button>
   <small>↔ Arrossega per girar l’avet</small>
 </dialog>
 <dialog id="finale" aria-labelledby="final-message">
@@ -2722,11 +2744,13 @@ function mountFir() {
     if(!reducedMotion.matches && performance.now()-lastTime<80 && speed) frame=requestAnimationFrame(coast);
   };
   starChain.onkeydown=treeView.onkeydown=e=>{
+    if(largeTree.classList.contains('ready'))return;
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();cancelAnimationFrame(frame);
     yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
   };
   return {
+    get angle(){return yaw;},
     expand(value){
       cancelAnimationFrame(frame);
       expanded=value;
@@ -2745,13 +2769,96 @@ function mountFir() {
   };
 }
 let fir;
+const greetingButton=document.querySelector('#replay-greeting');
+greetingButton.onclick=()=>{treeView.close();promptMusic();};
+let activeModel=null, disposeTimer;
+function addRewards(viewer){
+  const d=viewer.getDimensions(),c=viewer.getBoundingBoxCenter();
+  let day=0;
+  for(const [row,total] of [8,6,5,3,1,1].entries()){
+    const radius=[.374,.31,.234,.148,.069,0][row];
+    for(let j=0;j<total;j++,day++){
+      const a=j*2*Math.PI/total+row*2.35;
+      const h=[.2,.35,.51,.66,.763,.977][row]+.021*Math.sin(j*4);
+      const star=document.createElement('i');
+      const earned=starLights[day].classList.contains('lit');
+      star.slot='hotspot-day-'+(day+1);
+      star.className='reward'+(earned?' earned':'')+(day===23?' crown':'');
+      star.textContent=day===23?(earned?'★':'☆'):(earned?'✦':'✧');
+      star.setAttribute('aria-hidden','true');
+      star.dataset.position=[c.x+d.x*radius*Math.sin(a),c.y+d.y*(h-.5),c.z+d.z*radius*Math.cos(a)].map(x=>x+'m').join(' ');
+      star.dataset.normal=[Math.sin(a),0,Math.cos(a)].join(' ');
+      star.dataset.visibilityAttribute='visible';
+      viewer.append(star);
+    }
+  }
+}
+function releaseModel(){
+  largeTree.classList.remove('ready');
+  activeModel?.remove();
+  activeModel=null;
+}
+async function loadLargeFir(){
+  clearTimeout(disposeTimer);
+  if(activeModel?.loaded && activeModel.childElementCount===24){
+    for(const [i,el] of [...activeModel.children].entries()){
+      el.classList.toggle('earned',starLights[i].classList.contains('lit'));
+      el.textContent=starLights[i].textContent;
+    }
+    largeTree.classList.add('ready');
+    return;
+  }
+  releaseModel();
+  const viewer=document.createElement('model-viewer');
+  activeModel=viewer;
+  const current=()=>activeModel===viewer && treeView.open;
+  const fallback=()=>{if(current())releaseModel();};
+  try{
+    await import('./model-viewer-4.1.0.js');
+    if(!current())return;
+    viewer.setAttribute('camera-controls','');
+    viewer.setAttribute('disable-pan','');
+    viewer.setAttribute('disable-zoom','');
+    viewer.setAttribute('touch-action','none');
+    viewer.setAttribute('interaction-prompt','none');
+    viewer.setAttribute('alt','Avet de Nadal amb '+starLights.filter(el=>el.classList.contains('lit')).length+' de 24 estrelles enceses');
+    viewer.setAttribute('min-camera-orbit','auto 66deg auto');
+    viewer.setAttribute('max-camera-orbit','auto 100deg auto');
+    viewer.setAttribute('exposure','1.15');
+    viewer.setAttribute('shadow-intensity','.8');
+    viewer.addEventListener('error',fallback);
+    viewer.addEventListener('load',()=>{
+      if(!current())return;
+      try{
+        addRewards(viewer);
+        viewer.cameraOrbit=(-(fir?.angle||0))+'rad 83deg 110%';
+        viewer.jumpCameraToGoal();
+        largeTree.classList.add('ready');
+      }catch{fallback();}
+    },{once:true});
+    viewer.setAttribute('src','./avet-tripo.glb');
+    largeTree.append(viewer);
+  }catch{fallback();}
+}
+treeView.addEventListener('keydown',e=>{
+  if(!largeTree.classList.contains('ready') || !['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const orbit=activeModel.getCameraOrbit();
+  activeModel.cameraOrbit=(orbit.theta+(e.key==='ArrowRight'?-1:1)*Math.PI/12)+'rad '+orbit.phi+'rad '+orbit.radius+'m';
+},true);
+
 treeView.addEventListener("click", e => {
   if (!largeTree.contains(e.target)) treeView.close();
 });
 treeView.addEventListener("close", () => {
+  if(treeView.open)return;
+  // Retain a loaded model briefly so reopening does not rebuild its GPU resources.
+  largeTree.classList.remove("ready");
+  if(activeModel?.loaded)disposeTimer=setTimeout(releaseModel,60000);
+  else releaseModel();
   fir?.expand(false);
   largeTree.getAnimations().forEach(animation => animation.cancel());
-  largeTree.replaceChildren();
+  for(const node of [...largeTree.children])if(node!==activeModel)node.remove();
   starChain.focus({preventScroll:true});
 });
 function updateTreeReplay() {
@@ -2759,15 +2866,16 @@ function updateTreeReplay() {
   starChain.setAttribute("role","button");
   starChain.setAttribute("tabindex","0");
   starChain.setAttribute("aria-haspopup","dialog");
-  starChain.setAttribute("aria-label",canReplayTree() ? "Reviu la felicitació de Nadal" : "Arrossega o fes servir les fletxes per girar l’arbre. Clica per ampliar-lo");
+  starChain.setAttribute("aria-label","Arrossega o fes servir les fletxes per girar l’arbre. Clica per ampliar-lo");
 }
 function replayTree() {
   if (dialog.open || finale.open || treeView.open) return;
-  if (canReplayTree()) return promptMusic();
+  greetingButton.hidden=!canReplayTree();
   const source = starChain.getBoundingClientRect();
   if(!fir)largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
   treeView.showModal();
   fir?.expand(true);
+  loadLargeFir();
   moveTreeFrom(source,550,0,largeTree);
 }
 starChain.addEventListener("click",replayTree);

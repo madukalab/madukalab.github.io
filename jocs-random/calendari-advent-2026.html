@@ -270,7 +270,7 @@ body {
   body { background-attachment:scroll; }
 }
 
-#star-chain {
+:is(#star-chain,#festive-tree) {
   display:grid;
   grid-template-columns:repeat(12,1fr);
   width:min(282px,100%);
@@ -279,8 +279,8 @@ body {
   color:#e7d6a858;
   font:clamp(18px,1.55vw,21px)/1.1 Georgia,serif;
 }
-#star-chain span { position:relative; }
-#star-chain .lit { color:#fff1a9; text-shadow:0 0 4px #ffad32,0 0 11px #ffb539ac; }
+:is(#star-chain,#festive-tree) span { position:relative; }
+:is(#star-chain,#festive-tree) .lit { color:#fff1a9; text-shadow:0 0 4px #ffad32,0 0 11px #ffb539ac; }
 .star-flight { display:grid; place-items:center; width:26px; height:26px; }
 .door[data-opening]::before {
   content:"✦";
@@ -292,7 +292,7 @@ body {
   pointer-events:none; line-height:1; font-size:26px;
   color:#fff3b1; text-shadow:0 0 10px #ffad35;
 }
-@media (max-width:980px) { #star-chain { margin-inline:auto; } }
+@media (max-width:980px) { :is(#star-chain,#festive-tree) { margin-inline:auto; } }
 @media (prefers-reduced-motion:no-preference) {
   dialog[open] { animation:unfold .36s ease-out both; transform-origin:center bottom; }
   @keyframes unfold {
@@ -584,7 +584,7 @@ dialog::before { content:none; }
   display:block; margin:0; padding:0; background:transparent;
   font-size:clamp(1rem,1.35vw,1.35rem);
 }
-.calendar-progress #star-chain {
+.calendar-progress :is(#star-chain,#festive-tree) {
   width:min(278px,100%); margin:.5rem auto 0; justify-items:center;
 }
 
@@ -675,13 +675,13 @@ dialog[data-earned] .letter-seal {
     font:normal 13px/1 Georgia,serif; color:#fff9cc;
     text-shadow:0 0 4px #ffdb72,0 0 9px #ffae36;
   }
-  #star-chain .arrived { animation:ignite 780ms ease-out; z-index:2; }
-  #star-chain .arrived::before, #star-chain .arrived::after {
+  :is(#star-chain,#festive-tree) .arrived { animation:ignite 780ms ease-out; z-index:2; }
+  :is(#star-chain,#festive-tree) .arrived::before, :is(#star-chain,#festive-tree) .arrived::after {
     content:""; position:absolute; inset:50% auto auto 50%; pointer-events:none;
     width:34px; height:34px; border-radius:50%; animation:ripple 690ms ease-out both;
     border:1px solid #fff4ad;
   }
-  #star-chain .arrived::after {
+  :is(#star-chain,#festive-tree) .arrived::after {
     border:none; background:radial-gradient(circle,#fffbd8,#ffc44080 40%,transparent 70%);
     animation-duration:490ms;
   }
@@ -712,8 +712,8 @@ dialog[data-earned] .letter-seal {
     position:fixed; z-index:26; left:0; top:0; pointer-events:none;
     color:#fff7c0; font:16px/1 Georgia,serif; text-shadow:0 0 5px #ffb429;
   }
-  #star-chain .lit { animation:twinkle var(--tempo) var(--phase) ease-in-out infinite; }
-  #star-chain .lit.arrived { animation:ignite 780ms ease-out; }
+  :is(#star-chain,#festive-tree) .lit { animation:twinkle var(--tempo) var(--phase) ease-in-out infinite; }
+  :is(#star-chain,#festive-tree) .lit.arrived { animation:ignite 780ms ease-out; }
   @keyframes twinkle {
     0%,100% { opacity:.76; transform:scale(.88); }
     18% { opacity:1; transform:scale(1.19); }
@@ -723,7 +723,7 @@ dialog[data-earned] .letter-seal {
     75% { opacity:.94; transform:scale(1.02); }
     89% { opacity:.66; transform:scale(.8); }
   }
-  #star-chain span.lit:not(.arrived,:last-child)::after {
+  :is(#star-chain,#festive-tree) span.lit:not(.arrived,:last-child)::after {
     content:""; position:absolute; inset:-70%;
     background:linear-gradient(90deg,transparent,#fffde7,transparent) center/100% 1px no-repeat,
       linear-gradient(transparent,#fffde7,transparent) center/1px 100% no-repeat;
@@ -817,34 +817,75 @@ body:has(dialog[open]) .next-glow { display:none; }
   font:600 clamp(.9rem,1.14vw,1.15rem)/1.3 Georgia,serif;
   text-shadow:0 2px 4px #041e20; color:#ffe4a0;
 }
-.calendar-progress #star-chain {
+.calendar-progress :is(#star-chain,#festive-tree) {
   display:block; position:relative; isolation:isolate; width:min(100%,39svh,345px);
   aspect-ratio:260/278; margin:0 auto; container-type:inline-size;
   background:radial-gradient(ellipse,#ffc45326,transparent 71%);
 }
-#star-chain .fir-tree { display:block; position:absolute; bottom:0; left:0; width:100%; height:auto; filter:drop-shadow(0 6px 6px #041e2080); }
+:is(#star-chain,#festive-tree) .fir-tree { display:block; position:absolute; bottom:0; left:0; width:100%; height:auto; filter:drop-shadow(0 6px 6px #041e2080); }
 .calendar-progress #progress { margin-top:.5rem; }
-#star-chain span {
+:is(#star-chain,#festive-tree) span {
   position:absolute; translate:-50% -50%; line-height:1;
   color:#efc88999; font-size:clamp(7px,3.8cqw,13px);
 }
-#star-chain span.lit { font-size:clamp(9px,5.25cqw,19px); color:#fffde1; text-shadow:0 0 3px #fff,0 0 7px #ffbc29,0 0 12px #ffba22; }
-#star-chain span.lit:not(.arrived)::before {
+:is(#star-chain,#festive-tree) span.lit { font-size:clamp(9px,5.25cqw,19px); color:#fffde1; text-shadow:0 0 3px #fff,0 0 7px #ffbc29,0 0 12px #ffba22; }
+:is(#star-chain,#festive-tree) span.lit:not(.arrived)::before {
   content:""; position:absolute; inset:-68%; z-index:-1;
   background:radial-gradient(circle,#fffde8 4%,#ffc744b0 25%,#ff982535 45%,transparent 69%);
 }
-#star-chain span:last-child { font-size:14cqw; color:#ffdf89; text-shadow:0 2px 3px #371b03; }
-#star-chain span:last-child.lit { color:#fff5a8; text-shadow:0 0 8px #fff6a0,0 0 19px #ffae26; }
+:is(#star-chain,#festive-tree) span:last-child { font-size:14cqw; color:#ffdf89; text-shadow:0 2px 3px #371b03; }
+:is(#star-chain,#festive-tree) span:last-child.lit { color:#fff5a8; text-shadow:0 0 8px #fff6a0,0 0 19px #ffae26; }
 @media (max-width:980px) {
   .calendar-heading { display:grid; grid-template-columns:1fr 1fr; align-items:center; width:min(100%,540px); margin:auto; }
   .calendar-heading .advent-title-art { display:block; width:100%; margin:auto; }
-  .calendar-progress #star-chain { width:min(100%,220px); }
+  .calendar-progress :is(#star-chain,#festive-tree) { width:min(100%,220px); }
   .calendar-progress #progress { font-size:clamp(.76rem,3vw,1rem); }
 }
-.calendar-progress #star-chain.tree-preview {
+.calendar-progress :is(#star-chain,#festive-tree).tree-preview {
   position:fixed; z-index:23; top:8px; left:50%; translate:-50% 0;
   width:min(155px,32vw,36svh); pointer-events:none;
   background:radial-gradient(ellipse,#06262aed 42%,transparent 73%);
+}
+#finale {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; margin:0; border:0; border-radius:0; box-shadow:none; overflow:hidden;
+  color:#fff1b8; text-align:center;
+  background:radial-gradient(ellipse at 50% 40%,#17504baa,#03161be6 80%),url("./advent-panoramic.webp") center/cover;
+}
+#finale[open] { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.6svh; }
+#finale::before,#finale::after { display:none; }
+#festive-tree {
+  display:block; position:relative; isolation:isolate; container-type:inline-size;
+  width:min(94vw,61svh,650px); aspect-ratio:260/278; flex:none; margin:0 auto;
+}
+#festive-tree::before {
+  content:""; position:absolute; inset:-18%; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse,#ffce6177,transparent 65%); opacity:.35;
+}
+#festive-tree span:last-child { font-size:15cqw; }
+#festive-tree span.lit:last-child { color:#fff9cb; text-shadow:0 0 5px #fff,0 0 18px #ffbf3d,0 0 42px #ffa72b; }
+#festive-tree span.lit:last-child::before {
+  background:repeating-conic-gradient(from 6deg,#ffdf85aa 0deg,transparent 4deg 18deg);
+  inset:-130%; mask-image:radial-gradient(black 7%,transparent 68%);
+}
+#final-message { position:relative; margin:0; font:bold min(8vw,5.3svh,58px)/1.1 Georgia,serif; color:#ffe59c; text-shadow:0 2px 6px #041e20,0 0 20px #f4ac3733; }
+#final-message small { display:block; font:600 min(3.6vw,1.9svh,18px)/1.6 system-ui; letter-spacing:.06em; color:#fff4d8; margin-top:.5svh; }
+#finale button { position:relative; border:1px solid #f9d485aa; border-radius:99px; padding:.65em 1.15em; font:600 clamp(13px,1.8svh,18px)/1.2 system-ui; color:#fff2ca; background:#0b3739; }
+#finale button:hover { background:#23544e; }
+#finale #end-show { position:absolute; right:3vw; top:3svh; z-index:5; }
+#finale button:disabled { opacity:.45; cursor:default; }
+#finale .final-spark { position:absolute; left:0; top:0; pointer-events:none; font-style:normal; line-height:1; color:#fff9c9; text-shadow:0 0 4px white,0 0 12px #ffbd2c; }
+@media (prefers-reduced-motion:no-preference) {
+  #festive-tree span.lit:last-child::before { animation:gold-rays 26s linear infinite; }
+  @keyframes gold-rays { to { transform:rotate(360deg); } }
+  #finale.crowned #festive-tree::before { animation:tree-dawn 2.8s both; }
+  @keyframes tree-dawn { 0% { opacity:.2; } 24% { opacity:1; } 100% { opacity:.55; } }
+  #finale.crowned #final-message { animation:answer-in .8s .65s backwards; }
+}
+@media (max-height:510px) {
+  #finale[open] { flex-direction:row; gap:3vw; }
+  #finale #festive-tree { width:min(46vw,73svh); margin:0; }
+  #finale #final-message { margin-bottom:4svh; }
 }
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -891,6 +932,14 @@ body:has(dialog[open]) .next-glow { display:none; }
 <button type="button" id="replay" hidden>Reviu la màgia ✦</button>
 <button type="button" id="close">Tanca</button>
 </div>
+</dialog>
+<dialog id="finale" aria-labelledby="final-message">
+  <button type="button" id="end-show">Tanca ✕</button>
+  <div id="festive-tree" aria-hidden="true"></div>
+  <div>
+    <h2 id="final-message" aria-live="polite">Bones festes!<small>24 de 24 estrelles enceses</small></h2>
+    <button type="button" id="repeat-show">✦ Reviu l’encesa</button>
+  </div>
 </dialog>
 <script>
 const challenges = [
@@ -1623,7 +1672,11 @@ document.addEventListener("click", event => {
 }, true);
 dialog.addEventListener("close", () => {
   if (rewardDay) {
-    if (reducedMotion.matches) lightStar(rewardDay);
+    if (rewardDay === 24) {
+      awaitingLight.delete(24);
+      refresh();
+      showFinale();
+    } else if (reducedMotion.matches) lightStar(rewardDay);
     else deliverStar(rewardDay);
   }
   rewardDay = 0;
@@ -1736,6 +1789,102 @@ function deliverStar(day) {
     lightStar(day);
   };
 }
+// The finale uses a separate display tree. It never writes game progress or sends a gift.
+const finale = document.querySelector("#finale");
+const displayTree = document.querySelector("#festive-tree");
+const repeatShow = document.querySelector("#repeat-show");
+const greeting = document.querySelector("#final-message");
+const demoTree = new URLSearchParams(location.search).get("prova") === "avet";
+let showTimers = [];
+function stopShow() {
+  showTimers.forEach(clearTimeout);
+  showTimers = [];
+  finale.querySelectorAll(".final-spark").forEach(s => s.remove());
+  displayTree.replaceChildren();
+  finale.classList.remove("crowned");
+}
+function showFinale() {
+  stopShow();
+  if (!finale.open) finale.showModal();
+  const still = reducedMotion.matches;
+  const later = (ms,fn) => showTimers.push(setTimeout(fn,ms));
+  repeatShow.disabled = !still;
+  repeatShow.hidden = still;
+  greeting.style.visibility = still ? "visible" : "hidden";
+  displayTree.append(starChain.querySelector("img").cloneNode(true));
+  const lights = starLights.map((original,i) => {
+    const lamp = original.cloneNode(false);
+    lamp.className = i === 23 && !still ? "" : "lit";
+    lamp.textContent = i === 23 ? (still ? "★" : "☆") : "✦";
+    displayTree.append(lamp);
+    return lamp;
+  });
+  if (still) return;
+  const top = lights[23];
+  const lamps = lights.slice(0,23);
+  lamps.forEach((lamp,i) => {
+    lamp.animate([{opacity:.44,transform:"scale(.74)"},{opacity:1,transform:"scale(1.85)"},{opacity:.9,transform:"scale(1)"}],
+      {duration:730, delay:350+i*74,fill:"backwards",easing:"ease-in-out"});
+  });
+  function dust(size,frames,options) {
+    const mote = document.createElement("i");
+    mote.className = "final-spark";
+    mote.setAttribute("aria-hidden","true");
+    mote.textContent = "✦";
+    mote.style.fontSize = size+"px";
+    finale.append(mote);
+    const anim = mote.animate(frames,{fill:"backwards",...options});
+    anim.onfinish = anim.oncancel = () => mote.remove();
+  }
+  const pos = (x,y,scale,turn) => "translate("+x+"px,"+y+"px) translate(-50%,-50%) scale("+scale+") rotate("+turn+"deg)";
+  const box = displayTree.getBoundingClientRect();
+  const cx = box.left+box.width/2, cy = box.top+box.height*lightPositions[23][1]/278;
+  for (const sign of [-1,1]) {
+    const spiral = Array.from({length:61},(_,i) => {
+      const t = i/60;
+      const x = cx+sign*Math.cos(t*4.5*Math.PI)*box.width*.43*(1-t);
+      const y = cy+box.height*.79*(1-t);
+      return {transform:pos(x,y,.72+.45*Math.sin(Math.PI*t),t*330),opacity:Math.min(1,12*t)};
+    });
+    for (let j=0;j<8;j++) dust(26-j*3,spiral,{duration:2110,delay:260+j*33,easing:"cubic-bezier(.36,.1,.36,1)"});
+  }
+  later(2370,() => {
+    top.textContent = "★";
+    top.classList.add("lit");
+    finale.classList.add("crowned");
+    greeting.style.visibility = "visible";
+    top.animate([{transform:"scale(.3) rotate(-65deg)"},{transform:"scale(1.8) rotate(9deg)",offset:.34},
+      {transform:"scale(.92) rotate(-4deg)",offset:.7},{transform:"scale(1)"}],{duration:1320,easing:"ease-out"});
+    for (let i=0;i<42;i++) {
+      const angle = 2*Math.PI*i/42;
+      const radius = box.width*(.21+.068*(i%6));
+      const dx = radius*Math.cos(angle), dy = radius*Math.sin(angle);
+      dust(9+i%5*3,[
+        {transform:pos(cx,cy,.2,0),opacity:0},
+        {transform:pos(cx+dx*.42,cy+dy*.42,1.22,55),opacity:1,offset:.21},
+        {transform:pos(cx+dx,cy+dy+box.height*.32,.12,190),opacity:0}
+      ],{duration:1460+i%6*150,delay:i%4*72,easing:"ease-out"});
+    }
+    lamps.forEach((lamp,i) => lamp.animate([{transform:"scale(1)"},{transform:"scale(1.85)",color:"white"},{transform:"scale(1)"}],
+      {duration:680,delay:300+(22-i)*48}));
+  });
+  later(4650,() => { repeatShow.disabled = false; });
+}
+repeatShow.addEventListener("click",showFinale);
+document.querySelector("#end-show").addEventListener("click",() => finale.close());
+finale.addEventListener("close",() => {
+  stopShow();
+  if (demoTree) {
+    const url = new URL(location.href);
+    url.searchParams.delete("prova");
+    history.replaceState(null,"",url);
+  }
+});
+if (demoTree) {
+  const img = starChain.querySelector("img");
+  if (img.complete) showFinale();
+  else img.addEventListener("load",showFinale,{once:true});
+}
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
@@ -1743,7 +1892,7 @@ refresh();
 const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;
 document.addEventListener("pointermove", event => {
-  if (event.pointerType !== "mouse" || reducedMotion.matches) return;
+  if (finale.open || event.pointerType !== "mouse" || reducedMotion.matches) return;
   if (event.timeStamp - lastSpark < 32) return;
   lastSpark = event.timeStamp;
   const spark = document.createElement("span");

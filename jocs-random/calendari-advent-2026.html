@@ -1315,40 +1315,34 @@ const challenges = [
     ]
   ],
   [
-    "Fes el so del vent i després inventa’t el so que faria un floc de neu si pogués parlar.",
-    null,
-    "Pots fer servir la veu, les mans o un objecte que tinguis a prop."
+    "Vinc del cel sense tenir ales, ballo amb el vent sense tenir peus i, si m’agafes amb les mans, desaparec en pocs segons.",
+    "Floc de neu|floc|volva de neu|volva|neu|borrall de neu",
+    "Soc un cristall de gel que cau del cel quan neva."
   ],
   [
-    "Com s’anomena l’aigua en estat sòlid?",
-    "gel|el gel|glaç|el glaç",
-    "És el que es forma quan l’aigua es congela."
+    "Com més treballo, més petita em faig. Tinc un cor que crema, ploro sense estar trista i il·lumino sense electricitat.",
+    "Espelma|candela|ciri|espelmes",
+    "Les meves llàgrimes són de cera."
   ],
   [
-    "Quin animal surt al missatge amagat? Llegeix la primera lletra de cada paraula: Gent Amiga Troba.",
-    "gat|un gat",
-    "Apunta les inicials en el mateix ordre."
+    "Sempre et segueixo quan hi ha llum, però desaparec en la foscor. Puc ser més gran o més petita que tu, però mai em podràs agafar.",
+    "Ombra|meva ombra|teva ombra|meua ombra|teua ombra|ombra meva|ombra teva",
+    "Quan et poses d’esquena al sol, em veus a terra davant teu."
   ],
   [
-    "Imagina que pots enviar un missatge de bones festes a qualsevol lloc. Digues-lo en veu alta o escriu-lo en un paper.",
-    null,
-    "Pots fer-lo en qualsevol llengua que coneguis."
+    "Em vesteixen perquè no em vegis, em despullen per descobrir-me i, tot i que em fan a mi, qui s’alegra és qui em rep.",
+    "Regal|obsequi|present|regals|regal de nadal",
+    "Sovint em vesteixen amb paper i un llaç."
   ],
   [
-    "Completa el nom de la cançó «El noi de la …».",
-    "mare",
-    "És la persona que canta al seu fill."
+    "Dos pares i dos fills van al bosc a buscar pinyes. Cadascun en recull una, però només en porten tres a casa. Com pot ser? Escriu els tres parentius.",
+    "Un avi, un pare i un fill",
+    "Pensa en tres generacions. Una persona és pare i fill alhora."
   ],
   [
-    "Quin color surt quan barreges pintura blava i groga?",
-    "verd",
-    "És el color de moltes fulles.",
-    [
-      "Blanc",
-      "Lila",
-      "Taronja",
-      "Verd"
-    ]
+    "Si em tens, em vols compartir. Si em comparteixes, ja no em tens. Aquests dies de Nadal, n’hi ha molts entre famílies i amics.",
+    "Secret|secrets|secret de nadal",
+    "Si et dic què hi ha dins del paquet, ja no ho serà."
   ],
   [
     "Brrr! El tió té fred! Què li posem al damunt perquè estigui ben calentó?",
@@ -1733,7 +1727,7 @@ const solutionBox = document.querySelector("#solution");
 function showSolution(day) {
   const [, key, , options] = challenges[day - 1];
   const variants = key?.split("|") || [];
-  const label = options?.find(option => variants.some(v => normalize(v) === normalize(option)))
+  const label = day >= 18 && day <= 23 ? variants[0] : options?.find(option => variants.some(v => normalize(v) === normalize(option)))
     || variants.filter(v => !/^(un|una|el|la) /i.test(v)).join(" o ") || variants[0];
   solutionBox.querySelector("small").textContent = key ? "✦ Resposta correcta ✦" : "✦ Estrella aconseguida ✦";
   solutionBox.querySelector("strong").textContent = key ? label[0].toUpperCase() + label.slice(1) : "Activitat completada!";
@@ -1771,6 +1765,7 @@ function openDoor(day) {
   delete feedback.dataset.success;
   hint.hidden = true;
   const [, solution, clue, answers] = challenges[day - 1];
+  hintToggle.hidden = day >= 18 && day <= 23;
   hint.textContent = clue;
   hintToggle.setAttribute("aria-expanded", "false");
   const activity = solution === null;
@@ -1935,14 +1930,28 @@ giftForm.addEventListener("submit", async event => {
   }
 });
 
+function matchesChallenge(day, response) {
+  const key = challenges[day - 1][1];
+  if (day < 18 || day > 23) return key.split("|").some(value => normalize(value) === normalize(response));
+  const words = normalize(response).replace(/['’‘ʼ.,;:!?+–-]/g, " ").trim().split(/\s+/);
+  if (day === 22) {
+    const roles = words.filter(w => !/^(son|es|hi|ha|perque|eren|l|el|un|i|seu|del|de)$/.test(w))
+      .map(w => /^(padri|iaio|avi)$/.test(w) ? "avi" : w === "papa" ? "pare" : w);
+    return /^(avi fill pare|avi net pare)$/.test(roles.sort().join(" "));
+  }
+  if (/^(es|soc|ets)$/.test(words[0])) words.shift();
+  if (/^(un|una|el|els|les|l|la|uns)$/.test(words[0])) words.shift();
+  return key.split("|").some(value => normalize(value) === words.join(" "));
+}
 function checkAnswer(response) {
   if (form.hidden || !canOpen(activeDay)) return;
-  const valid = challenges[activeDay - 1][1].split("|").some(value => normalize(value) === normalize(response));
+  const valid = matchesChallenge(activeDay, response);
   if (!valid) {
     if (!reducedMotion.matches) (answer.disabled ? choices : answer).animate(
       [0,-5,4,-2,0].map(x => ({transform:"translateX(" + x + "px)"})), {duration:240});
     feedback.textContent = "Prova-ho un altre cop!";
     hint.hidden = false;
+    hintToggle.hidden = false;
     hintToggle.setAttribute("aria-expanded", "true");
     if (!answer.disabled) answer.select();
     return;

@@ -1065,6 +1065,10 @@ header { display:flex; align-items:center; justify-content:space-between; }
   #finale .wish-lines .ink-line:is(:nth-child(5),:nth-child(8),:nth-child(11)) { margin-top:.32em; }
   #finale #final-message { font-size:1.68em; margin:.19em 0; }
 }
+#star-chain canvas.fir-tree {height:100%;cursor:grab;touch-action:pan-y;user-select:none}
+#star-chain canvas:active {cursor:grabbing}
+#star-chain:has(canvas) img {display:none}
+#star-chain span {pointer-events:none}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -2079,6 +2083,7 @@ function showTreeIfNeeded(day) {
 }
 function deliverStar(day) {
   magicSound("star");
+  fir?.face(day);
   showTreeIfNeeded(day);
   const source = doors[day - 1].getBoundingClientRect();
   const destination = starLights[day - 1].getBoundingClientRect();
@@ -2301,6 +2306,9 @@ function buildFestiveTree(litTop) {
   displayTree.append(starChain.querySelector("img").cloneNode(true));
   return starLights.map((original,i) => {
     const lamp = original.cloneNode(false);
+    lamp.style.visibility="";
+    lamp.style.left=lightPositions[i][0]/2.6+"%";
+    lamp.style.top=lightPositions[i][1]/2.78+"%";
     lamp.className = i === 23 && !litTop ? "" : "lit";
     lamp.textContent = i === 23 ? (litTop ? "★" : "☆") : "✦";
     displayTree.append(lamp);
@@ -2456,7 +2464,7 @@ const largeTree = document.querySelector("#large-tree");
 function mountFir() {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
+  if (!ctx) return null;
   const tau = 2*Math.PI;
   let seed = 2026;
   const random = () => (seed = seed*16807 % 2147483647)/2147483647;
@@ -2472,36 +2480,36 @@ function mountFir() {
     c.fillStyle=color;
     c.beginPath(); c.arc(x,y,r,0,tau); c.fill();
   }
-  // Curved, feathered shoots at the ends of the boughs.
+  // Painted sprays with a dark underside, a central vein and frosted tips.
   const tips=Array.from({length:8},(_,i)=>sprite(240,c=>{
     c.lineCap="round";
-    for(let twig=0;twig<9;twig++){
-      const side=(twig%2?1:-1), spread=(8-twig)*.119*side;
-      const length=68+twig*3+random()*9;
-      for(let j=0;j<175;j++){
-        const f=j/175, x=spread*length*f, y=length*(f*f*.7+f*.3)-51;
-        const dir=spread+(random()-.5)*2.8;
-        const l=(9+random()*16)*(1.2-.6*f);
-        const snow=twig>=7 && f<.5+.22*Math.sin(i+twig) && i%3===0;
-        const light=snow?65+random()*33:9+random()*21+twig*1.5-10*f;
-        c.strokeStyle=snow?'hsl(46 22% '+light+'%)':'hsl('+(126+random()*40)+' 32% '+light+'%)';
-        c.lineWidth=1+random()*3;
-        c.beginPath();c.moveTo(x,y);c.lineTo(x+l*Math.sin(dir),y+l*Math.cos(dir));c.stroke();
+    const hue=154+i*2;
+    function frond(x,y,angle,length,width,light,frost){
+      c.save(); c.translate(x,y); c.rotate(angle);
+      const g=c.createLinearGradient(0,0,0,length);
+      g.addColorStop(0,'#04262b');
+      g.addColorStop(.58,'hsl('+hue+' 62% '+light+'%)');
+      g.addColorStop(1,frost?'#def6ed':'hsl('+(hue-12)+' 48% '+(light+16)+'%)');
+      c.fillStyle=g;
+      c.beginPath();c.moveTo(0,-12);
+      c.bezierCurveTo(-width,4,-width*.7,length*.76,0,length);
+      c.bezierCurveTo(width*.8,length*.7,width,0,0,-12);
+      c.fill();
+      for(let j=0;j<34;j++){
+        const f=j/37,side=j%2?1:-1;
+        c.strokeStyle=frost && f>.48?'#ecffffad':j%3?'#98efd34a':'#00333270';
+        c.lineWidth=1.6;
+        c.beginPath();c.moveTo(0,length*f);
+        c.lineTo(side*width*(.79-.58*f+random()*.19),length*f+9+random()*9);c.stroke();
+      }
+      c.restore();
+    }
+    for(let j=0;j<6;j++){
+      for(const side of [-1,1]){
+        frond(0,-77+j*20,side*(1.12-.13*j),94-j*6+random()*9,37-j*2,19+j*2+i%4,i%3===0 && j<3);
       }
     }
-  }));
-  const sprigs = Array.from({length:10},(_,i)=>sprite(160,c=>{
-    for(let n=0;n<1700;n++){
-      const t=random(), a=random()*tau, r=Math.sqrt(random()*(1-t*t));
-      const x=58*t*(random()<.5?-1:1), y=33*r*Math.cos(a)+x*x*.003;
-      const snow=y < -15+7*Math.sin(x*.11+i)+random()*9 && i%3===0;
-      const l=snow ? 76+random()*24 : 10-y*.35+random()*14;
-      c.strokeStyle=snow ? 'hsl(42 35% '+l+'%)':'hsl('+(103+random()*50)+' 31% '+l+'%)';
-      c.lineWidth=1+random()*2;
-      c.beginPath(); c.moveTo(x,y);
-      c.lineTo(x+x*.19+random()*9-4,y+y*.35+random()*12-5);
-      c.stroke();
-    }
+    frond(0,9,0,96,32,31,i===3);
   }));
   const balls=['#bc1329','#ebb354','#941022'].map((color,i)=>sprite(100,c=>{
     c.fillStyle='#edbc60'; c.fillRect(-10,-49,20,16);
@@ -2529,25 +2537,23 @@ function mountFir() {
       ['#fffbd9','#ffb520aa','#ff9d002e','#ff910000'].forEach((v,j)=>glow.addColorStop([0,.23,.55,1][j],v));
       disk(c,0,0,96,glow);
     }
-    c.font='76px serif'; c.textAlign='center'; c.fillStyle=lit?'#fffef1':'#e9c186';
-    c.fillText(lit?'✦':'✧',0,26);
+    const spark=new Path2D('M0 -36 Q4 -4 30 0 Q4 4 0 36 Q-4 4 -30 0 Q-4 -4 0 -36Z');
+    c.fillStyle='#fffef1'; c.strokeStyle='#e9c186'; c.lineWidth=4;
+    if(lit)c.fill(spark);else c.stroke(spark);
   }));
   const parts=[];
   function add(a,r,y,size,img,shade=1) {
     parts.push({x:r*Math.sin(a),z:r*Math.cos(a),y,size,img,shade});
   }
-  // Each layered branch extends outwards and bends towards the ground.
-  for(let row=0; row<12; row++){
-    const radius=216-17*row, count=24-row;
+  // Stagger the tiers to reveal the shadows between neighboring boughs.
+  for(let row=0;row<10;row++){
+    const radius=202-20*row, count=17-row;
     for(let j=0;j<count;j++){
-      const a=tau*(j+random()*.35)/count+row*2.4;
-      const length=radius*(.89+random()*.16), height=474-row*36+random()*17;
-      add(a,length+4,height+34,148-row*6,tips[Math.floor(random()*8)]);
-      parts[parts.length-1].tip=true;
-      for(let k=2;k<=4;k++){
-        const f=k/4.5;
-        add(a,length*f,height+f*f*35, (125-row*6)*(1.27-.42*f),
-          sprigs[Math.floor(random()*10)],.49+.51*f);
+      const a=tau*(j+random()*.2)/count+row*2.4;
+      const length=radius*(.94+random()*.1), height=475-row*43+random()*13;
+      for(const f of [.52,.97]){
+        add(a,length*f,height+f*22, (172-row*10)*(f<.6?1.32:1),tips[Math.floor(random()*8)]);
+        parts[parts.length-1].tip=true;
       }
     }
   }
@@ -2573,10 +2579,11 @@ function mountFir() {
   let day=0;
   [8,6,5,3,1].forEach((n,row)=>{
     for(let i=0;i<n;i++){
-      const lit=starLights[day++].classList.contains('lit');
-      add(tau*i/n+row*2.37+.14,243-row*47,495-row*99+12*Math.sin(i*4),lit?91:55,stars[+lit]);
+      add(tau*i/n+row*2.37+.14,236-row*46,480-row*94+12*Math.sin(i*4),55,stars[0]);
+      parts[parts.length-1].day=day++;
     }
   });
+  let expanded=false;
   let yaw=0, frame=0, pointer=null, lastX, lastTime, speed=0;
   let cos=1,sin=0;
   const project=(x,z)=>[x*cos+z*sin,z*cos-x*sin];
@@ -2628,13 +2635,24 @@ function mountFir() {
         ctx.fillStyle='#0c291f';ctx.beginPath();ctx.moveTo(0,76);ctx.lineTo(-205,522);ctx.lineTo(205,522);ctx.fill();
         core=false;
       }
+      if(p.day!=null){
+        const lamp=starLights[p.day];
+        if(!expanded){
+          lamp.style.left=(50+p.u/6)+'%';
+          lamp.style.top=(p.y+.11*p.depth)/6.5+'%';
+          lamp.style.visibility=p.depth<0?'hidden':'';
+          continue;
+        }
+        const lit=lamp.classList.contains('lit');
+        p.img=stars[+lit];p.size=lit?91:55;
+      }
       if(p.paint){ctx.globalAlpha=1; p.paint(); continue;}
       const s=p.size*(1+p.depth*.00043);
       if(p.tip){
         ctx.save();
         ctx.globalAlpha=1;
         ctx.translate(p.u,p.y+.11*p.depth);
-        ctx.rotate(-.97*p.u/Math.hypot(p.x,p.z));
+        ctx.rotate(-.82*p.u/Math.hypot(p.x,p.z));
         ctx.drawImage(p.img,-s/2,-s/2,s,s);
         ctx.restore();
         continue;
@@ -2643,20 +2661,35 @@ function mountFir() {
       ctx.drawImage(p.img,p.u-s/2,p.y+.11*p.depth-s/2,s,s);
     }
     ctx.globalAlpha=1;
-    ctx.font='86px serif';ctx.textAlign='center';ctx.fillStyle='#ffdb75';
-    ctx.shadowColor='#ffad13';ctx.shadowBlur=14;
-    ctx.fillText(starLights[23].textContent,0,82);ctx.shadowBlur=0;
-
+    if(!expanded)return;
+    const crowned=starLights[23].classList.contains('lit');
+    ctx.save();
+    ctx.translate(0,49);
+    ctx.shadowColor='#ffad13';ctx.shadowBlur=crowned?24:7;
+    ctx.beginPath();
+    for(let i=0;i<10;i++){
+      const a=i*tau/10,r=i%2?18:43;
+      ctx.lineTo(Math.sin(a)*r,-Math.cos(a)*r);
+    }
+    ctx.closePath();
+    const foil=ctx.createLinearGradient(-18,-31,17,35);
+    ['#fff8cd','#ffc34b','#fff5a8','#ed9628'].forEach((color,i)=>foil.addColorStop(i/3,color));
+    ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=foil;
+    if(crowned){ctx.fillStyle=foil;ctx.fill();}
+    ctx.stroke();ctx.restore();
   }
   function resize(){
-    canvas.width=Math.min(1500,Math.round(largeTree.clientWidth*devicePixelRatio));
+    const w=expanded?largeTree.clientWidth:starChain.clientWidth;
+    canvas.width=Math.min(expanded?1500:840,Math.round(w*devicePixelRatio));
     canvas.height=Math.round(canvas.width*650/600);
     draw();
   }
-  largeTree.replaceChildren(canvas);
+  canvas.className='fir-tree';
+  canvas.setAttribute('aria-hidden','true');
+  starChain.prepend(canvas);
   resize();
   const observer=new ResizeObserver(resize);
-  observer.observe(largeTree);
+  observer.observe(starChain);
   let pending=0;
   function redraw(){
     if(!pending) pending=requestAnimationFrame(()=>{pending=0;draw();});
@@ -2666,45 +2699,57 @@ function mountFir() {
     lastTime=now; yaw+=speed*dt; speed*=Math.exp(-dt/190); draw();
     if(Math.abs(speed)>.0001)frame=requestAnimationFrame(coast);
   }
-  // A short opening turn shows that the tree can be explored.
-  if(!reducedMotion.matches){
-    const start=performance.now();
-    function intro(now){
-      const t=Math.max(0,Math.min(1,(now-start)/1200));
-      yaw=-.84*(1-t)**3;draw();
-      if(t<1)frame=requestAnimationFrame(intro);
-    }
-    frame=requestAnimationFrame(intro);
-  }
+  let startX,dragged=false;
+  canvas.addEventListener('click',e=>{
+    if(dragged){e.stopPropagation();dragged=false;}
+  });
   canvas.onpointerdown=e=>{
     if(pointer!==null || e.button!==0)return;
     cancelAnimationFrame(frame); speed=0; pointer=e.pointerId;
-    canvas.setPointerCapture(pointer); lastX=e.clientX;lastTime=performance.now();
+    dragged=false; startX=e.clientX; canvas.setPointerCapture(pointer); lastX=e.clientX;lastTime=performance.now();
   };
   canvas.onpointermove=e=>{
     if(e.pointerId!==pointer)return;
+    if(!dragged && Math.abs(e.clientX-startX)<5)return;
+    dragged=true;
     const now=performance.now(), delta=(e.clientX-lastX)*4.2/canvas.clientWidth;
     speed=.42*speed+.58*Math.max(-.007,Math.min(.007,delta/Math.max(8,now-lastTime)));
-    yaw+=delta; lastTime=now; lastX=e.clientX; draw();
+    yaw+=delta; lastTime=now; lastX=e.clientX; redraw();
   };
   canvas.onlostpointercapture=e=>{
     if(e.pointerId!==pointer)return;
     pointer=null;
     if(!reducedMotion.matches && performance.now()-lastTime<80 && speed) frame=requestAnimationFrame(coast);
   };
-  treeView.onkeydown=e=>{
+  starChain.onkeydown=treeView.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();cancelAnimationFrame(frame);
     yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
   };
-  return ()=>{ observer.disconnect();cancelAnimationFrame(pending);cancelAnimationFrame(frame); treeView.onkeydown=null; };
+  return {
+    expand(value){
+      cancelAnimationFrame(frame);
+      expanded=value;
+      const host=value?largeTree:starChain;
+      observer.disconnect();
+      host.prepend(canvas);
+      observer.observe(host);
+      resize();
+    },
+    face(day){
+      cancelAnimationFrame(frame);
+      const p=parts.find(item=>item.day===day-1);
+      if(p)yaw=-Math.atan2(p.x,p.z);
+      draw();
+    }
+  };
 }
-let releaseFir;
+let fir;
 treeView.addEventListener("click", e => {
   if (!largeTree.contains(e.target)) treeView.close();
 });
 treeView.addEventListener("close", () => {
-  releaseFir?.(); releaseFir=null;
+  fir?.expand(false);
   largeTree.getAnimations().forEach(animation => animation.cancel());
   largeTree.replaceChildren();
   starChain.focus({preventScroll:true});
@@ -2714,15 +2759,15 @@ function updateTreeReplay() {
   starChain.setAttribute("role","button");
   starChain.setAttribute("tabindex","0");
   starChain.setAttribute("aria-haspopup","dialog");
-  starChain.setAttribute("aria-label",canReplayTree() ? "Reviu la felicitació de Nadal" : "Amplia l’arbre de Nadal");
+  starChain.setAttribute("aria-label",canReplayTree() ? "Reviu la felicitació de Nadal" : "Arrossega o fes servir les fletxes per girar l’arbre. Clica per ampliar-lo");
 }
 function replayTree() {
   if (dialog.open || finale.open || treeView.open) return;
   if (canReplayTree()) return promptMusic();
   const source = starChain.getBoundingClientRect();
-  largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
+  if(!fir)largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
   treeView.showModal();
-  releaseFir=mountFir();
+  fir?.expand(true);
   moveTreeFrom(source,550,0,largeTree);
 }
 starChain.addEventListener("click",replayTree);
@@ -2738,6 +2783,7 @@ if (demoTree) promptMusic();
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
+fir=mountFir();
 
 const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;

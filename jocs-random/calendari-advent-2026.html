@@ -1321,9 +1321,19 @@ const challenges = [
     ["Un paraigua", "Una manta", "Un ventall", "Un coixí"]
   ]
 ];
+const demo24 = new URLSearchParams(location.search).get("prova") === "sobre24";
+const practiceStore = new Map();
+const adventStore = {
+  getItem(key) { return demo24 ? practiceStore.get(key) ?? null : localStorage.getItem(key); },
+  setItem(key,value) {
+    if (demo24) practiceStore.set(key,String(value));
+    else localStorage.setItem(key,value);
+  }
+};
 const storageKey = "maduka-advent-2026";
 let saved;
-try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+try { saved = JSON.parse(adventStore.getItem(storageKey)); } catch {}
+if (demo24) saved = Array.from({length:23}, (_,i)=>i+1);
 const solved = new Set(Array.isArray(saved) ? saved.filter(day => Number.isInteger(day) && day >= 1 && day <= 24) : []);
 const calendar = document.querySelector("#calendar");
 const progress = document.querySelector("#progress");
@@ -1342,7 +1352,7 @@ hintToggle.addEventListener("click", () => {
   hintToggle.setAttribute("aria-expanded", String(!hint.hidden));
 });
 const dateFormat = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
-const dateKey = date => Number(dateFormat.formatToParts(date).filter(part => part.type !== "literal").map(part => part.value).join(""));
+const dateKey = date => demo24 ? 20261224 : Number(dateFormat.formatToParts(date).filter(part => part.type !== "literal").map(part => part.value).join(""));
 const unlockDate = day => 20261200 + day;
 const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normalize("NFD").replace(/\p{M}/gu, "");
 let activeDay = 0;
@@ -1372,13 +1382,13 @@ function scatterGold(door) {
 let effectsContext, effectsBus, paperNoise;
 const effectsToggle = document.querySelector("#effects-toggle");
 let effectsOn = true;
-try { effectsOn = localStorage.getItem("advent-effects") !== "off"; } catch {}
+try { effectsOn = adventStore.getItem("advent-effects") !== "off"; } catch {}
 effectsToggle.setAttribute("aria-pressed",String(effectsOn));
 effectsToggle.addEventListener("click",()=>{
   effectsOn = !effectsOn;
   effectsToggle.setAttribute("aria-pressed",String(effectsOn));
   if (effectsBus) effectsBus.gain.setTargetAtTime(effectsOn ? .48 : 0,effectsContext.currentTime,.015);
-  try { localStorage.setItem("advent-effects",effectsOn ? "on":"off"); } catch {}
+  try { adventStore.setItem("advent-effects",effectsOn ? "on":"off"); } catch {}
   if (effectsOn) magicSound("on");
 });
 function magicSound(kind) {
@@ -1485,7 +1495,7 @@ const doors = challenges.map((_, index) => {
       return;
     }
     lockedFeedback.get(door)?.cancel();
-    try { localStorage.setItem(openedKey + day, "1"); } catch {}
+    try { adventStore.setItem(openedKey + day, "1"); } catch {}
     magicSound("seal");
     door.dataset.opening = "";
     if (reducedMotion.matches) revealLetter();
@@ -1502,7 +1512,7 @@ const doors = challenges.map((_, index) => {
     }
   });
   let previouslyOpened = solved.has(day);
-  try { previouslyOpened ||= localStorage.getItem(openedKey + day) === "1"; } catch {}
+  try { previouslyOpened ||= adventStore.getItem(openedKey + day) === "1"; } catch {}
   if (previouslyOpened && canOpen(day)) revealLetter();
   calendar.append(door);
   return door;
@@ -1561,6 +1571,7 @@ function refresh() {
   if (!next) nextGlow.remove();
   else if (nextGlow.parentElement !== next) next.append(nextGlow);
   progress.textContent = pendingGift ? "23 de 24 estrelles enceses" : solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
+  if (demo24) progress.textContent += " · Prova sense punts reals";
 }
 let cardMotion;
 function returnMagic(door) {
@@ -1754,11 +1765,21 @@ let giftBusy = false;
 let giftSchools = new Map();
 
 function getGift() {
-  const saved = JSON.parse(localStorage.getItem(giftKey) || "null");
+  const saved = JSON.parse(adventStore.getItem(giftKey) || "null");
   return /^Advent26-[a-f0-9]{16}$/.test(saved?.name) && saved.school ? saved : null;
 }
 
+if (demo24) {
+  document.querySelector("#gift-info").textContent = "Tria una escola de prova. No s’enviaran punts al rànquing real.";
+  giftButton.textContent = "Simula l’enviament de 100.000 punts";
+}
+const withGiftLock = task => demo24 ? task() : navigator.locks.request(giftKey,task);
 async function rankingRequest(payload) {
+  if (demo24) {
+    if (!payload) return {schools:[{name:"Escola de prova A"},{name:"Escola de prova B"}]};
+    await new Promise(resolve=>setTimeout(resolve,900));
+    return {ok:true,entries:[{name:payload.name,score:payload.score}]};
+  }
   const response = await fetch(rankingUrl, {
     cache: "no-store",
     signal: AbortSignal.timeout(45000),
@@ -1787,7 +1808,7 @@ async function openSchoolGift() {
     const gift = getGift();
     if (gift?.sent) {
       document.querySelector("#gift-info").hidden = true;
-      feedback.textContent = "Has regalat 100.000 punts a " + gift.school + ".";
+      feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + gift.school + ".";
       return;
     }
     giftSchool.replaceChildren(new Option("Tria una escola", ""));
@@ -1810,7 +1831,7 @@ async function openSchoolGift() {
     }
     giftSchool.disabled = Boolean(gift);
     giftButton.disabled = giftBusy;
-    feedback.textContent = giftBusy ? "Enviant els punts…" : "";
+    feedback.textContent = giftBusy ? (demo24 ? "Simulant l’enviament…" : "Enviant els punts…") : "";
     (gift ? giftButton : giftSchool).focus();
   } catch {
     if (dialog.open && activeDay === 24) {
@@ -1829,7 +1850,7 @@ giftForm.addEventListener("submit", async event => {
   giftButton.disabled = true;
   const school = giftSchool.value;
   try {
-    await navigator.locks.request(giftKey, async () => {
+    await withGiftLock(async () => {
       let gift = getGift();
       if (!gift) {
         if (!giftSchools.has(school)) throw Error("school");
@@ -1837,23 +1858,23 @@ giftForm.addEventListener("submit", async event => {
           name: "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
           school, schoolTown: giftSchools.get(school), grade: "5è", score: giftPoints
         };
-        localStorage.setItem(giftKey, JSON.stringify(gift));
+        adventStore.setItem(giftKey, JSON.stringify(gift));
       }
       if (!gift.sent) {
         giftSchool.disabled = true;
-        if (activeDay === 24 && dialog.open) feedback.textContent = "Enviant els punts…";
+        if (activeDay === 24 && dialog.open) feedback.textContent = (demo24 ? "Simulant l’enviament…" : "Enviant els punts…");
         const result = await rankingRequest(gift);
         if (result.ok !== true || !result.entries.some(entry =>
           entry.name?.toLowerCase() === gift.name.toLowerCase() &&
           Number(entry.score) === giftPoints)) throw Error("unconfirmed gift");
-        localStorage.setItem(giftKey, JSON.stringify({...gift, sent:true}));
+        adventStore.setItem(giftKey, JSON.stringify({...gift, sent:true}));
       }
       if (activeDay === 24 && dialog.open) {
         giftForm.hidden = true;
         document.querySelector("#gift-info").hidden = true;
         feedback.dataset.success = "";
         confirmed = true;
-        feedback.textContent = "Has regalat 100.000 punts a " + gift.school + "!";
+        feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + gift.school + "!";
       }
     });
   } catch {
@@ -1896,7 +1917,7 @@ function completeChallenge() {
     if (!reducedMotion.matches) awaitingLight.add(activeDay);
   }
   solved.add(activeDay);
-  try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
+  try { adventStore.setItem(storageKey, JSON.stringify([...solved])); } catch {}
   refresh();
   form.hidden = true;
   form.style.display = "none";
@@ -2100,18 +2121,23 @@ function voteLabel(liked) {
   vote.querySelector("b").textContent = "M’ha agradat!";
 }
 async function syncVotes(send=false) {
+  if (demo24) {
+    voteLabel(demoLiked);
+    voteStatus.textContent = "Prova · El vot no es comptarà.";
+    return;
+  }
   if (pendingVote) return;
   const id = ++voteRequest;
   let liked = demoLiked;
   let token;
   try {
     if (!demoTree) {
-      liked = localStorage.getItem(likeKey+":sent") === "1";
+      liked = adventStore.getItem(likeKey+":sent") === "1";
       if (send && !liked) {
-        token = localStorage.getItem(likeKey);
+        token = adventStore.getItem(likeKey);
         if (!/^[a-f0-9]{32}$/.test(token || "")) {
           token = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
-          localStorage.setItem(likeKey,token);
+          adventStore.setItem(likeKey,token);
         }
       }
     }
@@ -2134,7 +2160,7 @@ async function syncVotes(send=false) {
     if (!Number.isSafeInteger(count) || count<0 || (send && !count)) throw Error();
     voteTotal.textContent = count.toLocaleString("ca-ES");
     if (send) {
-      try { localStorage.setItem(likeKey+":sent","1"); } catch {}
+      try { adventStore.setItem(likeKey+":sent","1"); } catch {}
       voteLabel(true);
       voteStatus.textContent = "Gràcies per compartir la màgia!";
     }
@@ -2148,7 +2174,7 @@ async function syncVotes(send=false) {
 }
 vote.addEventListener("click",()=>{
   if (!reducedMotion.matches) vote.animate([{transform:"scale(1)"},{transform:"scale(1.09)"},{transform:"scale(1)"}],{duration:420});
-  if (demoTree) {
+  if (demoTree || demo24) {
     demoLiked = true;
     voteLabel(true);
     voteStatus.textContent = "Vot de prova · El total real no ha canviat.";

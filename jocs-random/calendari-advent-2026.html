@@ -1042,9 +1042,10 @@ const doors = challenges.map((_, index) => {
   trigger.addEventListener("click", () => {
     if (dialog.open || door.hasAttribute("data-opening")) return;
     if (!canOpen(day)) {
-      openDoor(day);
+      shakeLockedDoor(door);
       return;
     }
+    lockedFeedback.get(door)?.cancel();
     try { localStorage.setItem(openedKey + day, "1"); } catch {}
     door.dataset.opening = "";
     if (reducedMotion.matches) revealLetter();
@@ -1220,34 +1221,32 @@ function showSolution(day) {
   solutionBox.querySelector("strong").textContent = key ? label[0].toUpperCase() + label.slice(1) : "Activitat completada!";
   solutionBox.hidden = false;
 }
+const lockedFeedback = new WeakMap();
+function shakeLockedDoor(door) {
+  lockedFeedback.get(door)?.cancel();
+  const frames = reducedMotion.matches
+    ? [{filter:"none"}, {filter:"brightness(1.35)"}, {filter:"none"}]
+    : [0,-5,5,-4,4,-2,2,0].map(x => ({
+        transform:`translateX(${x}px) rotate(${x * .55}deg)`
+      }));
+  lockedFeedback.set(door, door.animate(frames, {
+    duration:reducedMotion.matches ? 240 : 390,
+    easing:"ease-in-out"
+  }));
+}
 function openDoor(day) {
+  if (!canOpen(day)) return shakeLockedDoor(doors[day - 1]);
   document.querySelector("#gift-info").hidden = true;
   solutionBox.hidden = true;
-  if (solved.has(day) && canOpen(day)) showSolution(day);
+  if (solved.has(day)) showSolution(day);
   activeDay = day;
-  replay.hidden = !solved.has(day) || dateKey(new Date()) < unlockDate(day);
-  const available = dateKey(new Date()) >= unlockDate(day);
+  replay.hidden = !solved.has(day);
   giftForm.hidden = true;
-  if (available) {
-    const missing = pendingDays(day);
-    if (missing.length) {
-      title.textContent = day + " de desembre";
-      question.textContent = "Per obrir aquest sobre, primer has de completar els reptes anteriors.";
-      document.querySelector("#scene-clue").hidden = true;
-      form.hidden = true;
-      replay.hidden = true;
-      delete feedback.dataset.success;
-      feedback.textContent = missing.length === 1 ? "Et falta el sobre " + missing[0] + "." :
-        "Et falten els sobres " + missing.slice(0, -1).join(", ") + " i " + missing.at(-1) + ".";
-      presentCard();
-      return;
-    }
-    if (day === 24 && solved.has(24)) return openSchoolGift();
-  }
+  if (day === 24 && solved.has(24)) return openSchoolGift();
   title.textContent = day + " de desembre";
-  question.textContent = available ? challenges[day - 1][0] : "Aquest sobre s’obrirà el " + day + " de desembre.";
+  question.textContent = challenges[day - 1][0];
   const sceneClue = document.querySelector("#scene-clue");
-  sceneClue.hidden = !(available && day === 3);
+  sceneClue.hidden = day !== 3;
   if (!sceneClue.hidden) sceneClue.src = "./advent-panoramic.webp";
   form.reset();
   delete feedback.dataset.success;
@@ -1268,7 +1267,7 @@ function openDoor(day) {
     button.addEventListener("click", () => activity ? completeChallenge() : checkAnswer(value));
     choices.append(button);
   }
-  form.hidden = !available || solved.has(day);
+  form.hidden = solved.has(day);
   form.style.display = form.hidden ? "none" : "";
   feedback.textContent = "";
   presentCard();

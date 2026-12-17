@@ -1365,6 +1365,16 @@ let saved;
 try { saved = JSON.parse(adventStore.getItem(storageKey)); } catch {}
 if (demo24) saved = Array.from({length:23}, (_,i)=>i+1);
 const solved = new Set(Array.isArray(saved) ? saved.filter(day => Number.isInteger(day) && day >= 1 && day <= 24) : []);
+// El repte anterior del dia 18 no requeria cap resposta.
+const riddle18Key = storageKey + ":18:floc";
+if (!demo24 && solved.has(18)) {
+  try {
+    if (adventStore.getItem(riddle18Key) !== "1") {
+      solved.delete(18);
+      adventStore.setItem(storageKey, JSON.stringify([...solved]));
+    }
+  } catch {}
+}
 const calendar = document.querySelector("#calendar");
 const progress = document.querySelector("#progress");
 const dialog = document.querySelector("dialog");
@@ -1386,7 +1396,7 @@ const dateKey = date => demo24 ? 20261224 : Number(dateFormat.formatToParts(date
 const unlockDate = day => 20261200 + day;
 const normalize = value => value.trim().toLowerCase().replace(/ç/g, "c").normalize("NFD").replace(/\p{M}/gu, "");
 let activeDay = 0;
-const openedKey = storageKey + ":opened:";
+const openedKey = day => day === 18 ? riddle18Key + ":opened" : storageKey + ":opened:" + day;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function scatterGold(door) {
   const width = door.offsetWidth;
@@ -1530,7 +1540,7 @@ const doors = challenges.map((_, index) => {
       return;
     }
     lockedFeedback.get(door)?.cancel();
-    try { adventStore.setItem(openedKey + day, "1"); } catch {}
+    try { adventStore.setItem(openedKey(day), "1"); } catch {}
     magicSound("seal");
     door.dataset.opening = "";
     if (reducedMotion.matches) revealLetter();
@@ -1547,7 +1557,7 @@ const doors = challenges.map((_, index) => {
     }
   });
   let previouslyOpened = solved.has(day);
-  try { previouslyOpened ||= adventStore.getItem(openedKey + day) === "1"; } catch {}
+  try { previouslyOpened ||= adventStore.getItem(openedKey(day)) === "1"; } catch {}
   if (previouslyOpened && canOpen(day)) revealLetter();
   calendar.append(door);
   return door;
@@ -1968,7 +1978,10 @@ function completeChallenge() {
     if (!reducedMotion.matches) awaitingLight.add(activeDay);
   }
   solved.add(activeDay);
-  try { adventStore.setItem(storageKey, JSON.stringify([...solved])); } catch {}
+  try {
+    adventStore.setItem(storageKey, JSON.stringify([...solved]));
+    if (activeDay === 18) adventStore.setItem(riddle18Key, "1");
+  } catch {}
   refresh();
   form.hidden = true;
   form.style.display = "none";

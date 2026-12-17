@@ -166,6 +166,11 @@ dialog button { background:#225448; color:white; font-weight:700; }
   dialog[open],.door[data-opening]::before { animation:none; }
 }
 
+dialog { overflow-x:hidden; overflow-y:auto; }
+#letter-sparks {
+  position:absolute; inset:0; z-index:20; pointer-events:none;
+  overflow:hidden; overflow:clip; contain:strict;
+}
 .wand-spark {
   position:fixed;
   z-index:20;
@@ -740,6 +745,7 @@ dialog[data-earned] .letter-seal {
 </section>
 </main>
 <dialog closedby="closerequest" aria-labelledby="day-title">
+<div id="letter-sparks" aria-hidden="true"></div>
 <div class="letterhead"><h2 id="day-title"></h2><span class="letter-seal" aria-hidden="true">✦</span></div>
 <p id="question"></p>
 <img id="scene-clue" alt="Escena d’hivern amb famílies i fanalets" hidden>
@@ -1170,6 +1176,7 @@ function presentCard() {
   const flying = !letter.disabled && !reducedMotion.matches;
   dialog.toggleAttribute("data-flying", flying);
   dialog.showModal();
+  dialog.scrollTop = 0;
   if (reducedMotion.matches) return;
   const card = dialog.getBoundingClientRect();
   const dx = source.left + source.width / 2 - card.left - card.width / 2;
@@ -1578,6 +1585,7 @@ document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
 
+const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;
 document.addEventListener("pointermove", event => {
   if (event.pointerType !== "mouse" || reducedMotion.matches) return;
@@ -1587,8 +1595,10 @@ document.addEventListener("pointermove", event => {
   spark.className = "wand-spark";
   spark.textContent = Math.random() < .7 ? "✦" : "·";
   spark.setAttribute("aria-hidden", "true");
-  const layer = dialog.open ? dialog : document.body;
-  const bounds = dialog.open ? dialog.getBoundingClientRect() : null;
+  // Keep the pointer trail out of the letter's scrollable content.
+  const inside = dialog.open && dialog.contains(event.target) && !isBackdrop(event);
+  const layer = inside ? letterSparks : document.body;
+  const bounds = inside ? letterSparks.getBoundingClientRect() : null;
   spark.style.setProperty("--x", (event.clientX - (bounds?.left ?? 0)) + "px");
   spark.style.setProperty("--y", (event.clientY - (bounds?.top ?? 0)) + "px");
   spark.style.setProperty("--drift", (Math.random() * 40 - 20) + "px");

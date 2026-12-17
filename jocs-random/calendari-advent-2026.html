@@ -890,25 +890,25 @@ body:has(dialog[open]) .next-glow { display:none; }
 #finale .wishes {
   position:relative; flex:none; width:min(46vw,665px); text-align:center;
   display:flex; flex-direction:column; align-items:center;
-  font-size:min(3.2vw,4.7svh,46px);
+  font-size:min(3.25vw,4.15svh,44px);
 }
 #finale #final-message {
   color:#ffe192; margin:0 0 .22em; letter-spacing:0;
-  font:400 2.45em/1.26 "Great Vibes","Snell Roundhand",cursive;
+  font:400 2.04em/1.2 "Great Vibes","Snell Roundhand",cursive;
 }
 #finale .wish-lines {
   margin:0; color:#ffe5a7;
-  font:400 1em/1.45 "Great Vibes","Snell Roundhand",cursive;
+  font:400 1em/1.29 "Great Vibes","Snell Roundhand",cursive;
 }
 #finale .ink-line {
   position:relative; display:block; margin-inline:auto; width:max-content;
   white-space:nowrap; text-shadow:0 2px 3px #031918,0 0 15px #f4c15b38;
 }
 #finale .ink-line > span { display:block; }
-#finale .wish-lines .ink-line:nth-child(3) { margin-top:.42em; }
+#finale .wish-lines .ink-line:is(:nth-child(5),:nth-child(8)) { margin-top:.38em; }
 #finale .wish-count {
   display:flex; align-items:center; gap:12px; color:#ffdf95;
-  margin:clamp(22px,4.5svh,52px) 0 clamp(16px,2.7svh,32px);
+  margin:2.5svh auto 1.8svh; justify-content:center;
   font:600 clamp(13px,1.12vw,18px)/1.4 system-ui;
   letter-spacing:.03em;
 }
@@ -924,12 +924,6 @@ body:has(dialog[open]) .next-glow { display:none; }
   #finale.crowned .ink-line > span {
     animation:write-gold var(--time) var(--wait) linear backwards;
   }
-  #finale.crowned .ink-line::after {
-    content:"✦"; position:absolute; left:0; top:50%; pointer-events:none; opacity:0;
-    font:normal clamp(15px,1.6vw,27px)/1 Georgia,serif; color:#fffdeb;
-    text-shadow:0 0 6px #fff,0 0 12px #ffd65c,0 0 24px #ffae21;
-    animation:pen-star var(--time) var(--wait) linear both;
-  }
   #finale.crowned .ink-line::before {
     content:""; position:absolute; width:4px; height:4px; border-radius:50%;
     top:50%; left:0; opacity:0; background:#fff5a2;
@@ -940,22 +934,13 @@ body:has(dialog[open]) .next-glow { display:none; }
     from { clip-path:inset(-50% 105% -50% -6%); }
     to { clip-path:inset(-50% -6% -50% -6%); }
   }
-  @keyframes pen-star {
-    0% { opacity:0; left:-4%; }
-    6%,93% { opacity:1; }
-    100% { opacity:0; left:105%; }
-    0%,32%,64%,96% { transform:translate(-50%,-20%) rotate(0) scale(.8); }
-    16%,48%,80% { transform:translate(-50%,-90%) rotate(90deg) scale(1.15); }
-  }
   @keyframes gold-trail {
     0% { left:-3%; opacity:0; }
     12%,45%,80% { opacity:.9; }
     27%,63%,94% { opacity:.3; }
     100% { left:104%; opacity:0; }
   }
-  #finale.crowned .wish-count, #finale.crowned #repeat-show {
-    animation:sign-off .65s 7.6s backwards;
-  }
+  #finale .sign-off.ready { animation:sign-off .65s backwards; }
   @keyframes sign-off { from { opacity:0; transform:translateY(7px); } }
 }
 @media (max-width:760px) and (orientation:portrait) {
@@ -973,6 +958,37 @@ body:has(dialog[open]) .next-glow { display:none; }
   #finale #final-message { font-size:2em; margin-bottom:.05em; }
   #finale .wish-count { margin:3svh 0; font-size:12px; }
   #finale #repeat-show { min-height:36px; padding:.45em 1em; }
+}
+#finale .sign-off:not(.ready) { visibility:hidden; pointer-events:none; }
+#finale .end-actions { display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
+#finale .end-actions button { min-height:42px; font-size:clamp(13px,1.08vw,16px); padding:.58em 1.1em; }
+#finale #like-advent { display:inline-flex; align-items:center; gap:8px; background:#672335; border-color:#ffca81; }
+#like-advent span { color:#ffb69e; font-size:1.4em; line-height:1; }
+#like-count { min-width:1.5em; border-left:1px solid #ffdf965e; padding-left:9px; font-variant-numeric:tabular-nums; }
+#finale #like-advent[aria-pressed=true] { opacity:1; color:#ffe7ae; background:#823047; }
+#finale #like-advent[aria-pressed=true] span { color:#fff1b1; }
+#vote-status { display:block; min-height:1.5em; margin-top:.6em; color:#ffedc8; font:500 13px/1.5 system-ui; }
+#magic-quill {
+  position:absolute; bottom:100%; left:0; width:clamp(52px,8vw,114px);
+  height:auto; z-index:6; pointer-events:none; transform-origin:0 100%;
+  filter:drop-shadow(0 1px 3px #44200085) drop-shadow(0 0 5px #ffcd6680);
+}
+#finale .wishes { position:relative; }
+@media (max-width:980px) {
+  #finale .end-actions { gap:8px; }
+  #finale .end-actions button, #finale #repeat-show { padding:.55em .75em; font-size:13px; }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  #finale #festive-tree { width:min(66vw,28svh); }
+  #finale .wishes { font-size:clamp(20px,min(6.7vw,3.05svh),32px); }
+  #finale .wish-lines { line-height:1.24; }
+  #finale .wish-count { margin:1.6svh auto; }
+}
+@media (max-height:530px) and (orientation:landscape) {
+  #finale .wishes { font-size:max(16px,min(3vw,4.55svh)); }
+  #finale[open] { align-items:safe center; }
+  #finale .wish-count { margin:1.5svh auto; }
+  #finale .wish-lines { line-height:1.16; }
 }
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -1024,15 +1040,39 @@ body:has(dialog[open]) .next-glow { display:none; }
   <button type="button" id="end-show">Tanca ✕</button>
   <div id="festive-tree" aria-hidden="true"></div>
   <div class="wishes">
+    <svg id="magic-quill" viewBox="0 0 102 126" hidden aria-hidden="true">
+      <defs>
+        <linearGradient id="plume" x1="0" x2="1" y1="0" y2=".6">
+          <stop stop-color="#ab5f16"/><stop offset=".33" stop-color="#fff3ac"/><stop offset=".55" stop-color="#d9932f"/><stop offset=".87" stop-color="#fff2b6"/><stop offset="1" stop-color="#bd7726"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#plume)" stroke="#ffedac" stroke-width=".8" d="M17 98Q14 79 25 61L26 71L31 50Q39 36 51 27L48 39L57 23Q73 10 99 3Q87 13 83 36L67 50L82 42Q79 55 68 65L52 70L64 69Q48 85 25 94Z"/>
+      <path fill="#fff3b3" d="M18 96Q57 33 99 3Q66 28 45 63Z" opacity=".8"/>
+      <path stroke="#794619" fill="none" stroke-width="2.8" d="M5 118Q31 65 93 9"/>
+      <path stroke="#fff9cd" fill="none" stroke-width="1.6" d="M5 117Q31 64 93 9"/>
+      <path fill="url(#plume)" stroke="#fff0a3" d="M0 126L5 108L15 98L21 102L14 115Z"/>
+      <path d="M1 125L10 112" stroke="#572e12"/><circle cx="10" cy="112" r="1.6" fill="#723c17"/>
+    </svg>
     <h2 id="final-message"><span class="ink-line" style="--wait:.85s;--time:1.24s"><span>Bon Nadal!</span></span></h2>
     <p class="wish-lines">
-      <span class="ink-line" style="--wait:2.2s;--time:1s"><span>Que no et faltin rialles,</span></span>
-      <span class="ink-line" style="--wait:3.2s;--time:1.42s"><span>abraçades llargues i temps per jugar.</span></span>
-      <span class="ink-line" style="--wait:4.85s;--time:1.3s"><span>I que l’any que ve et passin coses</span></span>
-      <span class="ink-line" style="--wait:6.15s;--time:1.4s"><span>boniques que encara ni t’imagines.</span></span>
+      <span class="ink-line" style="--wait:2.20s;--time:1.67s"><span>Has encès vint-i-quatre estrelles.</span></span>
+      <span class="ink-line" style="--wait:3.99s;--time:1.62s"><span>Saps què és el millor de la llum?</span></span>
+      <span class="ink-line" style="--wait:5.72s;--time:1.47s"><span>Que la pots compartir amb algú</span></span>
+      <span class="ink-line" style="--wait:7.31s;--time:1.32s"><span>sense que la teva s’apagui.</span></span>
+      <span class="ink-line" style="--wait:9.18s;--time:1.76s"><span>Que no et faltin abraçades llargues,</span></span>
+      <span class="ink-line" style="--wait:11.06s;--time:1.72s"><span>rialles que et facin mal a la panxa</span></span>
+      <span class="ink-line" style="--wait:12.89s;--time:1.67s"><span>i tardes de joc que passin volant.</span></span>
+      <span class="ink-line" style="--wait:15.10s;--time:1.67s"><span>I que l’any que ve et passin coses</span></span>
+      <span class="ink-line" style="--wait:16.89s;--time:1.67s"><span>boniques que encara ni t’imagines.</span></span>
     </p>
-    <p class="wish-count">24 de 24 estrelles enceses</p>
-    <button type="button" id="repeat-show">✦ Reviu l’encesa</button>
+    <div class="sign-off">
+      <p class="wish-count">24 de 24 estrelles enceses</p>
+      <div class="end-actions">
+        <button type="button" id="like-advent" aria-pressed="false"><span aria-hidden="true">♥</span> <b>M’ha agradat!</b> <output id="like-count" aria-label="Total de vots">…</output></button>
+        <button type="button" id="repeat-show">✦ Reviu l’encesa</button>
+      </div>
+      <small id="vote-status" role="status"></small>
+    </div>
   </div>
 </dialog>
 <script>
@@ -1889,8 +1929,101 @@ const displayTree = document.querySelector("#festive-tree");
 const repeatShow = document.querySelector("#repeat-show");
 const greeting = document.querySelector("#final-message");
 const demoTree = new URLSearchParams(location.search).get("prova") === "avet";
+const signOff = document.querySelector(".sign-off");
+const pen = document.querySelector("#magic-quill");
+const vote = document.querySelector("#like-advent");
+const voteTotal = document.querySelector("#like-count");
+const voteStatus = document.querySelector("#vote-status");
+const likesURL = "https://maduka-mat.marcteixidopau.workers.dev/duels/v1/advent-2026/likes";
+const likeKey = "maduka-advent-2026:heart";
+let voteRequest = 0, pendingVote = false, demoLiked = false;
+function voteLabel(liked) {
+  vote.disabled = liked;
+  vote.setAttribute("aria-pressed", String(liked));
+  vote.querySelector("b").textContent = liked ? "Gràcies!" : "M’ha agradat!";
+}
+async function syncVotes(send=false) {
+  if (pendingVote) return;
+  const id = ++voteRequest;
+  let liked = demoLiked;
+  let token;
+  try {
+    if (!demoTree) {
+      liked = localStorage.getItem(likeKey+":sent") === "1";
+      if (send && !liked) {
+        token = localStorage.getItem(likeKey);
+        if (!/^[a-f0-9]{32}$/.test(token || "")) {
+          token = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+          localStorage.setItem(likeKey,token);
+        }
+      }
+    }
+  } catch {
+    if (send) { voteStatus.textContent = "Cal permetre l’emmagatzematge al navegador per votar."; return; }
+  }
+  voteLabel(liked);
+  if (send && (demoTree || liked)) return;
+  pendingVote = send;
+  vote.disabled = send || liked;
+  voteStatus.textContent = demoTree ? "Prova · El teu vot no se sumarà al total." : send ? "Enviant el vot…" : "";
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(),9000);
+  try {
+    const response = await fetch(likesURL,{signal:controller.signal,cache:"no-store",credentials:"omit",
+      ...(send ? {method:"POST",body:token} : {})});
+    if (!response.ok) throw Error();
+    const {count} = await response.json();
+    if (id !== voteRequest) return;
+    if (!Number.isSafeInteger(count) || count<0 || (send && !count)) throw Error();
+    voteTotal.textContent = count.toLocaleString("ca-ES");
+    if (send) {
+      try { localStorage.setItem(likeKey+":sent","1"); } catch {}
+      voteLabel(true);
+      voteStatus.textContent = "Gràcies per compartir la màgia!";
+    }
+  } catch {
+    if (id !== voteRequest) return;
+    voteLabel(liked || demoLiked);
+    voteStatus.textContent = send ? "No s’ha pogut confirmar. Torna-ho a provar." : "Recompte no disponible ara mateix.";
+  } finally { clearTimeout(timeout); if (id === voteRequest) pendingVote=false; }
+}
+vote.addEventListener("click",()=>{
+  if (!reducedMotion.matches) vote.animate([{transform:"scale(1)"},{transform:"scale(1.09)"},{transform:"scale(1)"}],{duration:420});
+  if (demoTree) {
+    demoLiked = true;
+    voteLabel(true);
+    voteStatus.textContent = "Vot de prova · El total real no ha canviat.";
+  } else syncVotes(true);
+});
+let penMotion;
+function writeWishes() {
+  const box = pen.parentElement.getBoundingClientRect();
+  const frames = [];
+  const duration = 18680;
+  for (const line of document.querySelectorAll("#finale .ink-line")) {
+    const bounds = line.getBoundingClientRect();
+    const start = parseFloat(line.style.getPropertyValue("--wait"))*1000;
+    const length = parseFloat(line.style.getPropertyValue("--time"))*1000;
+    const steps = Math.round(length/31);
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      const x=bounds.left-box.left + bounds.width*(-.05+1.11*t);
+      const y=bounds.top-box.top + bounds.height*(.55+.088*Math.sin(i*1.6)+.055*Math.cos(i*.84));
+      const tilt=-7+Math.sin(i*.65)*4;
+      frames.push({offset:(start+t*length)/duration,
+        transform:`translate(${x}px,${y}px) rotate(${tilt}deg)`,opacity:i===0||i===steps ? 0 : 1});
+    }
+  }
+  pen.hidden=false;
+  penMotion=pen.animate(frames,{duration,fill:"both"});
+  penMotion.onfinish=()=>{pen.hidden=true;};
+}
+
 let showTimers = [];
 function stopShow() {
+  penMotion?.cancel();
+  pen.hidden = true;
+  signOff.classList.remove("ready");
   showTimers.forEach(clearTimeout);
   showTimers = [];
   finale.querySelectorAll(".final-spark").forEach(s => s.remove());
@@ -1914,7 +2047,8 @@ function showFinale() {
     displayTree.append(lamp);
     return lamp;
   });
-  if (still) { finale.classList.add("crowned"); return; }
+  syncVotes();
+  if (still) { finale.classList.add("crowned"); signOff.classList.add("ready"); return; }
   const top = lights[23];
   const lamps = lights.slice(0,23);
   lamps.forEach((lamp,i) => {
@@ -1948,6 +2082,7 @@ function showFinale() {
     top.classList.add("lit");
     finale.classList.add("crowned");
     greeting.style.visibility = "visible";
+    writeWishes();
     top.animate([{transform:"scale(.3) rotate(-65deg)"},{transform:"scale(1.8) rotate(9deg)",offset:.34},
       {transform:"scale(.92) rotate(-4deg)",offset:.7},{transform:"scale(1)"}],{duration:1320,easing:"ease-out"});
     for (let i=0;i<42;i++) {
@@ -1963,7 +2098,7 @@ function showFinale() {
     lamps.forEach((lamp,i) => lamp.animate([{transform:"scale(1)"},{transform:"scale(1.85)",color:"white"},{transform:"scale(1)"}],
       {duration:680,delay:300+(22-i)*48}));
   });
-  later(10000,() => { repeatShow.disabled = false; });
+  later(21100,() => { signOff.classList.add("ready"); repeatShow.disabled = false; });
 }
 repeatShow.addEventListener("click",showFinale);
 document.querySelector("#end-show").addEventListener("click",() => finale.close());

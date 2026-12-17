@@ -108,7 +108,7 @@ button { cursor:pointer; }
   --ink:#633917;
   box-shadow:0 0 12px #ffd26b65;
 }
-.door[aria-current="date"] { outline:2px solid #ffe3a2; outline-offset:3px; }
+
 .door[data-opening] { z-index:2; }
 .door[data-opening] .door-panel:first-of-type { transform:rotateY(-108deg); }
 .door[data-opening] .door-panel + .door-panel { transform:rotateY(108deg); }
@@ -294,13 +294,6 @@ body {
 }
 @media (max-width:980px) { #star-chain { margin-inline:auto; } }
 @media (prefers-reduced-motion:no-preference) {
-  .door[aria-current="date"]:not([data-solved="true"]) {
-    animation:candlelight 2.8s ease-in-out infinite alternate;
-  }
-  @keyframes candlelight {
-    from { box-shadow:0 0 4px #ffcf8877; }
-    to { box-shadow:0 0 0 4px #ffe4a11c,0 0 24px #ffc261ad; }
-  }
   dialog[open] { animation:unfold .36s ease-out both; transform-origin:center bottom; }
   @keyframes unfold {
     from { opacity:0; transform:perspective(650px) translateY(14px) rotateX(-12deg) scale(.96); }
@@ -726,6 +719,51 @@ dialog[data-earned] .letter-seal {
     78% { opacity:1; transform:scale(1.13) rotate(6deg); }
   }
 }
+/* Una sola corona de llum acompanya el següent repte disponible. */
+.next-glow {
+  position:absolute; inset:-3px; z-index:6; pointer-events:none; border-radius:6px;
+  border:1px solid #fff3b1; box-shadow:0 0 5px #ffe295,inset 0 0 6px #ffc14a;
+}
+.door[data-opened] .next-glow { inset:-39% 5% 53%; border-radius:4px; }
+.door[data-opening] .next-glow, .door[data-returning] .next-glow,
+body:has(dialog[open]) .next-glow { display:none; }
+.next-glow::before {
+  content:""; position:absolute; inset:-2px; border-radius:inherit;
+  box-shadow:0 0 9px 3px #ffd365,0 0 20px #ffae3277,inset 0 0 12px #ffdb74;
+}
+.next-glow i {
+  position:absolute; font:normal clamp(13px,1.35vw,21px)/1 Georgia,serif;
+  color:#fffde1; text-shadow:0 0 4px #ffdc65,0 0 8px #ffb528;
+  transform:translate(-50%,-50%);
+}
+.next-glow i:nth-child(1) { left:7%; top:13%; }
+.next-glow i:nth-child(2) { left:78%; top:2%; animation-delay:-1.6s; }
+.next-glow i:nth-child(3) { left:99%; top:60%; animation-delay:-.65s; }
+.next-glow i:nth-child(4) { left:87%; top:96%; animation-delay:-2.2s; }
+.next-glow i:nth-child(5) { left:1%; top:78%; animation-delay:-1.1s; }
+@media (prefers-reduced-motion:no-preference) {
+  .next-glow::before { animation:warm-pulse 2.6s ease-in-out infinite; }
+  .next-glow i { animation:golden-flicker 2.9s ease-in-out infinite; }
+  .next-glow b { position:absolute; inset:0; overflow:hidden; border-radius:inherit; }
+  .next-glow b::before {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(112deg,transparent 30%,#fff5b74d 43%,#fffdecaa 50%,transparent 65%);
+    animation:golden-sweep 4.2s ease-in-out infinite;
+  }
+  @keyframes warm-pulse {
+    0%,100% { opacity:.28; transform:scale(.99); }
+    50% { opacity:1; transform:scale(1.025); }
+  }
+  @keyframes golden-flicker {
+    0%,72%,100% { opacity:0; transform:translate(-50%,10%) scale(.1); }
+    31% { opacity:1; transform:translate(-50%,-55%) scale(1.15) rotate(45deg); }
+    71% { opacity:0; transform:translate(-50%,-115%) scale(.16) rotate(95deg); }
+  }
+  @keyframes golden-sweep {
+    0%,18% { transform:translateX(-110%); }
+    51%,100% { transform:translateX(110%); }
+  }
+}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -1075,6 +1113,15 @@ const starLights = challenges.map(() => {
   starChain.append(light);
   return light;
 });
+const nextGlow = document.createElement("span");
+nextGlow.className = "next-glow";
+nextGlow.setAttribute("aria-hidden", "true");
+nextGlow.append(document.createElement("b"));
+for (let i=0; i<5; i++) {
+  const spark = document.createElement("i");
+  spark.textContent = "✦";
+  nextGlow.append(spark);
+}
 let rewardDay = 0;
 const awaitingLight = new Set();
 function refresh() {
@@ -1087,8 +1134,8 @@ function refresh() {
   doors.forEach((door, index) => {
     const day = index + 1;
     const available = canOpen(day, today);
-    door.dataset.open = available;
-    door.dataset.solved = solved.has(day);
+    door.dataset.open = String(available);
+    door.dataset.solved = String(solved.has(day));
     for (const number of door.querySelectorAll(".door-number")) {
       number.textContent = solved.has(day) ? day + " ★" : day;
     }
@@ -1097,6 +1144,9 @@ function refresh() {
     if (today === unlockDate(day)) door.setAttribute("aria-current", "date");
     else door.removeAttribute("aria-current");
   });
+  const next = doors.find(door => door.dataset.open === "true" && door.dataset.solved === "false");
+  if (!next) nextGlow.remove();
+  else if (nextGlow.parentElement !== next) next.append(nextGlow);
   progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
 let cardMotion;

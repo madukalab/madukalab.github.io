@@ -906,40 +906,9 @@ body:has(dialog[open]) .next-glow { display:none; }
 }
 #finale .ink-line > span { display:block; }
 #finale .wish-lines .ink-line:is(:nth-child(5),:nth-child(8)) { margin-top:.38em; }
-#finale .wish-count {
-  display:flex; align-items:center; gap:12px; color:#ffdf95;
-  margin:2.5svh auto 1.8svh; justify-content:center;
-  font:600 clamp(13px,1.12vw,18px)/1.4 system-ui;
-  letter-spacing:.03em;
-}
-#finale .wish-count::before,#finale .wish-count::after {
-  content:""; width:clamp(23px,3vw,52px); height:1px;
-  background:linear-gradient(90deg,transparent,#e9bf6f);
-}
-#finale .wish-count::after { transform:rotate(180deg); }
-#finale #repeat-show { padding:.76em 1.5em; background:#0b302ec9; }
-#finale #repeat-show:hover { background:#23544e; }
+
 #finale:not(.crowned) .wishes { visibility:hidden; }
 @media (prefers-reduced-motion:no-preference) {
-  #finale.crowned .ink-line > span {
-    animation:write-gold var(--time) var(--wait) linear backwards;
-  }
-  #finale.crowned .ink-line::before {
-    content:""; position:absolute; width:4px; height:4px; border-radius:50%;
-    top:50%; left:0; opacity:0; background:#fff5a2;
-    box-shadow:-10px 7px 3px #fff4ad,-17px -6px 1px #fff7cd,-24px 2px 1px #ffd95b,-31px 10px 2px #ffe995;
-    animation:gold-trail var(--time) var(--wait) linear both;
-  }
-  @keyframes write-gold {
-    from { clip-path:inset(-50% 105% -50% -6%); }
-    to { clip-path:inset(-50% -6% -50% -6%); }
-  }
-  @keyframes gold-trail {
-    0% { left:-3%; opacity:0; }
-    12%,45%,80% { opacity:.9; }
-    27%,63%,94% { opacity:.3; }
-    100% { left:104%; opacity:0; }
-  }
   #finale .sign-off.ready { animation:sign-off .65s backwards; }
   @keyframes sign-off { from { opacity:0; transform:translateY(7px); } }
 }
@@ -949,15 +918,14 @@ body:has(dialog[open]) .next-glow { display:none; }
   #finale .wishes { width:95vw; font-size:min(6.6vw,3.35svh); }
   #finale #final-message { font-size:2em; margin-bottom:.1em; }
   #finale .wish-lines { line-height:1.33; }
-  #finale .wish-count { margin:2.5svh 0 1.8svh; }
+
   #finale #end-show { font-size:12px; top:1svh; min-height:36px; }
 }
 @media (max-height:530px) and (orientation:landscape) {
   #finale #end-show { left:2vw; right:auto; font-size:12px; min-height:34px; }
   #finale .wishes { font-size:min(3.3vw,5.25svh); }
   #finale #final-message { font-size:2em; margin-bottom:.05em; }
-  #finale .wish-count { margin:3svh 0; font-size:12px; }
-  #finale #repeat-show { min-height:36px; padding:.45em 1em; }
+
 }
 #finale .sign-off:not(.ready) { visibility:hidden; pointer-events:none; }
 #finale .end-actions { display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
@@ -967,27 +935,51 @@ body:has(dialog[open]) .next-glow { display:none; }
 #like-count { min-width:1.5em; border-left:1px solid #ffdf965e; padding-left:9px; font-variant-numeric:tabular-nums; }
 #finale #like-advent[aria-pressed=true] { opacity:1; color:#ffe7ae; background:#823047; }
 #finale #like-advent[aria-pressed=true] span { color:#fff1b1; }
-#vote-status { display:block; min-height:1.5em; margin-top:.6em; color:#ffedc8; font:500 13px/1.5 system-ui; }
+#finale #like-advent[aria-pressed=true] b::after { content:" ✓"; }
+#vote-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#finale .wish-lines .ink-line:is(:nth-child(5),:nth-child(8),:nth-child(11)) { margin-top:.4em; }
+#finale .wishes { font-size:clamp(19px,min(3.2vw,3.8svh),42px); }
+#finale .wish-lines { line-height:1.23; }
+#finale #final-message { margin:.28em 0 .24em; font-size:1.88em; }
+#finale .wishes.writing .ink-line > span { clip-path:inset(-50% 108% -50% -8%); }
+#finale .ink-line.gilded > span { animation:golden-ink 1.15s ease-out; }
+@keyframes golden-ink {
+  0% { color:#fff9dd; text-shadow:0 0 7px #ffc14d,0 0 17px #e6a438; }
+  100% { color:inherit; }
+}
+#finale .nib-spark {
+  position:absolute; top:0; left:0; pointer-events:none; z-index:7; color:#fff6bc;
+  font:normal 14px/1 Georgia,serif; text-shadow:0 0 4px #fff,0 0 9px #ffae21;
+}
+#finale .nib-spark.tip {
+  width:36px; height:36px; display:grid; place-items:center;
+  background:radial-gradient(circle,#fff6b8bf,#ffbb382e 35%,transparent 69%);
+}
+#star-chain[role="button"] { cursor:pointer; }
+#star-chain[role="button"]:focus-visible { outline:2px solid #ffe4a0; border-radius:15%; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #star-chain[role="button"]:hover .fir-tree { filter:drop-shadow(0 0 11px #ffd36b80); }
+}
 #magic-quill {
-  position:absolute; bottom:100%; left:0; width:clamp(52px,8vw,114px);
+  position:absolute; bottom:100%; left:0; width:clamp(45px,min(7.5vw,10svh),106px);
   height:auto; z-index:6; pointer-events:none; transform-origin:0 100%;
   filter:drop-shadow(0 1px 3px #44200085) drop-shadow(0 0 5px #ffcd6680);
 }
 #finale .wishes { position:relative; }
 @media (max-width:980px) {
   #finale .end-actions { gap:8px; }
-  #finale .end-actions button, #finale #repeat-show { padding:.55em .75em; font-size:13px; }
+  #finale .end-actions button { padding:.55em .75em; font-size:13px; }
 }
 @media (max-width:760px) and (orientation:portrait) {
-  #finale #festive-tree { width:min(66vw,28svh); }
-  #finale .wishes { font-size:clamp(20px,min(6.7vw,3.05svh),32px); }
+  #finale #festive-tree { width:min(64vw,26svh); }
+  #finale .wishes { font-size:clamp(19px,min(6.45vw,2.95svh),32px); }
   #finale .wish-lines { line-height:1.24; }
-  #finale .wish-count { margin:1.6svh auto; }
+
 }
 @media (max-height:530px) and (orientation:landscape) {
   #finale .wishes { font-size:max(16px,min(3vw,4.55svh)); }
   #finale[open] { align-items:safe center; }
-  #finale .wish-count { margin:1.5svh auto; }
+
   #finale .wish-lines { line-height:1.16; }
 }
 </style>
@@ -1053,23 +1045,26 @@ body:has(dialog[open]) .next-glow { display:none; }
       <path fill="url(#plume)" stroke="#fff0a3" d="M0 126L5 108L15 98L21 102L14 115Z"/>
       <path d="M1 125L10 112" stroke="#572e12"/><circle cx="10" cy="112" r="1.6" fill="#723c17"/>
     </svg>
-    <h2 id="final-message"><span class="ink-line" style="--wait:.85s;--time:1.24s"><span>Bon Nadal!</span></span></h2>
     <p class="wish-lines">
-      <span class="ink-line" style="--wait:2.20s;--time:1.67s"><span>Has encès vint-i-quatre estrelles.</span></span>
-      <span class="ink-line" style="--wait:3.99s;--time:1.62s"><span>Saps què és el millor de la llum?</span></span>
-      <span class="ink-line" style="--wait:5.72s;--time:1.47s"><span>Que la pots compartir amb algú</span></span>
-      <span class="ink-line" style="--wait:7.31s;--time:1.32s"><span>sense que la teva s’apagui.</span></span>
-      <span class="ink-line" style="--wait:9.18s;--time:1.76s"><span>Que no et faltin abraçades llargues,</span></span>
-      <span class="ink-line" style="--wait:11.06s;--time:1.72s"><span>rialles que et facin mal a la panxa</span></span>
-      <span class="ink-line" style="--wait:12.89s;--time:1.67s"><span>i tardes de joc que passin volant.</span></span>
-      <span class="ink-line" style="--wait:15.10s;--time:1.67s"><span>I que l’any que ve et passin coses</span></span>
-      <span class="ink-line" style="--wait:16.89s;--time:1.67s"><span>boniques que encara ni t’imagines.</span></span>
+      <span class="ink-line"><span>Si has arribat fins aquí és perquè</span></span>
+      <span class="ink-line"><span>has superat tots els reptes...</span></span>
+      <span class="ink-line"><span>I, estrella a estrella, has encès</span></span>
+      <span class="ink-line"><span>tot un arbre de Nadal!</span></span>
+      <span class="ink-line"><span>Saps què és el millor de la llum?</span></span>
+      <span class="ink-line"><span>Que la pots compartir amb algú</span></span>
+      <span class="ink-line"><span>sense que la teva s’apagui.</span></span>
+      <span class="ink-line"><span>Que no et faltin abraçades llargues,</span></span>
+      <span class="ink-line"><span>rialles que et facin mal a la panxa</span></span>
+      <span class="ink-line"><span>i tardes de joc que passin volant.</span></span>
+      <span class="ink-line"><span>I que l’any que ve et passin coses</span></span>
+      <span class="ink-line"><span>boniques que encara ni t’imagines.</span></span>
     </p>
+    <h2 id="final-message"><span class="ink-line"><span>Bon Nadal!</span></span></h2>
     <div class="sign-off">
-      <p class="wish-count">24 de 24 estrelles enceses</p>
+
       <div class="end-actions">
         <button type="button" id="like-advent" aria-pressed="false"><span aria-hidden="true">♥</span> <b>M’ha agradat!</b> <output id="like-count" aria-label="Total de vots">…</output></button>
-        <button type="button" id="repeat-show">✦ Reviu l’encesa</button>
+
       </div>
       <small id="vote-status" role="status"></small>
     </div>
@@ -1395,6 +1390,7 @@ for (let i=0; i<5; i++) {
 let rewardDay = 0;
 const awaitingLight = new Set();
 function refresh() {
+  updateTreeReplay();
   starLights.forEach((light, index) => {
     const lit = solved.has(index + 1) && !awaitingLight.has(index + 1);
     light.textContent = index === 23 ? (lit ? "★" : "☆") : (lit ? "✦" : "✧");
@@ -1560,7 +1556,7 @@ function openDoor(day) {
   solutionBox.hidden = true;
   if (solved.has(day)) showSolution(day);
   activeDay = day;
-  replay.hidden = !solved.has(day);
+  replay.hidden = day === 24 || !solved.has(day);
   giftForm.hidden = true;
   if (day === 24 && solved.has(24)) return openSchoolGift();
   title.textContent = day + " de desembre";
@@ -1735,7 +1731,7 @@ function checkAnswer(response) {
 function completeChallenge() {
   if (form.hidden || !canOpen(activeDay)) return;
   dialog.setAttribute("data-earned", "");
-  replay.hidden = false;
+  replay.hidden = activeDay === 24;
   if (!solved.has(activeDay)) {
     rewardDay = activeDay;
     if (!reducedMotion.matches) awaitingLight.add(activeDay);
@@ -1926,7 +1922,7 @@ function deliverStar(day) {
 // The finale uses a separate display tree. It never writes game progress or sends a gift.
 const finale = document.querySelector("#finale");
 const displayTree = document.querySelector("#festive-tree");
-const repeatShow = document.querySelector("#repeat-show");
+
 const greeting = document.querySelector("#final-message");
 const demoTree = new URLSearchParams(location.search).get("prova") === "avet";
 const signOff = document.querySelector(".sign-off");
@@ -1940,7 +1936,7 @@ let voteRequest = 0, pendingVote = false, demoLiked = false;
 function voteLabel(liked) {
   vote.disabled = liked;
   vote.setAttribute("aria-pressed", String(liked));
-  vote.querySelector("b").textContent = liked ? "Gràcies!" : "M’ha agradat!";
+  vote.querySelector("b").textContent = "M’ha agradat!";
 }
 async function syncVotes(send=false) {
   if (pendingVote) return;
@@ -1959,7 +1955,7 @@ async function syncVotes(send=false) {
       }
     }
   } catch {
-    if (send) { voteStatus.textContent = "Cal permetre l’emmagatzematge al navegador per votar."; return; }
+    if (send) { vote.querySelector("b").textContent="Cal activar les galetes"; voteStatus.textContent = "Cal permetre l’emmagatzematge al navegador per votar."; return; }
   }
   voteLabel(liked);
   if (send && (demoTree || liked)) return;
@@ -1984,6 +1980,8 @@ async function syncVotes(send=false) {
   } catch {
     if (id !== voteRequest) return;
     voteLabel(liked || demoLiked);
+    if (send) vote.querySelector("b").textContent = "Torna-ho a provar";
+    else voteTotal.textContent = "–";
     voteStatus.textContent = send ? "No s’ha pogut confirmar. Torna-ho a provar." : "Recompte no disponible ara mateix.";
   } finally { clearTimeout(timeout); if (id === voteRequest) pendingVote=false; }
 }
@@ -1995,34 +1993,91 @@ vote.addEventListener("click",()=>{
     voteStatus.textContent = "Vot de prova · El total real no ha canviat.";
   } else syncVotes(true);
 });
-let penMotion;
-function writeWishes() {
-  const box = pen.parentElement.getBoundingClientRect();
-  const frames = [];
-  const duration = 18680;
-  for (const line of document.querySelectorAll("#finale .ink-line")) {
-    const bounds = line.getBoundingClientRect();
-    const start = parseFloat(line.style.getPropertyValue("--wait"))*1000;
-    const length = parseFloat(line.style.getPropertyValue("--time"))*1000;
-    const steps = Math.round(length/31);
-    for(let i=0;i<=steps;i++){
-      const t=i/steps;
-      const x=bounds.left-box.left + bounds.width*(-.05+1.11*t);
-      const y=bounds.top-box.top + bounds.height*(.55+.088*Math.sin(i*1.6)+.055*Math.cos(i*.84));
-      const tilt=-7+Math.sin(i*.65)*4;
-      frames.push({offset:(start+t*length)/duration,
-        transform:`translate(${x}px,${y}px) rotate(${tilt}deg)`,opacity:i===0||i===steps ? 0 : 1});
-    }
+const wishes = document.querySelector("#finale .wishes");
+const lines = [...document.querySelectorAll("#finale .ink-line")];
+let penFrame;
+function resetInk() {
+  cancelAnimationFrame(penFrame);
+  pen.setAttribute("hidden","");
+  wishes.classList.remove("writing");
+  wishes.querySelectorAll(".nib-spark").forEach(s=>s.remove());
+  for (const line of lines) {
+    line.classList.remove("gilded");
+    line.firstElementChild.style.removeProperty("clip-path");
   }
-  pen.removeAttribute("hidden");
-  penMotion=pen.animate(frames,{duration,fill:"both"});
-  penMotion.onfinish=()=>{pen.setAttribute("hidden","");};
 }
-
+function writeWishes() {
+  wishes.classList.add("writing");
+  const tip = document.createElement("i");
+  tip.style.opacity="0";
+  tip.className = "nib-spark tip";
+  tip.setAttribute("aria-hidden","true");
+  tip.textContent = "✦";
+  wishes.append(tip);
+  const started = performance.now();
+  let index=0, begin=started+750, lastSpark=0, prev=null;
+  function paint(now) {
+    if (now<begin) { penFrame=requestAnimationFrame(paint); return; }
+    const line=lines[index], letters=line.firstElementChild;
+    const rect=line.getBoundingClientRect(), box=wishes.getBoundingClientRect();
+    const length=index===lines.length-1 ? 1640 : 44*letters.textContent.length;
+    const lift=prev ? 340 : 0;
+    const elapsed=now-begin;
+    const t=Math.max(0,Math.min(1,(elapsed-lift)/length));
+    const travel=t-.012*Math.sin(10*Math.PI*t);
+    const edge=-.025+1.065*travel;
+    let x=rect.left-box.left+rect.width*edge;
+    let y=rect.top-box.top+rect.height*(.56+.083*Math.sin(t*56)+.055*Math.cos(t*33));
+    let tilt=-8+5*Math.sin(t*26);
+    if(elapsed<lift){
+      const u=elapsed/lift, curve=u*u*(3-2*u);
+      x=prev.x+(x-prev.x)*curve;
+      y=prev.y+(y-prev.y)*curve-rect.height*.72*Math.sin(Math.PI*u);
+      tilt-=17*Math.sin(Math.PI*u);
+    } else {
+      letters.style.clipPath="inset(-50% "+(100-edge*100)+"% -50% -8%)";
+    }
+    pen.removeAttribute("hidden");
+    pen.style.transform=`translate(${x}px,${y}px) rotate(${tilt}deg)`;
+    tip.style.opacity="1";
+    tip.style.transform=`translate(${x-18}px,${y-18}px) rotate(${elapsed*.28}deg)`;
+    if(now-lastSpark>58){
+      lastSpark=now;
+      const dust=document.createElement("i");
+      dust.className="nib-spark";
+      dust.setAttribute("aria-hidden","true");
+      dust.textContent=Math.random()<.54?"✦":"·";
+      dust.style.left=x+"px";
+      dust.style.top=y+"px";
+      wishes.append(dust);
+      const drift=(Math.random()-.5)*36, rise=10+Math.random()*30;
+      const fleck=dust.animate([
+        {transform:"translate(-50%,-50%) scale(.3)",opacity:1},
+        {transform:`translate(${drift*.5}px,${-rise*.48}px) rotate(45deg) scale(.86)`,opacity:.95,offset:.36},
+        {transform:`translate(${drift}px,${-rise}px) rotate(110deg) scale(.1)`,opacity:0}
+      ],{duration:540+Math.random()*330,easing:"ease-out"});
+      fleck.onfinish=fleck.oncancel=()=>dust.remove();
+    }
+    if(t===1){
+      letters.style.clipPath="none";
+      line.classList.add("gilded");
+      prev={x,y};
+      index++;
+      if(index===lines.length){
+        pen.setAttribute("hidden","");
+        tip.remove();
+        signOff.classList.add("ready");
+        return;
+      }
+      begin=now;
+    }
+    penFrame=requestAnimationFrame(paint);
+  }
+  penFrame=requestAnimationFrame(paint);
+}
 let showTimers = [];
 function stopShow() {
-  penMotion?.cancel();
-  pen.setAttribute("hidden","");
+  resetInk();
   signOff.classList.remove("ready");
   showTimers.forEach(clearTimeout);
   showTimers = [];
@@ -2033,11 +2088,11 @@ function stopShow() {
 function showFinale() {
   stopShow();
   if (!finale.open) finale.showModal();
+  finale.scrollTop=0;
   document.fonts?.load('36px "Great Vibes"');
   const still = reducedMotion.matches;
   const later = (ms,fn) => showTimers.push(setTimeout(fn,ms));
-  repeatShow.disabled = !still;
-  repeatShow.hidden = still;
+
   greeting.style.visibility = still ? "visible" : "hidden";
   displayTree.append(starChain.querySelector("img").cloneNode(true));
   const lights = starLights.map((original,i) => {
@@ -2098,17 +2153,31 @@ function showFinale() {
     lamps.forEach((lamp,i) => lamp.animate([{transform:"scale(1)"},{transform:"scale(1.85)",color:"white"},{transform:"scale(1)"}],
       {duration:680,delay:300+(22-i)*48}));
   });
-  later(21100,() => { signOff.classList.add("ready"); repeatShow.disabled = false; });
+
 }
-repeatShow.addEventListener("click",showFinale);
+
+function canReplayTree() {
+  return demoTree || (solved.size === 24 && canOpen(24));
+}
+function updateTreeReplay() {
+  if (!canReplayTree()) return;
+  starChain.removeAttribute("aria-hidden");
+  starChain.setAttribute("role","button");
+  starChain.setAttribute("tabindex","0");
+  starChain.setAttribute("aria-label","Reviu la felicitació de Nadal");
+  starChain.title="Reviu la felicitació de Nadal";
+}
+function replayTree() {
+  if (canReplayTree() && !dialog.open && !finale.open) showFinale();
+}
+starChain.addEventListener("click",replayTree);
+starChain.addEventListener("keydown",event=>{
+  if (event.key==="Enter" || event.key===" ") { event.preventDefault(); replayTree(); }
+});
 document.querySelector("#end-show").addEventListener("click",() => finale.close());
 finale.addEventListener("close",() => {
   stopShow();
-  if (demoTree) {
-    const url = new URL(location.href);
-    url.searchParams.delete("prova");
-    history.replaceState(null,"",url);
-  }
+  if (canReplayTree()) starChain.focus({preventScroll:true});
 });
 if (demoTree) {
   const img = starChain.querySelector("img");

@@ -1069,6 +1069,12 @@ header { display:flex; align-items:center; justify-content:space-between; }
 #star-chain canvas:active {cursor:grabbing}
 #star-chain:has(canvas) img {display:none}
 #star-chain span {pointer-events:none}
+iframe.sketch-fir {position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;background:transparent}
+.model-ready > iframe.sketch-fir {opacity:1}
+#star-chain.model-ready:is(:hover,:focus-visible) iframe {filter:drop-shadow(0 0 9px #ffcd67)}
+#festive-tree.model-ready img.fir-tree {display:none}
+#festive-tree.model-ready span:not(:last-child) {left:calc(50% + (var(--lamp-x) - 50%) * .72) !important}
+footer a {color:inherit}
 </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -2302,12 +2308,15 @@ const musicStart = document.querySelector("#music-start");
 const startSong = document.querySelector("#start-song");
 let playSession = 0;
 function buildFestiveTree(litTop) {
-  displayTree.replaceChildren();
+  for(const node of [...displayTree.children]){
+    if(!node.matches('iframe.sketch-fir'))node.remove();
+  }
   displayTree.append(starChain.querySelector("img").cloneNode(true));
   return starLights.map((original,i) => {
     const lamp = original.cloneNode(false);
     lamp.style.visibility="";
     lamp.style.left=lightPositions[i][0]/2.6+"%";
+    lamp.style.setProperty("--lamp-x",lamp.style.left);
     lamp.style.top=lightPositions[i][1]/2.78+"%";
     lamp.className = i === 23 && !litTop ? "" : "lit";
     lamp.textContent = i === 23 ? (litTop ? "★" : "☆") : "✦";
@@ -2346,6 +2355,7 @@ function promptMusic() {
   musicStart.hidden = false;
   finale.classList.add("awaiting-music");
   if (!finale.open) finale.showModal();
+  fir?.finale(true);
   finale.scrollTop=0;
   if (!reducedMotion.matches) {
     moveTreeFrom(source,1200,240);
@@ -2367,6 +2377,7 @@ function stopShow() {
   showTimers.forEach(clearTimeout);
   showTimers = [];
   finale.querySelectorAll(".final-spark").forEach(s => s.remove());
+  fir?.finale(false);
   displayTree.replaceChildren();
   musicStart.hidden=true;
   finale.classList.remove("awaiting-music");
@@ -2461,6 +2472,97 @@ function canReplayTree() {
 const treeView = document.querySelector("#tree-view");
 const largeTree = document.querySelector("#large-tree");
 // Orthographic 3D scene. Cache needle clusters and ornaments for the duration of a visit.
+// Keep the original model and its textures on the author's Sketchfab viewer.
+// One camera orbits the initial target. The calendar owns all input and rewards.
+function sketchfabFir(redraw){
+  const uid='7529dc05f04847b798f2ee89bc4dd5ca';
+  let host=starChain, viewer=null, sdk=false, failed=false, angle=0;
+  function follow(){
+    if(!viewer?.camera || viewer.angle===angle)return;
+    const {api,camera}=viewer, {position:p,target:t}=camera;
+    const x=p[0]-t[0], y=p[1]-t[1], c=Math.cos(angle), s=-Math.sin(angle);
+    viewer.angle=angle;
+    api.setCameraLookAt([t[0]+x*c-y*s,t[1]+x*s+y*c,p[2]],t,0);
+  }
+  function detach(){
+    if(!viewer)return;
+    clearTimeout(viewer.timeout);
+    viewer.frame.remove();
+    viewer=null;
+  }
+  function load(){
+    if(!sdk || failed || viewer)return;
+    const frame=document.createElement('iframe');
+    frame.className='sketch-fir';
+    frame.title='Christmas Tree 2 · rhcreations';
+    frame.tabIndex=-1;
+    frame.setAttribute('aria-hidden','true');
+    frame.setAttribute('allow','autoplay; fullscreen');
+    host.prepend(frame);
+    const current=viewer={frame};
+    function fallback(){
+      if(viewer!==current)return;
+      failed=true;
+      host.classList.remove('model-ready');
+      detach();
+      redraw();
+    }
+    current.timeout=setTimeout(fallback,45000);
+    try{
+      const client=new Sketchfab('1.12.1',frame);
+      client.init(uid,{
+        autostart:1,transparent:1,ui_infos:0,ui_controls:0,ui_hint:0,
+        ui_stop:0,ui_annotations:0,ui_animations:0,ui_ar:0,ui_vr:0,
+        error:fallback,
+        success(api){
+          if(viewer!==current)return;
+          current.api=api;
+          api.addEventListener('viewerready',()=>{
+            if(viewer!==current)return;
+            api.getCameraLookAt((err,camera)=>{
+              if(viewer!==current)return;
+              if(err || !camera?.position || !camera.target)return fallback();
+              clearTimeout(current.timeout);
+              current.camera=camera;
+              follow();
+              host.classList.add('model-ready');
+              redraw();
+            });
+          });
+          api.start();
+        }
+      });
+    }catch{fallback();}
+  }
+  const script=document.createElement('script');
+  script.src='https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js';
+  script.async=true;
+  script.onload=()=>{sdk=true;load();};
+  document.head.append(script);
+  return {
+    move(next){
+      if(host===next)return;
+      host.classList.remove('model-ready');
+      host=next;
+      // Atomic moves preserve the WebGL context. Older browsers reload the embed.
+      if(viewer && host.moveBefore){
+        try{
+          host.moveBefore(viewer.frame,host.firstChild);
+          host.classList.toggle('model-ready',!!viewer.camera);
+          return;
+        }catch{}
+      }
+      detach();
+      load();
+    },
+    rotate(yaw){
+      angle=yaw;
+      follow();
+      return !!viewer?.camera && host!==displayTree;
+    }
+  };
+}
+
 function mountFir() {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -2613,24 +2715,31 @@ function mountFir() {
     for(const [x,z,s,col] of [[-76,202,72,'#b1222a'],[0,242,48,'#ecad57'],[73,218,58,'#962232'],[0,-216,63,'#b83327']]){
       parts.push({x,z,paint:()=>gift(x,z,s,col)});
     }
+  const model=sketchfabFir(redraw);
+  const lamps=parts.filter(p=>p.day!=null);
   function draw(){
+    const external=model.rotate(yaw);
     const scale=canvas.width/600;
     ctx.setTransform(scale,0,0,scale,canvas.width/2,0);
     ctx.clearRect(-300,0,600,650);
-    ctx.save();ctx.translate(0,579);ctx.scale(1,.15);
-    disk(ctx,0,0,246,'#11282a70');const snow=ctx.createRadialGradient(0,0,80,0,0,246);
-    snow.addColorStop(0,'#274344');snow.addColorStop(.8,'#c7cace');snow.addColorStop(1,'#fff7dd');
-    disk(ctx,0,0,244,snow);ctx.restore();
-    ctx.fillStyle='#47271c';ctx.fillRect(-27,462,54,117);
+    if(!external){
+      ctx.save();ctx.translate(0,579);ctx.scale(1,.15);
+      disk(ctx,0,0,246,'#11282a70');const snow=ctx.createRadialGradient(0,0,80,0,0,246);
+      snow.addColorStop(0,'#274344');snow.addColorStop(.8,'#c7cace');snow.addColorStop(1,'#fff7dd');
+      disk(ctx,0,0,244,snow);ctx.restore();
+      ctx.fillStyle='#47271c';ctx.fillRect(-27,462,54,117);
+    }
     cos=Math.cos(yaw);sin=Math.sin(yaw);
-    for(const p of parts){
-      p.u=p.x*cos+p.z*sin;
+    const visible=external?lamps:parts;
+    for(const p of visible){
+      p.u=(p.x*cos+p.z*sin)*(external ? .72 : 1);
       p.depth=p.z*cos-p.x*sin;
       if(p.paint && p.depth>0) p.depth*=1.24;
     }
-    parts.sort((a,b)=>a.depth-b.depth);
-    let core=true;
-    for(const p of parts){
+    visible.sort((a,b)=>a.depth-b.depth);
+    let core=!external;
+    for(const p of visible){
+      if(external && expanded && p.depth<0)continue;
       if(core && p.depth>=0){
         ctx.fillStyle='#0c291f';ctx.beginPath();ctx.moveTo(0,76);ctx.lineTo(-205,522);ctx.lineTo(205,522);ctx.fill();
         core=false;
@@ -2727,12 +2836,18 @@ function mountFir() {
     yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
   };
   return {
+    finale(active){
+      cancelAnimationFrame(frame);
+      model.move(active?displayTree:starChain);
+      if(!active)draw();
+    },
     expand(value){
       cancelAnimationFrame(frame);
       expanded=value;
       const host=value?largeTree:starChain;
       observer.disconnect();
       host.prepend(canvas);
+      model.move(host);
       observer.observe(host);
       resize();
     },
@@ -2779,11 +2894,12 @@ finale.addEventListener("close",() => {
   stopShow();
   if (canReplayTree()) starChain.focus({preventScroll:true});
 });
-if (demoTree) promptMusic();
+
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
 fir=mountFir();
+if (demoTree) promptMusic();
 
 const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;
@@ -2822,6 +2938,6 @@ for (let index = 0; index < 36; index++) {
 }
 </script>
 <script src="/mat.js?v=20261208mobile" defer></script>
-<footer style="text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.65;padding:16px 12px;flex-shrink:0">MADUKA - Materials Educatius oberts</footer>
+<footer style="text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.65;padding:16px 12px;flex-shrink:0">MADUKA - Materials Educatius oberts · <a href="https://sketchfab.com/3d-models/christmas-tree-2-7529dc05f04847b798f2ee89bc4dd5ca" target="_blank" rel="noopener">Christmas Tree 2</a> de rhcreations (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · Gir i estrelles de Maduka</footer>
 </body>
 </html>

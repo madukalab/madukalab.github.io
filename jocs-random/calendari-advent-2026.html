@@ -274,7 +274,9 @@ body {
   color:#e7d6a858;
   font:clamp(18px,1.55vw,21px)/1.1 Georgia,serif;
 }
-#star-chain .lit { color:#ffe598; text-shadow:0 0 7px #ffae46; }
+#star-chain span { position:relative; }
+#star-chain .lit { color:#fff1a9; text-shadow:0 0 4px #ffad32,0 0 11px #ffb539ac; }
+.star-flight { display:grid; place-items:center; width:26px; height:26px; }
 .door[data-opening]::before {
   content:"✦";
   color:#fff1b1;
@@ -647,8 +649,31 @@ dialog[data-earned] .letter-seal {
   }
   @keyframes glisten { from { transform:translateX(-110%); } to { transform:translateX(110%); } }
   @keyframes answer-in { from { opacity:0; transform:translateY(8px) scale(.96); } }
-  dialog[data-closing]::backdrop { animation:dim-paper-scene 210ms ease-in reverse both; }
+  dialog[data-closing]::backdrop { animation:clear-scene 460ms ease-in-out both; }
+  @keyframes clear-scene { to { background:transparent; } }
   dialog[data-closing] { pointer-events:none; }
+  .door[data-returning] { z-index:4; }
+  #star-chain .arrived { animation:ignite 780ms ease-out; z-index:2; }
+  #star-chain .arrived::before, #star-chain .arrived::after {
+    content:""; position:absolute; inset:50% auto auto 50%; pointer-events:none;
+    width:34px; height:34px; border-radius:50%; animation:ripple 690ms ease-out both;
+    border:1px solid #fff4ad;
+  }
+  #star-chain .arrived::after {
+    border:none; background:radial-gradient(circle,#fffbd8,#ffc44080 40%,transparent 70%);
+    animation-duration:490ms;
+  }
+  @keyframes ripple {
+    from { opacity:1; transform:translate(-50%,-50%) scale(.2); }
+    to { opacity:0; transform:translate(-50%,-50%) scale(1.7); }
+  }
+  @keyframes ignite {
+    0% { transform:scale(.6) rotate(-35deg); }
+    30% { transform:scale(1.95) rotate(12deg); color:white; text-shadow:0 0 6px white,0 0 16px #ffbd23; }
+    64% { transform:scale(.92) rotate(-4deg); }
+    83% { transform:scale(1.19); }
+    100% { transform:none; }
+  }
   #choices button { transition:transform 150ms ease; }
   #choices button:active { transform:scale(.94); }
 }
@@ -999,9 +1024,10 @@ const starLights = challenges.map(() => {
   return light;
 });
 let rewardDay = 0;
+const awaitingLight = new Set();
 function refresh() {
   starLights.forEach((light, index) => {
-    const lit = solved.has(index + 1);
+    const lit = solved.has(index + 1) && !awaitingLight.has(index + 1);
     light.textContent = lit ? "✦" : "✧";
     light.classList.toggle("lit", lit);
   });
@@ -1025,20 +1051,53 @@ let cardMotion;
 function closeCard() {
   if (!dialog.open || dialog.hasAttribute("data-closing")) return;
   if (reducedMotion.matches) return dialog.close();
+  const initial = getComputedStyle(dialog).transform;
   cardMotion?.cancel();
   const box = dialog.getBoundingClientRect();
-  const target = doors[activeDay - 1].getBoundingClientRect();
+  const door = doors[activeDay - 1];
+  const note = door.querySelector(".envelope-note");
+  const target = (note.disabled ? door : note).getBoundingClientRect();
   const x = target.left + target.width/2 - box.left - box.width/2;
   const y = target.top + target.height/2 - box.top - box.height/2;
+  const tilt = x > 0 ? 1 : -1;
+  const lift = Math.min(target.height * .8, Math.max(0, target.top - 8));
   dialog.dataset.closing = "";
-  cardMotion = dialog.animate([
-    {transform:"none",opacity:1},
-    {transform:`translate(${x}px,${y}px) rotate(-5deg) scale(.16)`,opacity:0}
-  ], {duration:230,easing:"cubic-bezier(.5,0,.8,.55)"});
-  cardMotion.onfinish = () => {
+  const finish = () => {
+    delete door.dataset.returning;
     delete dialog.dataset.closing;
     dialog.close();
   };
+  if (note.disabled) {
+    cardMotion = dialog.animate([
+      {transform:initial}, {transform:`translate(${x}px,${y}px) scale(.16)`,opacity:0}
+    ], {duration:270,easing:"ease-in"});
+    cardMotion.onfinish = finish;
+    return;
+  }
+  // Match the miniature sheet above the pocket, then let its real layers mask the descent.
+  door.dataset.returning = "";
+  const turn = tilt * 7;
+  const sx = target.width / box.width;
+  const sy = target.height / box.height;
+  const raised = `translate(${x}px,${y-lift}px) rotate(${turn}deg) scale(${sx},${sy})`;
+  cardMotion = dialog.animate([
+    {transform:initial,opacity:1},
+    {transform:`translateY(-5px) rotate(${-tilt*1.3}deg) scale(1.025)`,offset:.1,easing:"cubic-bezier(.55,.02,.28,1)"},
+    {transform:raised,opacity:1,offset:.55},
+    {transform:raised,opacity:0,offset:.64},
+    {transform:raised,opacity:0}
+  ], {duration:790});
+  const high = `translate(1%,calc(-49% - ${lift}px)) rotate(${turn}deg)`;
+  note.animate([
+    {opacity:1,transform:"translate(1%,-49%) rotate(1deg)"},
+    {opacity:0,transform:"translate(1%,-49%) rotate(1deg)",offset:.2},
+    {opacity:0,transform:high,offset:.54},
+    {opacity:1,transform:high,offset:.61,easing:"cubic-bezier(.45,0,.25,1)"},
+    {opacity:1,transform:"translate(1%,-37%) rotate(-2deg)",offset:.88},
+    {opacity:1,transform:"translate(1%,-49%) rotate(1deg)"}
+  ], {duration:790});
+  cardMotion.onfinish = finish;
+  cardMotion.oncancel = finish;
 }
 dialog.addEventListener("cancel", event => { event.preventDefault(); closeCard(); });
 function presentCard() {
@@ -1289,7 +1348,10 @@ function completeChallenge() {
   if (form.hidden || !canOpen(activeDay)) return;
   dialog.setAttribute("data-earned", "");
   replay.hidden = false;
-  if (!solved.has(activeDay)) rewardDay = activeDay;
+  if (!solved.has(activeDay)) {
+    rewardDay = activeDay;
+    if (!reducedMotion.matches) awaitingLight.add(activeDay);
+  }
   solved.add(activeDay);
   try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
   refresh();
@@ -1350,9 +1412,27 @@ dialog.addEventListener("click", event => {
   pressedBackdrop = false;
 });
 dialog.addEventListener("close", () => {
-  if (rewardDay && !reducedMotion.matches) deliverStar(rewardDay);
+  if (rewardDay) {
+    if (reducedMotion.matches) lightStar(rewardDay);
+    else deliverStar(rewardDay);
+  }
   rewardDay = 0;
 });
+function lightStar(day) {
+  awaitingLight.delete(day);
+  const light = starLights[day - 1];
+  light.textContent = "✦";
+  light.classList.add("lit");
+  if (reducedMotion.matches) return;
+  light.classList.add("arrived");
+  setTimeout(() => light.classList.remove("arrived"), 800);
+  for (const i of [day-2, day]) {
+    if (i >= 0 && Math.floor(i/12) === Math.floor((day-1)/12) && solved.has(i+1)) {
+      starLights[i].animate([{transform:"scale(1)"},{transform:"scale(1.35)"},{transform:"scale(1)"}],
+        {duration:380,delay:180});
+    }
+  }
+}
 function deliverStar(day) {
   const source = doors[day - 1].getBoundingClientRect();
   const destination = starLights[day - 1].getBoundingClientRect();
@@ -1365,26 +1445,29 @@ function deliverStar(day) {
   const y = source.top + source.height / 2 - 13;
   const endX = destination.left + destination.width / 2 - 13;
   const endY = destination.top + destination.height / 2 - 13;
-  const trail = [1,2,3].map(i => {
+  const bend = Math.min(115,Math.hypot(endX-x,endY-y)*.27);
+  const side = x < innerWidth/2 ? 1 : -1;
+  const path = Array.from({length:25}, (_,i) => {
+    const t = i/24;
+    const arc = 4*t*(1-t);
+    const px = x+(endX-x)*t + side*bend*arc;
+    const py = y+(endY-y)*t - Math.min(92,bend)*arc;
+    const size = .55 + arc + .52*Math.sin(Math.min(1,t*3)*Math.PI);
+    return {transform:`translate(${px}px,${py}px) rotate(${t*270}deg) scale(${size})`};
+  });
+  const timing = {duration:880,easing:"cubic-bezier(.32,.08,.29,1)"};
+  for (let i=1;i<=5;i++) {
     const dot = star.cloneNode(true);
-    dot.style.fontSize = (16 - i * 3) + "px";
+    dot.style.fontSize = (19 - i*2) + "px";
+    dot.style.opacity = .85 - i*.13;
     document.body.append(dot);
-    return dot;
-  });
-  const path = [
-    {transform:`translate(${x}px,${y}px) scale(.5)`},
-    {transform:`translate(${(x+endX)/2}px,${(y+endY)/2-52}px) scale(1.6) rotate(45deg)`},
-    {transform:`translate(${endX}px,${endY}px) scale(.55) rotate(90deg)`}
-  ];
-  const timing = {duration:740,easing:"ease-in-out"};
+    const tail = dot.animate(path,{...timing,delay:28*i,fill:"backwards"});
+    tail.onfinish = tail.oncancel = () => dot.remove();
+  }
   const flight = star.animate(path,timing);
-  trail.forEach((dot,i) => {
-    dot.style.opacity = .7 - i * .16;
-    dot.animate(path,{...timing,delay:36*(i+1),fill:"backwards"}).onfinish = () => dot.remove();
-  });
-  flight.onfinish = () => {
+  flight.onfinish = flight.oncancel = () => {
     star.remove();
-    starLights[day - 1].animate([{transform:"scale(1.85)"},{transform:"scale(1)"}],{duration:380});
+    lightStar(day);
   };
 }
 document.addEventListener("visibilitychange", refresh);

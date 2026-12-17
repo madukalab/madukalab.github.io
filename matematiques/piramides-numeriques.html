@@ -3135,15 +3135,43 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
  font:1000 clamp(17px,4.4vw,32px)/1.1 system-ui;text-shadow:0 3px 1px #110c47aa;
 }
 #faceoff .fighter strong{max-width:100%;min-width:0;font-weight:inherit}
-#faceoff .fighter i{
- width:clamp(68px,min(22vw,16vh),118px);aspect-ratio:1;box-sizing:border-box;
- display:grid;place-items:center;background:#17133e center/400% 200% no-repeat;
- border:4px solid white;border-radius:50%;box-shadow:0 5px #130d4b88,0 0 0 8px #ffffff38;
- font:1000 clamp(28px,6vw,50px)/1 system-ui;
+#faceoff .duelPortrait{
+ --light:#77faff;--edge:#137dff;--lean:-12deg;--step:9%;
+ position:relative;isolation:isolate;display:grid;place-items:center;
+ width:clamp(88px,min(29vw,20vh),148px);max-width:92%;aspect-ratio:1;
+ margin:3px 0 11px;border-radius:50%;background:#151238;
+ box-shadow:0 5px 0 #100b34,0 0 0 2px #151238,0 0 20px var(--light);
 }
+#faceoff .fighter:last-child .duelPortrait{
+ --light:#ffce86;--edge:#ff3567;--lean:12deg;--step:-9%;
+}
+#faceoff .duelPortrait::before{
+ content:"";position:absolute;inset:1%;border-radius:50%;
+ background:repeating-conic-gradient(from 25deg,#fff 0deg 12deg,var(--light) 15deg,var(--edge) 62deg,#17113a 63deg 69deg,var(--light) 70deg 80deg,#17113a 81deg 90deg);
+}
+#faceoff .duelCrop{
+ position:absolute;inset:6%;overflow:hidden;border-radius:50%;background:#17133e;
+ box-shadow:0 0 0 2px #1a1245,inset 0 0 12px var(--edge);
+}
+#faceoff .fighter i{
+ position:absolute;inset:-11%;display:grid;place-items:center;
+ background:center/400% 200% no-repeat;font:1000 clamp(30px,7vw,56px)/1 system-ui;
+}
+#faceoff .duelCrop::after{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ box-shadow:inset 0 2px 0 #fffe,inset 0 -7px 10px #14082e50;
+ background:linear-gradient(155deg,#fff5,transparent 35%);
+}
+#faceoff .duelPortrait::after{
+ content:"";position:absolute;right:4%;top:3%;width:21%;aspect-ratio:1;
+ background:white;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%);
+}
+#faceoff .fighter:last-child .duelPortrait::after{right:auto;left:4%}
 #faceoff .fighter small{
- text-transform:uppercase;font:900 11px/1 system-ui;letter-spacing:.1em;
- background:#100b3dbf;padding:5px 10px;border-radius:99px;margin-bottom:4px;
+ position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+ background:#171337;color:#fff;border:2px solid var(--light);border-radius:99px;
+ padding:4px 12px;font:900 11px/1 system-ui;letter-spacing:.1em;
+ text-transform:uppercase;box-shadow:0 3px #100b34;text-shadow:none;
 }
 #faceoff .versus{
  position:relative;z-index:1;justify-self:center;transform:rotate(-9deg);
@@ -3170,7 +3198,8 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 @media(max-height:550px){
  #dBox #duelBanner,#faceoff .schools,#faceoff .players,#dBox.matchup #dRules{padding-block:6px}
  #faceoff .fighter{gap:4px;font-size:17px}
- #faceoff .fighter i{width:46px;border-width:2px;box-shadow:none}
+ #faceoff .duelPortrait{width:60px;margin:0 0 8px}
+ #faceoff .fighter i{font-size:25px}
  #faceoff .fighter small{margin:0;font-size:10px;padding:3px 6px}
  #faceoff .schools div{font-size:14px}
  #dBox.matchup .dActions{margin-top:7px}
@@ -3179,6 +3208,29 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
  #dBox.matchup>div{padding-bottom:10px}
 }
 @media(prefers-reduced-motion:no-preference){
+ #dBox.matchup #faceoff .duelPortrait{animation:portraitLand .55s .12s both}
+ #dBox.matchup #faceoff .duelPortrait::before{animation:portraitSpin 9s linear infinite}
+ #dBox.matchup #faceoff .fighter:last-child .duelPortrait::before{animation-direction:reverse}
+ #dBox.matchup #faceoff .duelPortrait::after{animation:portraitStar 2.8s .38s both infinite}
+ #dBox.matchup #faceoff .fighter:last-child .duelPortrait::after{animation-delay:.72s}
+ #dBox.matchup.duelCountdown #faceoff .duelPortrait{animation:portraitCharge .55s ease-out both}
+ @keyframes portraitLand{
+  from{transform:scale(.62) rotate(var(--lean))}
+  62%{transform:scale(1.09)}
+  82%{transform:scale(.97)}
+  to{transform:scale(1)}
+ }
+ @keyframes portraitSpin{to{transform:rotate(360deg)}}
+ @keyframes portraitStar{
+  0%,35%,100%{transform:scale(0) rotate(-35deg);opacity:0}
+  13%{transform:scale(1.15) rotate(0deg);opacity:1}
+  30%{transform:scale(.3) rotate(40deg);opacity:.5}
+ }
+ @keyframes portraitCharge{
+  0%,100%{transform:none}
+  24%{transform:scale(.93)}
+  54%{transform:translateX(var(--step)) scale(1.07)}
+ }
  #dBox.matchup #faceoff .fighter{animation:duelRush .38s cubic-bezier(.16,.88,.34,1.22) both}
  #faceoff .fighter:last-child{--from:105%}
  #dBox.matchup .versus{animation:duelImpact .42s .17s both}
@@ -3193,9 +3245,9 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 <div id=faceoff hidden>
  <h2 id=duelBanner></h2>
  <div class="clash players">
-  <div class=fighter><small>Tu</small><i id=myBadge aria-hidden=true></i><strong id=self></strong></div>
+  <div class=fighter><span class="duelPortrait"><span class="duelCrop" aria-hidden="true"><i id=myBadge></i></span><small>Tu</small></span><strong id=self></strong></div>
   <span class=versus>VS</span>
-  <div class=fighter><small>Rival</small><i id=peerBadge aria-hidden=true></i><strong id=opp></strong></div>
+  <div class=fighter><span class="duelPortrait"><span class="duelCrop" aria-hidden="true"><i id=peerBadge></i></span><small>Rival</small></span><strong id=opp></strong></div>
  </div>
  <div class="clash schools">
   <div><strong id=mySchool></strong><small id=myTown></small></div>
@@ -8584,6 +8636,7 @@ function show(p){
  const match=p==='intro'||(p==='pending'&&!$('dRules').hidden);
  $('faceoff').hidden=!match;
  $('dBox').classList.toggle('matchup',match);
+ $('dBox').classList.toggle('duelCountdown',p==='intro');
  $('waiting').hidden=match;
  $('pending').querySelector('.dHero').hidden=match;
  if(p==='intro')$('duelBanner').textContent='El duel comença en…';

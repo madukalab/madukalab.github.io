@@ -1067,24 +1067,30 @@ header { display:flex; align-items:center; justify-content:space-between; }
 }
 #star-chain canvas.fir-tree {height:100%;cursor:grab;touch-action:pan-y;user-select:none}
 #star-chain canvas:active {cursor:grabbing}
-#star-chain:has(canvas) img {display:none}
+#star-chain:has(canvas) img.fir-tree {display:none}
 #star-chain span {pointer-events:none}
 body:has(#tree-view[open]) :is(.snowfall span,main *) {animation-play-state:paused!important}
-#large-tree model-viewer {
+:is(#large-tree,#star-chain) model-viewer {
   position:absolute; inset:0; width:100%; height:100%; opacity:0;
   pointer-events:none; --progress-bar-color:transparent; touch-action:none;
 }
-#large-tree.ready model-viewer {opacity:1;pointer-events:auto}
-#large-tree.ready > :not(model-viewer) {visibility:hidden}
-#large-tree .reward {
+:is(#large-tree,#star-chain).ready model-viewer {opacity:1;pointer-events:auto}
+:is(#large-tree,#star-chain).ready > :not(model-viewer) {visibility:hidden}
+:is(#large-tree,#star-chain) .reward {
   font:normal clamp(16px,4cqw,35px)/1 serif; color:#ffe7a76b;
   pointer-events:none; text-shadow:0 1px 3px #312208; opacity:0;
 }
-#large-tree .reward[data-visible],#large-tree .reward.crown {opacity:1}
-#large-tree .reward.crown {font-size:11cqw;color:#ffdf89}
-#large-tree .reward.earned {
+:is(#large-tree,#star-chain) .reward[data-visible],:is(#large-tree,#star-chain) .reward.crown {opacity:1}
+:is(#large-tree,#star-chain) .reward.crown {font-size:11cqw;color:#ffdf89}
+:is(#large-tree,#star-chain) .reward.earned {
   color:#fff9ce; text-shadow:0 0 4px white,0 0 10px #ffc047,0 0 22px #ff9200;
 }
+#star-chain.ready > :not(model-viewer) {display:none}
+#star-chain model-viewer {touch-action:pan-y;cursor:grab}
+#star-chain model-viewer:active {cursor:grabbing}
+#star-chain.ready:is(:hover,:focus-visible) model-viewer {filter:drop-shadow(0 0 7px #ffda70)}
+#star-chain .reward {font-size:clamp(11px,5.6cqw,20px)}
+#star-chain .reward.crown {font-size:12cqw}
 #tree-view #replay-greeting {
   top:auto;bottom:2svh;right:50%;transform:translateX(50%);
   width:max-content;height:auto;padding:.65em 1.1em;font-size:16px;border-radius:28px;
@@ -1607,6 +1613,7 @@ function refresh() {
     light.textContent = index === 23 ? (lit ? "★" : "☆") : (lit ? "✦" : "✧");
     light.classList.toggle("lit", lit);
   });
+  syncRewards();
   const today = dateKey(new Date());
   doors.forEach((door, index) => {
     const day = index + 1;
@@ -2042,7 +2049,7 @@ dialog.addEventListener("close", () => {
       refresh();
       promptMusic();
     } else if (rewardDay === 24) refresh();
-    else if (reducedMotion.matches) lightStar(rewardDay);
+    else if (reducedMotion.matches) { faceReward(rewardDay); lightStar(rewardDay); }
     else deliverStar(rewardDay);
   }
   rewardDay = 0;
@@ -2052,10 +2059,14 @@ function lightStar(day) {
   const light = starLights[day - 1];
   light.textContent = day === 24 ? "★" : "✦";
   light.classList.add("lit");
+  syncRewards();
   if (reducedMotion.matches) return;
+  if(activeModel?.childElementCount===24){
+    rewardTarget(day).animate([{scale:1},{scale:2,offset:.34},{scale:1}],{duration:760,easing:"ease-out"});
+  }
   light.classList.add("arrived");
   setTimeout(() => light.classList.remove("arrived"), 800);
-  const rect = light.getBoundingClientRect();
+  const rect = rewardTarget(day).getBoundingClientRect();
   starBurst(rect.left+rect.width/2, rect.top+rect.height/2, day === 24 ? 26 : 14);
   starLights.forEach((neighbor,i) => {
     if (i === day-1 || !solved.has(i+1) || awaitingLight.has(i+1)) return;
@@ -2088,7 +2099,7 @@ function starBurst(x,y,count) {
 }
 let previewTimer;
 function showTreeIfNeeded(day) {
-  const box = starLights[day-1].getBoundingClientRect();
+  const box = rewardTarget(day).getBoundingClientRect();
   if (!previewTimer && box.top >= 4 && box.bottom <= window.innerHeight - 4) return;
   if (!previewTimer) {
     const holder = starChain.parentElement;
@@ -2103,12 +2114,25 @@ function showTreeIfNeeded(day) {
     previewTimer = null;
   },2450);
 }
+function faceReward(day){
+  if(activeModel?.childElementCount===24){
+    activeModel.cameraOrbit=rewardTarget(day).dataset.azimuth+'rad 83deg 110%';
+    activeModel.jumpCameraToGoal();
+    return true;
+  }
+  fir?.face(day);
+  return false;
+}
 function deliverStar(day) {
   magicSound("star");
-  fir?.face(day);
+  if(faceReward(day)){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>flyReward(day)));
+  }else flyReward(day);
+}
+function flyReward(day){
   showTreeIfNeeded(day);
   const source = doors[day - 1].getBoundingClientRect();
-  const destination = starLights[day - 1].getBoundingClientRect();
+  const destination = rewardTarget(day).getBoundingClientRect();
   const star = document.createElement("span");
   star.className = "star-flight";
   star.textContent = "✦";
@@ -2744,7 +2768,7 @@ function mountFir() {
     if(!reducedMotion.matches && performance.now()-lastTime<80 && speed) frame=requestAnimationFrame(coast);
   };
   starChain.onkeydown=treeView.onkeydown=e=>{
-    if(largeTree.classList.contains('ready'))return;
+    if(modelHost().classList.contains('ready'))return;
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();cancelAnimationFrame(frame);
     yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
@@ -2771,7 +2795,36 @@ function mountFir() {
 let fir;
 const greetingButton=document.querySelector('#replay-greeting');
 greetingButton.onclick=()=>{treeView.close();promptMusic();};
-let activeModel=null, disposeTimer;
+let activeModel=null;
+function modelHost(){return treeView.open?largeTree:starChain;}
+function rewardTarget(day){
+  return activeModel?.children[day-1] || starLights[day-1];
+}
+function syncRewards(){
+  if(!activeModel?.loaded)return;
+  for(const [i,el] of [...activeModel.children].entries()){
+    el.classList.toggle('earned',starLights[i].classList.contains('lit'));
+    el.textContent=starLights[i].textContent;
+  }
+  activeModel.alt='Avet de Nadal amb '+starLights.filter(el=>el.classList.contains('lit')).length+' de 24 estrelles enceses';
+}
+function placeViewer(){
+  if(!activeModel)return;
+  const host=modelHost();
+  const old=activeModel.parentElement;
+  if(old!==host){
+    old?.classList.remove('ready');
+    const orbit=activeModel.loaded?activeModel.getCameraOrbit():null;
+    host.prepend(activeModel);
+    activeModel.setAttribute('touch-action',treeView.open?'none':'pan-y');
+    if(orbit){
+      activeModel.cameraOrbit=orbit.theta+'rad '+orbit.phi+'rad 110%';
+      activeModel.jumpCameraToGoal();
+    }
+  }
+  host.classList.toggle('ready',activeModel.childElementCount===24);
+}
+
 function addRewards(viewer){
   const d=viewer.getDimensions(),c=viewer.getBoundingBoxCenter();
   let day=0;
@@ -2782,6 +2835,7 @@ function addRewards(viewer){
       const h=[.2,.35,.51,.66,.763,.977][row]+.021*Math.sin(j*4);
       const star=document.createElement('i');
       const earned=starLights[day].classList.contains('lit');
+      star.dataset.azimuth=a;
       star.slot='hotspot-day-'+(day+1);
       star.className='reward'+(earned?' earned':'')+(day===23?' crown':'');
       star.textContent=day===23?(earned?'★':'☆'):(earned?'✦':'✧');
@@ -2793,33 +2847,50 @@ function addRewards(viewer){
     }
   }
 }
-function releaseModel(){
-  largeTree.classList.remove('ready');
-  activeModel?.remove();
-  activeModel=null;
-}
-async function loadLargeFir(){
-  clearTimeout(disposeTimer);
-  if(activeModel?.loaded && activeModel.childElementCount===24){
-    for(const [i,el] of [...activeModel.children].entries()){
-      el.classList.toggle('earned',starLights[i].classList.contains('lit'));
-      el.textContent=starLights[i].textContent;
-    }
-    largeTree.classList.add('ready');
-    return;
-  }
-  releaseModel();
+async function loadFirModel(){
   const viewer=document.createElement('model-viewer');
-  activeModel=viewer;
-  const current=()=>activeModel===viewer && treeView.open;
-  const fallback=()=>{if(current())releaseModel();};
+  const fallback=()=>{
+    viewer.parentElement?.classList.remove('ready');
+    viewer.remove();
+    activeModel=null;
+  };
   try{
     await import('./model-viewer-4.1.0.js');
-    if(!current())return;
+    activeModel=viewer;
+    // Let the page handle vertical scroll. Apply a horizontal touch drag to the orbit.
+    let touch=null;
+    for(const type of ['pointerdown','pointermove','pointerup','pointercancel']){
+      viewer.addEventListener(type,e=>{
+        if(e.pointerType!=='touch' || !viewer.loaded)return;
+        e.stopPropagation();
+        if(type==='pointerdown' && e.isPrimary){
+          moved=false;
+          touch={id:e.pointerId,x:e.clientX,y:e.clientY,theta:viewer.getCameraOrbit().theta};
+          viewer.setPointerCapture(e.pointerId);
+        }else if(touch?.id===e.pointerId){
+          if(type!=='pointermove'){touch=null;return;}
+          const dx=e.clientX-touch.x, dy=e.clientY-touch.y;
+          if(!moved && (Math.abs(dx)<5 || Math.abs(dy)>Math.abs(dx)))return;
+          moved=true;
+          viewer.cameraOrbit=(touch.theta-dx*5/viewer.clientWidth)+'rad 83deg 110%';
+        }
+      },true);
+    }
+    let down=null, moved=false;
+    viewer.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary){moved=true;return;}
+      down=[e.clientX,e.clientY];moved=false;
+    },true);
+    viewer.addEventListener('pointermove',e=>{
+      if(down && Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)moved=true;
+    },true);
+    viewer.addEventListener('pointercancel',()=>{moved=true;down=null;},true);
+    viewer.addEventListener('pointerup',()=>{down=null;},true);
+    viewer.addEventListener('click',e=>{if(moved)e.stopPropagation();},true);
     viewer.setAttribute('camera-controls','');
     viewer.setAttribute('disable-pan','');
     viewer.setAttribute('disable-zoom','');
-    viewer.setAttribute('touch-action','none');
+    viewer.setAttribute('touch-action',treeView.open?'none':'pan-y');
     viewer.setAttribute('interaction-prompt','none');
     viewer.setAttribute('alt','Avet de Nadal amb '+starLights.filter(el=>el.classList.contains('lit')).length+' de 24 estrelles enceses');
     viewer.setAttribute('min-camera-orbit','auto 66deg auto');
@@ -2828,20 +2899,21 @@ async function loadLargeFir(){
     viewer.setAttribute('shadow-intensity','.8');
     viewer.addEventListener('error',fallback);
     viewer.addEventListener('load',()=>{
-      if(!current())return;
+      if(activeModel!==viewer)return;
       try{
         addRewards(viewer);
         viewer.cameraOrbit=(-(fir?.angle||0))+'rad 83deg 110%';
         viewer.jumpCameraToGoal();
-        largeTree.classList.add('ready');
+        syncRewards();
+        placeViewer();
       }catch{fallback();}
     },{once:true});
     viewer.setAttribute('src','./avet-tripo.glb');
-    largeTree.append(viewer);
+    placeViewer();
   }catch{fallback();}
 }
-treeView.addEventListener('keydown',e=>{
-  if(!largeTree.classList.contains('ready') || !['ArrowLeft','ArrowRight'].includes(e.key))return;
+for(const host of [treeView,starChain])host.addEventListener('keydown',e=>{
+  if(!modelHost().classList.contains('ready') || !['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();e.stopPropagation();
   const orbit=activeModel.getCameraOrbit();
   activeModel.cameraOrbit=(orbit.theta+(e.key==='ArrowRight'?-1:1)*Math.PI/12)+'rad '+orbit.phi+'rad '+orbit.radius+'m';
@@ -2852,11 +2924,8 @@ treeView.addEventListener("click", e => {
 });
 treeView.addEventListener("close", () => {
   if(treeView.open)return;
-  // Retain a loaded model briefly so reopening does not rebuild its GPU resources.
-  largeTree.classList.remove("ready");
-  if(activeModel?.loaded)disposeTimer=setTimeout(releaseModel,60000);
-  else releaseModel();
   fir?.expand(false);
+  placeViewer();
   largeTree.getAnimations().forEach(animation => animation.cancel());
   for(const node of [...largeTree.children])if(node!==activeModel)node.remove();
   starChain.focus({preventScroll:true});
@@ -2872,10 +2941,10 @@ function replayTree() {
   if (dialog.open || finale.open || treeView.open) return;
   greetingButton.hidden=!canReplayTree();
   const source = starChain.getBoundingClientRect();
-  if(!fir)largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
+  if(!fir && !activeModel)largeTree.replaceChildren(...Array.from(starChain.children, node => node.cloneNode(true)));
   treeView.showModal();
   fir?.expand(true);
-  loadLargeFir();
+  placeViewer();
   moveTreeFrom(source,550,0,largeTree);
 }
 starChain.addEventListener("click",replayTree);
@@ -2892,6 +2961,7 @@ document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 refresh();
 fir=mountFir();
+loadFirModel();
 
 const letterSparks = document.querySelector("#letter-sparks");
 let lastSpark = -Infinity;

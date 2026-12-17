@@ -2188,6 +2188,61 @@ body.marquez-theme #school-ranking tbody tr:nth-child(3) .school-points-badge { 
   outline-offset: 4px;
 }
 
+/* Accés directe després de la primera visita. */
+#game-guide > #game-guide-start {
+  width: min(78%, 240px);
+}
+#game-guide > #game-guide-start #start {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .48em;
+  margin: 0;
+  padding: .65em .35em;
+  border: 3px solid #fff4bc;
+  border-radius: 999px;
+  background: linear-gradient(#fff19c, #ffcb36 66%, #ffb620);
+  color: #302059;
+  font-size: clamp(21px, 4vw, 29px);
+  line-height: 1.15;
+  box-shadow: 0 6px 0 #b35916, 0 12px 20px #2114414d;
+  animation: maduka-invite 2.4s ease-in-out infinite;
+}
+#game-guide > #game-guide-start #start::before {
+  content: "";
+  border: .34em solid transparent;
+  border-left: .52em solid currentColor;
+  border-right: 0;
+}
+#game-guide > #game-guide-start #start::after {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(110deg, transparent 37%, #ffffffa6 49%, transparent 61%);
+  transform: translateX(-100%);
+  animation: maduka-glint 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes maduka-invite {
+  0%, 45%, 100% { transform: scale(1); }
+  20% { transform: translateY(-4px) scale(1.055); }
+}
+@keyframes maduka-glint {
+  42%, 100% { transform: translateX(100%); }
+}
+#game-guide > #game-guide-start #start:hover { background: #ffe479; }
+#game-guide > #game-guide-start #start:active {
+  animation: none;
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #b35916;
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-guide > #game-guide-start #start,
+  #game-guide > #game-guide-start #start::after { animation: none; }
+}
+
 /* Adaptació al mode Márquez. */
 body.marquez-theme .game-guide-card {
   border-color: #e65a60;
@@ -3580,7 +3635,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 
       <section class="info-section" aria-labelledby="info-start-title">
         <h3 id="info-start-title">1. Prepara’t i comença</h3>
-        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. A la pantalla de controls, prem <strong>Comença</strong>. En mode Márquez, el rellotge arrenca quan el semàfor es posa verd.</p>
+        <p>Entra amb el teu àlies, curs i escola. Tria el nivell i les opcions que vulguis. Al centre del joc, prem <strong>Comença</strong>. En mode Márquez, el rellotge arrenca quan el semàfor es posa verd.</p>
         <ul>
           <li><strong>Escriu el nombre que calgui</strong> a cada buit. Amb decimals, pots fer servir coma o punt: 2,5 o 2.5.</li>
           <li>Passa d’una casella a una altra amb les <strong>fletxes del teclat</strong>, amb Tab o clicant-hi.</li>
@@ -8424,9 +8479,27 @@ document.addEventListener('visibilitychange', () => {
     // Trasllada el botó original, conservant-ne el funcionament.
     slot.append(beginButton);
 
+    const guideKey = 'maduka.piramides.controlsSeen.v1';
+    let guidePrepared = false;
+
     function showGuide() {
       if (!playerProfile || sessionStarted) {
         return;
+      }
+
+      // El formulari i el perfil poden activar showGuide en la mateixa visita.
+      if (!guidePrepared) {
+        guidePrepared = true;
+        try {
+          if (localStorage.getItem(guideKey) === '1') {
+            slot.parentElement.hidden = true;
+            guide.append(slot);
+          } else {
+            localStorage.setItem(guideKey, '1');
+          }
+        } catch {
+          // Sense emmagatzematge, mantenim les instruccions disponibles.
+        }
       }
 
       shell.classList.add('guide-waiting');

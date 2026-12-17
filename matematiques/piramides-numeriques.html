@@ -7889,6 +7889,7 @@ document.addEventListener('visibilitychange', () => {
       };
       svg.addEventListener('pointerdown', event => {
         if (event.button !== 0 || !event.isPrimary) return;
+        if(event.pointerType==='touch'&&matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches&&!mapSurface.classList.contains('mrPan'))return;
         drag = {id:event.pointerId, x:event.clientX, y:event.clientY,
           originX:mapView.x, originY:mapView.y, zoom:mapView.zoom, moved:false};
       });
@@ -8034,6 +8035,7 @@ document.addEventListener('visibilitychange', () => {
       const panel=get('territory-ranking');panel.hidden=territoryMode==='schools';mapSurface.hidden=false;panel.replaceChildren();
       if(panel.hidden)return;
       const totals=territoryTotals(territoryMode);
+      panel.classList.toggle('mrExpanded',territoryExpanded);
       const heading=document.createElement('h3');heading.textContent=territoryMode==='county'?'🏆 Rànquing de comarques':'🏆 Rànquing de províncies';panel.append(heading);
       const list=document.createElement('div');panel.append(list);
       totals.forEach((item,i)=>{
@@ -8044,6 +8046,20 @@ document.addEventListener('visibilitychange', () => {
         const bar=document.createElement('div');bar.className='territory-bar';const fill=document.createElement('span');fill.style.width=(totals[0].score?item.score/totals[0].score*100:0)+'%';bar.append(fill);info.append(label,sub,bar);
         const score=document.createElement('strong');score.textContent=item.score.toLocaleString('ca-ES');row.append(rank,info,score);list.append(row);
       });
+      if(totals.length>5){
+        const expand=document.createElement('button');
+        expand.type='button';expand.className='mrExpand';
+        function label(){
+          expand.textContent=territoryExpanded?'Mostra’n menys':'Veure totes les comarques';
+          expand.setAttribute('aria-expanded',String(territoryExpanded));
+        }
+        expand.onclick=()=>{
+          territoryExpanded=!territoryExpanded;
+          panel.classList.toggle('mrExpanded',territoryExpanded);label();
+          if(!territoryExpanded)panel.scrollIntoView({block:'center'});
+        };
+        label();panel.append(expand);
+      }
     }
     mapPanel.querySelectorAll('[data-territory]').forEach(button=>button.addEventListener('click',()=>{
       territoryMode=button.dataset.territory;territoryExpanded=false;
@@ -8156,7 +8172,7 @@ document.addEventListener('visibilitychange', () => {
         else if (!resultsBox.hidden) showSchoolSearch();
       }
       get('school-map-count').textContent = rankingHasSnapshot
-        ? participants.length + ' escoles · ' + mapGroups.length + ' municipis ubicats'
+        ? participants.length + (participants.length===1?' escola · ':' escoles · ') + mapGroups.length + (mapGroups.length===1?' municipi ubicat':' municipis ubicats')
         : 'Esperant les puntuacions…';
       const svg = mapElement('svg', {viewBox:'0 0 600 560', 'aria-label':'Mapa de Catalunya per comarques i Aran, amb els municipis de les escoles participants'});
       const title = mapElement('title');
@@ -8555,6 +8571,132 @@ document.addEventListener('visibilitychange', () => {
     {
     // Mobile rankings share the game data, including validated school totals.
     const phone = matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 500px)');
+    // Keep the original difficulty buttons as the single source of truth.
+    const touchGuide=document.createElement('div');
+    touchGuide.id='touchGuide';
+    touchGuide.innerHTML='<p>Toca una casella buida i escriu el resultat.</p><strong>Tria el nivell</strong><div role="group" aria-label="Nivell"></div><small></small>';
+    get('game-guide-start').before(touchGuide);
+    const choices=touchGuide.querySelector('div');
+    function syncLevels(){
+      modes.forEach((source,i)=>{
+        const pressed=source.getAttribute('aria-pressed');
+        choices.children[i].setAttribute('aria-pressed',pressed);
+        if(pressed==='true')touchGuide.querySelector('small').textContent=source.querySelector('.level-description').textContent.trim()+' · '+source.querySelector('.level-points').textContent;
+      });
+    }
+    const levelObserver=new MutationObserver(syncLevels);
+    modes.forEach(source=>{
+      const option=document.createElement('button');
+      option.type='button';
+      option.textContent=source.querySelector('strong').textContent;
+      option.onclick=()=>source.click();
+      choices.append(option);
+      levelObserver.observe(source,{attributes:true,attributeFilter:['aria-pressed']});
+    });
+    syncLevels();
+
+    // On touch screens a vertical gesture scrolls past the map by default.
+    const mapTools=document.createElement('div');
+    mapTools.id='mrMapTools';
+    mapTools.innerHTML='<button type="button" aria-label="Allunya el mapa">−</button><button type="button" aria-label="Apropa el mapa">+</button><button type="button" aria-pressed="false">Mou el mapa</button><button type="button">Restableix</button>';
+    mapSurface.parentElement.before(mapTools);
+    const [minus,plus,pan,resetMap]=mapTools.children;
+    function setPan(on){
+      mapSurface.classList.toggle('mrPan',on);
+      pan.setAttribute('aria-pressed',String(on));
+      pan.textContent=on?'Fet':'Mou el mapa';
+    }
+    function mapAction(factor){
+      const svg=mapSurface.querySelector('svg');
+      if(!svg||territoryMode!=='schools')return;
+      if(factor)zoomMapAt(svg,factor,{x:mapView.x+300/mapView.zoom,y:mapView.y+280/mapView.zoom});
+      else{
+        setPan(false);
+        Object.assign(mapView,{zoom:1,x:0,y:0});
+        closeMapPopup();applyMapView(svg);
+      }
+    }
+    minus.onclick=()=>mapAction(1/1.6);
+    plus.onclick=()=>mapAction(1.6);
+    pan.onclick=()=>{if(mapView.zoom===1)mapAction(1.6);setPan(!mapSurface.classList.contains('mrPan'))};
+    resetMap.onclick=()=>mapAction(0);
+    mapPanel.querySelector('.territory-tabs').addEventListener('click',()=>setPan(false));
+    phone.addEventListener('change',()=>setPan(false));
+
+    // Use the visible viewport above the native keyboard.
+    const keys=document.createElement('div');
+    keys.id='mrKeys';
+    keys.innerHTML='<button type="button" aria-label="Casella anterior">←</button><button type="button">Següent →</button><button type="button">Fet ✓</button>';
+    get('game-screen').append(keys);
+    const viewport=window.visualViewport;
+    function focusedCell(){
+      const el=document.activeElement;
+      return el?.matches('#stage input.cell:enabled:not([readonly])')?el:null;
+    }
+    function stepCell(direction){
+      const cells=[...stage.querySelectorAll('input.cell:enabled:not([readonly])')].reverse();
+      const index=cells.indexOf(focusedCell());
+      if(index<0)return;
+      const next=cells[(index+direction+cells.length)%cells.length];
+      next.focus({preventScroll:true});next.select();
+      keepVisible();
+    }
+    keys.onpointerdown=e=>e.preventDefault();
+    keys.children[0].onclick=()=>stepCell(-1);
+    keys.children[1].onclick=()=>stepCell(1);
+    keys.children[2].onclick=()=>focusedCell()?.blur();
+    stage.addEventListener('keydown',e=>{
+      if(phone.matches&&focusedCell()&&e.key==='Enter'&&!e.isComposing){
+        e.preventDefault();
+        if([...stage.querySelectorAll('input.cell:enabled:not([readonly])')].some(el=>!el.value))stepCell(1);
+        else{focusedCell().blur();evaluate(true)}
+      }
+    });
+    function keepVisible(){
+      if(!phone.matches||!viewport)return;
+      const cell=focusedCell();
+      if(!cell||!document.body.classList.contains('mrTyping'))return;
+      const top=viewport.offsetTop+8, bottom=viewport.offsetTop+viewport.height-60;
+      const rows=get('pyramid-rows').getBoundingClientRect();
+      const rect=rows.height<=bottom-top?rows:cell.getBoundingClientRect();
+      const dy=rect.bottom>bottom?rect.bottom-bottom:Math.min(0,rect.top-top);
+      if(Math.abs(dy)>1)scrollBy({top:dy,behavior:'instant'});
+    }
+    function fitKeyboard(){
+      const on=phone.matches&&viewport&&viewport.scale<1.1&&innerHeight-viewport.height>95;
+      const typing=Boolean(on&&focusedCell());
+      document.body.classList.toggle('mrTyping',typing);
+      document.body.classList.toggle('mrKeyboard',Boolean(on));
+      if(on){
+        keys.style.bottom=Math.max(0,innerHeight-viewport.height-viewport.offsetTop)+'px';
+        dialog.style.height=viewport.height+'px';
+        dialog.style.top=viewport.offsetTop+'px';
+      }else{
+        dialog.style.height='';dialog.style.top='';
+      }
+    }
+    let focusTimer;
+    function settleKeyboard(){
+      fitKeyboard();
+      clearTimeout(focusTimer);
+      focusTimer=setTimeout(keepVisible,110);
+    }
+    viewport?.addEventListener('resize',settleKeyboard);
+    viewport?.addEventListener('scroll',fitKeyboard);
+    document.addEventListener('focusin',settleKeyboard);
+    document.addEventListener('focusout',()=>requestAnimationFrame(fitKeyboard));
+    phone.addEventListener('change',settleKeyboard);
+    function centerGame(){
+      const el=get('game-guide').hidden?(stage.offsetHeight<=innerHeight-nav.offsetHeight?stage:get('pyramid-rows')):get('game-guide');
+      const rect=el.getBoundingClientRect();
+      const space=innerHeight-nav.offsetHeight;
+      scrollBy({top:rect.top-Math.max(4,(space-rect.height)/2),behavior:'instant'});
+    }
+    document.addEventListener('pyramid-session-started',()=>{if(phone.matches)requestAnimationFrame(centerGame)});
+    function fitMapHint(){
+      mapPicker.placeholder=phone.matches?'Escola o municipi':'Cerca escola o municipi';
+    }
+    fitMapHint();phone.addEventListener('change',fitMapHint);
     const weekly = get('weekly-podium');
     const home = document.createComment('mobile panels');
     presencePanel.before(home);
@@ -8595,6 +8737,7 @@ document.addEventListener('visibilitychange', () => {
       const el=document.createElement('div');
       el.className='mrRow';
       el.dataset.pos=position;
+      if(!own&&mode===1&&position===myPlace)el.classList.add('mrSelf');
       el.innerHTML='<b></b><div><strong></strong><small></small></div><span></span>';
       el.firstChild.textContent=position;
       const info=school?schoolPresentation(entry.name):null;
@@ -8610,6 +8753,17 @@ document.addEventListener('visibilitychange', () => {
       }
       return el;
     }
+    let myPlace=0;
+    mine.setAttribute('role','button');mine.tabIndex=0;
+    mine.setAttribute('aria-label','Ves a la meva posició');
+    function jumpToMe(){
+      if(!myPlace)return;
+      if(find.value){find.value='';draw()}
+      while(shown<myPlace&&shown<results.length)more();
+      list.children[myPlace-1]?.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    mine.onclick=jumpToMe;
+    mine.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jumpToMe()}};
     function more(){
       const end=Math.min(results.length,mode===1?shown+50:5);
       const frag=document.createDocumentFragment();
@@ -8635,6 +8789,7 @@ document.addEventListener('visibilitychange', () => {
       const query=full?normalizeRankingSearch(find.value):'';
       const data=tab?schoolsMobile:rankIndex;
       results=query?data.filter(({entry})=>normalizeRankingSearch(tab?entry.name:entry.name+' '+entry.school).includes(query)):data;
+      myPlace=0;
       shown=0;
       list.replaceChildren();
       more();
@@ -8644,7 +8799,11 @@ document.addEventListener('visibilitychange', () => {
       if(full&&playerProfile){
         const school=schoolKey(canonicalSchool(playerProfile.school)), key=rankingPlayerKey(playerProfile);
         const self=data.find(({entry})=>tab?schoolKey(entry.name)===school:rankingPlayerKey(entry)===key);
-        if(self){mine.replaceChildren(row(self,true));mine.hidden=false}
+        if(self){
+          myPlace=self.position;
+          mine.replaceChildren(row(self,true));mine.hidden=false;
+          list.querySelector('[data-pos="'+myPlace+'"]')?.classList.add('mrSelf');
+        }
       }
     }
     function select(i){
@@ -8681,7 +8840,7 @@ document.addEventListener('visibilitychange', () => {
     }
     dialog.onclose=restore;
     function open(i){
-      if(!i){get('stage').scrollIntoView({block:'center'});return}
+      if(!i){centerGame();return}
       if(i===3){get('maduka-avatar').click();active(3);return}
       mode=i;active(i);
       get('mrTitle').textContent=i===1?'Rànquings':'En línia';
@@ -10240,6 +10399,121 @@ body.marquez-theme #special-93-shell.ms-offscreen #stage .cell,
   #mrNav{padding-right:59px;grid-template-columns: .87fr 1.28fr 1fr .85fr}
   #mrNav button{font-size:clamp(10px,3vw,12px);padding-inline:1px}
   body:not(.dueling):has(#game-screen:not([inert])) #mat-private-toggle{right:7px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important;min-height:0!important;min-width:0!important;padding:1px!important}
+}
+</style>
+<style>
+#territory-ranking .mrExpand{display:none}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){#mapa-escoles #territory-ranking .mrExpand{display:block}}
+#touchGuide,#mrMapTools,#mrKeys{display:none}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  #game-guide :is(.game-guide-row,.game-guide-note){display:none}
+  #touchGuide{display:block;text-align:left}
+  #touchGuide p,.game-guide-card .game-guide-description{font-size:14px;line-height:1.35;margin:5px 0 9px}
+  #touchGuide strong{font-size:13px}
+  #touchGuide>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
+  #touchGuide button,#mrKeys button,#mrMapTools button{font:inherit;font-size:14px;font-weight:800;line-height:1.15;min-width:0;width:auto;padding:5px;border:1px solid #c9c0eb;min-height:44px;border-radius:12px;background:#f4f1ff;color:#352668;box-shadow:0 2px #c9c0eb;margin:0}
+  #touchGuide button[aria-pressed=true]{background:#503792;color:white;box-shadow:0 2px #312263;border-color:#312263}
+  #touchGuide small{display:block;font-size:12px;min-height:2.5em;margin:8px 0}
+  #game-guide .game-guide-card{padding:14px}
+  #special-93-shell.guide-waiting{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+  #special-93-shell.guide-waiting #stage,#special-93-shell.guide-waiting #game-guide{grid-area:1/1;min-height:0}
+  #special-93-shell.guide-waiting #game-guide{position:relative;padding:9px}
+  #puzzle:has(.guide-waiting)>.actions,#puzzle:has(.guide-waiting)~#ranking-form{display:none}
+  #game-screen .layout{align-items:start}
+  #game-screen #stage{grid-template-rows:auto auto 1fr;gap:6px;padding:8px 6px 14px;min-height:0}
+  #stage #streak-slot:has(#streak-hud[hidden]){height:5px;margin:0}
+  #stage #pyramid-rows{padding:6px 0 10px;gap:7px}
+  #stage #pyramid-rows .row{gap:5px}
+  #stage #pyramid-rows .cell{height:clamp(44px,12vw,58px);width:min(90px,calc((100% - 15px)/4));min-width:0;font-size:clamp(17px,5vw,25px);padding-inline:1px}
+  #stage #pyramid-rows:has(.row>:nth-child(5)) .cell{width:min(82px,calc((100% - 20px)/5));font-size:clamp(16px,4.6vw,23px)}
+  #game-screen .maduka-notice-toolbar{justify-content:space-evenly;gap:4px}
+  #game-screen .maduka-notice-toolbar button,#game-screen #maduka-avatar{min-height:44px;min-width:44px}
+  #map-school-picker,#mat-onboard input,#mat-private-panel input{font-size:16px!important}
+  #mapa-escoles .school-map-surface:not(.mrPan) svg{touch-action:pan-y pinch-zoom;cursor:default}
+  #mapa-escoles:not(.territory-active):has(.school-map-surface svg) #mrMapTools{display:grid;grid-template-columns:44px 44px 1fr auto;gap:5px;margin:0 0 12px}
+  #mrMapTools button{font-size:12px;color:#0f4981;background:white;border-color:#a1c9ea;box-shadow:0 2px #a1c9ea}
+  #mrMapTools button:nth-child(-n+2){font-size:22px}
+  #mrMapTools button[aria-pressed=true]{background:#155596;color:white}
+  #mapa-escoles.territory-active .territory-stage{display:flex;flex-direction:column;aspect-ratio:auto}
+  #mapa-escoles.territory-active .school-map-surface{position:relative;inset:auto;aspect-ratio:600/560;width:100%}
+  #mapa-escoles.territory-active #territory-ranking,#mapa-escoles.territory-active #territory-ranking>div{position:relative;inset:auto;max-height:none;height:auto;overflow:visible;width:100%}
+  #mapa-escoles #territory-ranking:not(.mrExpanded)>div>.territory-row:nth-child(n+6){display:none}
+  #mapa-escoles #territory-ranking button{width:100%;margin-top:8px;min-height:44px}
+  body.mrKeyboard #mrNav,body.mrKeyboard #mat-private-toggle{display:none!important}
+  body.mrTyping #mrKeys{display:grid;position:fixed;inset:auto 0 0;z-index:110;grid-template-columns:1fr 2fr 1.4fr;gap:6px;padding:5px;background:#251c49;border-radius:14px 14px 0 0}
+  #mrKeys button{background:#463877;color:white;border:0;box-shadow:none}
+  #mrKeys button:last-child{background:#ffe08b;color:#352668}
+  #mrDialog .mrHead{padding-right:10px}
+  #mrDialog #mrMine .mrRow{cursor:pointer}
+  #mrDialog #mrMine:focus-visible{outline:2px solid #503792}
+  #mrList .mrRow.mrSelf{box-shadow:inset 0 0 0 2px var(--accent);background:#fff8df}
+  #mrNav button:active,#touchGuide button:active,#mrKeys button:active,#mrMapTools button:active{transform:scale(.96)}
+  body.mrKeyboard #mrDialog #mrMine{display:none}
+}
+@media (pointer:coarse) and (max-height:500px){
+  #game-screen #mrNav button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+  #game-screen #mrNav button b{position:static}
+  #game-screen #mrNav{padding-block:3px}
+  body:not(.dueling):has(#game-screen:not([inert])) #mat-private-toggle{bottom:3px!important;width:44px!important;height:44px!important}
+  #game-screen #stage #pyramid-rows .cell{height:40px;font-size:19px}
+  #game-screen .game-guide-card{max-width:520px}
+  #game-screen #touchGuide>div{grid-template-columns:repeat(4,1fr)}
+  #game-screen #touchGuide small{min-height:1em}
+  #mrDialog .mrHead{padding:4px 8px}
+  #mrDialog #mrBoard{display:grid;grid-template-columns:30% minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:5px}
+  #mrDialog .mrTabs{grid-template-columns:1fr;grid-column:1;grid-row:1/4;align-self:start;margin:0}
+  #mrDialog #mrFind,#mrDialog #mrStatus{grid-column:2}
+  #mrDialog #mrList,#mrDialog #weekly-podium{grid-column:2;grid-row:3;min-height:0}
+  #mrDialog #mrMine{grid-column:1;grid-row:3;align-self:end}
+  #mrDialog #mrMine .mrRow{display:flex;flex-wrap:wrap;font-size:12px;padding:4px;gap:4px}
+  #mrDialog #mrMine .mrRow div{max-width:calc(100% - 34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mrDialog #mrMine small{display:none}
+  body.mrKeyboard #mrDialog .mrTabs,body.mrKeyboard #mrDialog #mrStatus{display:none}
+  body.mrKeyboard #mrDialog #mrBoard{display:flex;padding:4px}
+  body.mrKeyboard #mrDialog #mrFind{position:absolute;top:5px;left:30%;width:55%}
+}
+@media (max-width:700px){
+  #mrDialog #online-viewport{border:0;background:#f2f7f5}
+  #mrDialog #online-table,#mrDialog #online-list{display:block;width:100%}
+  #mrDialog #online-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #mrDialog #online-list tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,25%) 48px;align-items:center;gap:2px 6px;padding:10px;margin:6px 2px;background:white;border-radius:16px;border:1px solid #cde2d9;box-shadow:0 2px #cde2d9}
+  #mrDialog #online-list tr td{width:auto;padding:0;background:none;border:0;text-align:left;font-size:12px;line-height:1.3}
+  #mrDialog #online-list tr td:first-child{grid-column:1/3;font-size:15px}
+  #mrDialog #online-list tr td:first-child span{gap:7px}
+  #mrDialog #online-list tr td:nth-child(2){grid-column:1;grid-row:2}
+  #mrDialog #online-list tr td:nth-child(3){grid-column:1;grid-row:3;color:#526960}
+  #mrDialog #online-list tr td:nth-child(4){grid-column:2;grid-row:2/4;text-align:right;font-size:14px;color:#0b644f}
+  #mrDialog #online-list tr td:nth-child(4):after{content:'pts en directe';display:block;font:600 10px system-ui}
+  #mrDialog #online-list tr td:last-child{grid-column:3;grid-row:1/4;text-align:center}
+  #mrDialog #online-list .duel-sword{width:44px;height:44px}
+  #mrDialog #online-list i{width:30px;height:30px}
+  #mrDialog #presence-title{margin:0 0 6px!important}
+  #mrDialog #presence-panel{padding:10px!important}
+  #mrDialog #mrMine .mrRow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mrDialog #mrMine small{overflow:hidden;text-overflow:ellipsis}
+  #mrCard .mrRow>div>*{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #mrCard .mrRow small{font-size:12px}
+}
+@media(max-width:700px){
+  #stage .player-name-row{flex-wrap:nowrap}
+  #stage #player-display-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stage #player-display-school{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #stage #player-display-grade:empty{display:none}
+  #stage #points{overflow-wrap:anywhere}
+  #stage #maduka-avatar{height:44px;width:44px;flex-basis:44px}
+  #game-screen .territory-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #game-screen .territory-tabs button{font-size:clamp(11px,3.55vw,15px);padding:4px 1px;min-width:0}
+  #mrMapTools button{line-height:1.15}
+  #game-screen .maduka-notice-toolbar{flex-wrap:wrap}
+}
+@media(max-width:410px){
+  #stage .hud-top{flex-direction:column;align-items:stretch}
+  #stage .hud-points{max-width:none;text-align:center}
+  #stage #points{padding:5px;font-size:15px}
+  #game-screen #game-guide-start #start{margin-top:4px}
+  #game-screen #touchGuide small{margin-bottom:2px}
+  #game-screen #game-guide-start{margin-top:0}
 }
 </style>
 </body>

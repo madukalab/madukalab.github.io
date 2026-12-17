@@ -653,6 +653,21 @@ dialog[data-earned] .letter-seal {
   @keyframes clear-scene { to { background:transparent; } }
   dialog[data-closing] { pointer-events:none; }
   .door[data-returning] { z-index:4; }
+  .door[data-returning]::after {
+    content:""; position:absolute; inset:-70% -35% -30%; z-index:5; pointer-events:none;
+    background:radial-gradient(ellipse,#fff9cfb0, #ffc14a57 35%,transparent 69%);
+    animation:paper-light 550ms 350ms both;
+  }
+  @keyframes paper-light {
+    0% { opacity:0; transform:translateY(-28%) scale(.6); }
+    60% { opacity:.9; transform:translateY(0) scale(1.12); }
+    100% { opacity:0; transform:scale(.7); }
+  }
+  .return-spark {
+    position:absolute; top:12%; left:50%; pointer-events:none; z-index:7;
+    font:normal 13px/1 Georgia,serif; color:#fff9cc;
+    text-shadow:0 0 4px #ffdb72,0 0 9px #ffae36;
+  }
   #star-chain .arrived { animation:ignite 780ms ease-out; z-index:2; }
   #star-chain .arrived::before, #star-chain .arrived::after {
     content:""; position:absolute; inset:50% auto auto 50%; pointer-events:none;
@@ -695,7 +710,7 @@ dialog[data-earned] .letter-seal {
   <div id="calendar" role="group" aria-label="Sobres del calendari"></div>
 </section>
 </main>
-<dialog aria-labelledby="day-title">
+<dialog closedby="closerequest" aria-labelledby="day-title">
 <div class="letterhead"><h2 id="day-title"></h2><span class="letter-seal" aria-hidden="true">✦</span></div>
 <p id="question"></p>
 <img id="scene-clue" alt="Escena d’hivern amb famílies i fanalets" hidden>
@@ -1048,6 +1063,25 @@ function refresh() {
   progress.textContent = solved.size === 24 ? "Has resolt els 24 reptes. Bones festes!" : solved.size + " de 24 estrelles enceses";
 }
 let cardMotion;
+function returnMagic(door) {
+  const w = door.offsetWidth, h = door.offsetHeight;
+  for (let i=0; i<12; i++) {
+    const spark = document.createElement("span");
+    spark.className = "return-spark";
+    spark.textContent = i%3 ? "✦" : "·";
+    spark.setAttribute("aria-hidden","true");
+    door.append(spark);
+    const side = i%2 ? 1 : -1;
+    const spread = w * (.28 + (i%5)*.09) * side;
+    const height = h * (.48 + (i%4)*.21);
+    const shine = spark.animate([
+      {transform:`translate(${spread}px,${-height}px) scale(.2)`,opacity:0},
+      {transform:`translate(${spread*1.1}px,${-height*.55}px) rotate(60deg) scale(1.1)`,opacity:1,offset:.36},
+      {transform:`translate(${spread*.2}px,${h*.24}px) rotate(160deg) scale(.25)`,opacity:0}
+    ],{duration:480,delay:260+i*16,fill:"both",easing:"ease-in-out"});
+    shine.onfinish = shine.oncancel = () => spark.remove();
+  }
+}
 function closeCard() {
   if (!dialog.open || dialog.hasAttribute("data-closing")) return;
   if (reducedMotion.matches) return dialog.close();
@@ -1056,26 +1090,23 @@ function closeCard() {
   const box = dialog.getBoundingClientRect();
   const door = doors[activeDay - 1];
   const note = door.querySelector(".envelope-note");
-  const target = (note.disabled ? door : note).getBoundingClientRect();
+  const target = note.getBoundingClientRect();
+  const closed = note.disabled;
   const x = target.left + target.width/2 - box.left - box.width/2;
   const y = target.top + target.height/2 - box.top - box.height/2;
   const tilt = x > 0 ? 1 : -1;
-  const lift = Math.min(target.height * .8, Math.max(0, target.top - 8));
+  const lift = Math.min(target.height * (closed ? 1.15 : .8), Math.max(0, target.top - 8));
   dialog.dataset.closing = "";
   const finish = () => {
+    cardMotion.oncancel = null;
+    cardMotion.cancel();
     delete door.dataset.returning;
     delete dialog.dataset.closing;
     dialog.close();
   };
-  if (note.disabled) {
-    cardMotion = dialog.animate([
-      {transform:initial}, {transform:`translate(${x}px,${y}px) scale(.16)`,opacity:0}
-    ], {duration:270,easing:"ease-in"});
-    cardMotion.onfinish = finish;
-    return;
-  }
   // Match the miniature sheet above the pocket, then let its real layers mask the descent.
   door.dataset.returning = "";
+  returnMagic(door);
   const turn = tilt * 7;
   const sx = target.width / box.width;
   const sy = target.height / box.height;
@@ -1086,16 +1117,17 @@ function closeCard() {
     {transform:raised,opacity:1,offset:.55},
     {transform:raised,opacity:0,offset:.64},
     {transform:raised,opacity:0}
-  ], {duration:790});
-  const high = `translate(1%,calc(-49% - ${lift}px)) rotate(${turn}deg)`;
+  ], {duration:900,fill:"forwards"});
+  const high = `translate(1%,calc(${closed ? 0 : -49}% - ${lift}px)) rotate(${turn}deg)`;
+  const resting = closed ? "translateY(0)" : "translate(1%,-49%) rotate(1deg)";
   note.animate([
-    {opacity:1,transform:"translate(1%,-49%) rotate(1deg)"},
+    {opacity:closed ? 0 : 1,transform:resting},
     {opacity:0,transform:"translate(1%,-49%) rotate(1deg)",offset:.2},
     {opacity:0,transform:high,offset:.54},
     {opacity:1,transform:high,offset:.61,easing:"cubic-bezier(.45,0,.25,1)"},
-    {opacity:1,transform:"translate(1%,-37%) rotate(-2deg)",offset:.88},
-    {opacity:1,transform:"translate(1%,-49%) rotate(1deg)"}
-  ], {duration:790});
+    {opacity:1,transform:closed ? "translateY(2%)" : "translate(1%,-35%) rotate(-2deg)",offset:.88},
+    {opacity:closed ? 0 : 1,transform:resting}
+  ], {duration:900});
   cardMotion.onfinish = finish;
   cardMotion.oncancel = finish;
 }
@@ -1397,20 +1429,25 @@ replay.addEventListener("click", () => {
 });
 document.querySelector("#close").addEventListener("click", closeCard);
 function isBackdrop(event) {
-  if (event.target !== dialog) return false;
+  if (!dialog.open || (event.target !== dialog && dialog.contains(event.target))) return false;
   const bounds = dialog.getBoundingClientRect();
   return event.clientX < bounds.left || event.clientX > bounds.right ||
     event.clientY < bounds.top || event.clientY > bounds.bottom;
 }
-let pressedBackdrop = false;
-dialog.addEventListener("pointerdown", event => {
-  pressedBackdrop = event.isPrimary && event.button === 0 && isBackdrop(event);
-});
-dialog.addEventListener("pointercancel", () => { pressedBackdrop = false; });
-dialog.addEventListener("click", event => {
-  if (pressedBackdrop && isBackdrop(event)) closeCard();
-  pressedBackdrop = false;
-});
+let outsidePointer = null;
+document.addEventListener("pointerdown", event => {
+  if (!event.isPrimary) return;
+  outsidePointer = event.button === 0 && isBackdrop(event) ? event.pointerId : null;
+}, true);
+document.addEventListener("pointercancel", () => { outsidePointer = null; }, true);
+document.addEventListener("pointerup", event => {
+  if (outsidePointer !== event.pointerId) return;
+  outsidePointer = null;
+  if (!reducedMotion.matches && isBackdrop(event)) closeCard();
+}, true);
+document.addEventListener("click", event => {
+  if (isBackdrop(event)) closeCard();
+}, true);
 dialog.addEventListener("close", () => {
   if (rewardDay) {
     if (reducedMotion.matches) lightStar(rewardDay);

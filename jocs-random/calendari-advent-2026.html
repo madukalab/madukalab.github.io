@@ -1083,7 +1083,37 @@ body:has(#tree-view[open]) :is(.snowfall span,main *) {animation-play-state:paus
 :is(#large-tree,#star-chain) .reward[data-visible],:is(#large-tree,#star-chain) .reward.crown {opacity:1}
 :is(#large-tree,#star-chain) .reward.crown {font-size:11cqw;color:#ffdf89}
 :is(#large-tree,#star-chain) .reward.earned {
-  color:#fff9ce; text-shadow:0 0 4px white,0 0 10px #ffc047,0 0 22px #ff9200;
+  position:relative; isolation:isolate; color:#fffef4;
+  text-shadow:0 0 .11em #fff,0 0 .24em #fff6ae,0 0 .44em #ffb82e;
+}
+.reward.earned::before,.reward.earned::after {
+  content:""; position:absolute; top:50%; left:50%; translate:-50% -50%;
+  pointer-events:none; z-index:-1; border-radius:50%;
+}
+.reward.earned::before {
+  width:3.3em; height:3.3em;
+  background:radial-gradient(circle,#fffbd8 0%,#ffea85bd 10%,#ffb11770 22%,#ff980021 46%,transparent 70%);
+}
+.reward.earned::after {
+  width:1.75em;height:1.75em;
+  background:radial-gradient(ellipse 4% 50%,#fffde4,transparent),radial-gradient(ellipse 50% 4%,#fffbd9,transparent);
+  rotate:var(--slant);
+}
+.reward.earned.crown::before {width:2.4em;height:2.4em}
+@media (prefers-reduced-motion:no-preference) {
+  .reward.earned::before {animation:fir-pulse var(--cycle) var(--offset) ease-in-out infinite}
+  .reward.earned::after {animation:fir-spark var(--cycle) var(--offset) ease-in-out infinite}
+  @keyframes fir-pulse {
+    0%,100% {opacity:.49;scale:.76}
+    27% {opacity:1;scale:1.21}
+    51% {opacity:.64;scale:.87}
+    72% {opacity:.91;scale:1.04}
+  }
+  @keyframes fir-spark {
+    0%,55%,100% {opacity:.08;scale:.48}
+    28% {opacity:1;scale:1.28}
+    74% {opacity:.65;scale:.93}
+  }
 }
 #star-chain.ready > :not(model-viewer) {display:none}
 #star-chain model-viewer {touch-action:pan-y;cursor:grab}
@@ -2836,6 +2866,9 @@ function addRewards(viewer){
       const h=[.2,.35,.51,.66,.763,.977][row]+.021*Math.sin(j*4);
       const star=document.createElement('i');
       const earned=starLights[day].classList.contains('lit');
+      star.style.setProperty('--cycle',(2.15+(day*11%17)*.098)+'s');
+      star.style.setProperty('--offset',-(day*1.73%4.8)+'s');
+      star.style.setProperty('--slant',(day*37%60-30)+'deg');
       star.dataset.azimuth=a;
       star.slot='hotspot-day-'+(day+1);
       star.className='reward'+(earned?' earned':'')+(day===23?' crown':'');
@@ -2909,7 +2942,7 @@ async function loadFirModel(){
         placeViewer();
       }catch{fallback();}
     },{once:true});
-    viewer.setAttribute('src','./avet-regals.glb');
+    viewer.setAttribute('src','./avet-bosc.glb');
     placeViewer();
   }catch{fallback();}
 }

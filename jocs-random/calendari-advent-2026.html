@@ -1110,6 +1110,10 @@ header { display:flex; align-items:center; justify-content:space-between; }
 <button type="button" id="close">Tanca</button>
 </div>
 </dialog>
+<dialog id="tree-view" aria-label="Arbre de Nadal ampliat">
+  <button type="button" aria-label="Tanca l’arbre" autofocus>×</button>
+  <div id="large-tree" aria-hidden="true"></div>
+</dialog>
 <dialog id="finale" aria-labelledby="final-message">
   <audio id="winter-song" src="./nadal-piano.mp3" preload="none"></audio>
   <div id="music-start" hidden>
@@ -2439,6 +2443,14 @@ function animateFinale() {
 function canReplayTree() {
   return demoTree || (solved.size === 24 && canOpen(24) && giftSent());
 }
+const treeView = document.querySelector("#tree-view");
+const largeTree = document.querySelector("#large-tree");
+treeView.addEventListener("click", () => treeView.close());
+treeView.addEventListener("close", () => {
+  largeTree.getAnimations().forEach(animation => animation.cancel());
+  largeTree.replaceChildren();
+  starChain.focus({preventScroll:true});
+});
 function updateTreeReplay() {
   starChain.removeAttribute("aria-hidden");
   starChain.setAttribute("role","button");

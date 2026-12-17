@@ -1057,8 +1057,6 @@ body:has(#finale[open]) #star-chain { visibility:hidden; }
   box-shadow:0 0 25px #ffcf6333; }
 
 header { display:flex; align-items:center; justify-content:space-between; }
-#effects-toggle { display:grid; place-items:center; width:40px; height:40px; color:#ffe7ab; border:1px solid #ffdc934f; border-radius:50%; background:#062a30b8; }
-#effects-toggle[aria-pressed="true"] .off-mark, #effects-toggle[aria-pressed="false"] .waves { display:none; }
 @media (min-width:761px) and (min-height:531px), (orientation:landscape) and (min-height:531px) {
   #finale[open] { gap:0; padding:4svh 1vw 2svh; }
   #finale #festive-tree { width:min(45vw,69svh,700px); }
@@ -1072,7 +1070,7 @@ header { display:flex; align-items:center; justify-content:space-between; }
 </head>
 <body>
 <div class="snowfall" aria-hidden="true"></div>
-<header><a href="./" aria-label="MADUKA, torna a Jocs random" class="maduka-wordmark">MADUKA</a><button type="button" id="effects-toggle" aria-label="Efectes de so" aria-pressed="true" title="Efectes de so"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2Z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="off-mark" d="M16 9l6 6m0-6-6 6"/></g></svg></button></header>
+<header><a href="./" aria-label="MADUKA, torna a Jocs random" class="maduka-wordmark">MADUKA</a></header>
 <main>
 <section class="calendar-frame" aria-labelledby="calendar-title">
   <div class="calendar-heading">
@@ -1418,7 +1416,7 @@ function playPaper(ctx, kind, start) {
   if (paperVoice) paperVoice.gain.gain.setTargetAtTime(0,ctx.currentTime,.008);
   paperVoice = voice;
   paperBuffer.then(buffer=>{
-    if (voice !== paperVoice || !effectsOn) return;
+    if (voice !== paperVoice) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(voice.gain);
@@ -1431,19 +1429,7 @@ function playPaper(ctx, kind, start) {
   }).catch(()=>{ paperBuffer = null; });
 }
 let effectsContext, effectsBus, paperNoise;
-const effectsToggle = document.querySelector("#effects-toggle");
-let effectsOn = true;
-try { effectsOn = adventStore.getItem("advent-effects") !== "off"; } catch {}
-effectsToggle.setAttribute("aria-pressed",String(effectsOn));
-effectsToggle.addEventListener("click",()=>{
-  effectsOn = !effectsOn;
-  effectsToggle.setAttribute("aria-pressed",String(effectsOn));
-  if (effectsBus) effectsBus.gain.setTargetAtTime(effectsOn ? .48 : 0,effectsContext.currentTime,.015);
-  try { adventStore.setItem("advent-effects",effectsOn ? "on":"off"); } catch {}
-  if (effectsOn) magicSound("on");
-});
 function magicSound(kind) {
-  if (!effectsOn) return;
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   if (!AudioEngine) return;
   try {
@@ -1490,7 +1476,7 @@ function magicSound(kind) {
       hush(.03,.87,690,4300,.093);
       [74,78,81,86,90,93].forEach((n,i)=>chime(n,i*.145,.085-i*.006,.82));
       chime(86,1.015,.13,1.55);chime(93,1.025,.062,1.35);
-    }else chime(81,0,.1);
+    }
   } catch { /* The calendar remains playable without Web Audio. */ }
 }
 const doors = challenges.map((_, index) => {
@@ -2486,12 +2472,30 @@ function mountFir() {
     c.fillStyle=color;
     c.beginPath(); c.arc(x,y,r,0,tau); c.fill();
   }
+  // Curved, feathered shoots at the ends of the boughs.
+  const tips=Array.from({length:8},(_,i)=>sprite(240,c=>{
+    c.lineCap="round";
+    for(let twig=0;twig<9;twig++){
+      const side=(twig%2?1:-1), spread=(8-twig)*.119*side;
+      const length=68+twig*3+random()*9;
+      for(let j=0;j<175;j++){
+        const f=j/175, x=spread*length*f, y=length*(f*f*.7+f*.3)-51;
+        const dir=spread+(random()-.5)*2.8;
+        const l=(9+random()*16)*(1.2-.6*f);
+        const snow=twig>=7 && f<.5+.22*Math.sin(i+twig) && i%3===0;
+        const light=snow?65+random()*33:9+random()*21+twig*1.5-10*f;
+        c.strokeStyle=snow?'hsl(46 22% '+light+'%)':'hsl('+(126+random()*40)+' 32% '+light+'%)';
+        c.lineWidth=1+random()*3;
+        c.beginPath();c.moveTo(x,y);c.lineTo(x+l*Math.sin(dir),y+l*Math.cos(dir));c.stroke();
+      }
+    }
+  }));
   const sprigs = Array.from({length:10},(_,i)=>sprite(160,c=>{
     for(let n=0;n<1700;n++){
       const t=random(), a=random()*tau, r=Math.sqrt(random()*(1-t*t));
       const x=58*t*(random()<.5?-1:1), y=33*r*Math.cos(a)+x*x*.003;
-      const snow=y < -12+7*Math.sin(x*.11+i)+random()*9 && i%4!==0;
-      const l=snow ? 76+random()*24 : 14-y*.45+random()*17;
+      const snow=y < -15+7*Math.sin(x*.11+i)+random()*9 && i%3===0;
+      const l=snow ? 76+random()*24 : 10-y*.35+random()*14;
       c.strokeStyle=snow ? 'hsl(42 35% '+l+'%)':'hsl('+(103+random()*50)+' 31% '+l+'%)';
       c.lineWidth=1+random()*2;
       c.beginPath(); c.moveTo(x,y);
@@ -2537,9 +2541,11 @@ function mountFir() {
     const radius=216-17*row, count=24-row;
     for(let j=0;j<count;j++){
       const a=tau*(j+random()*.35)/count+row*2.4;
-      const length=radius*(.89+random()*.16), height=488-row*36+random()*17;
-      for(let k=1;k<=5;k++){
-        const f=k/5;
+      const length=radius*(.89+random()*.16), height=474-row*36+random()*17;
+      add(a,length+4,height+34,148-row*6,tips[Math.floor(random()*8)]);
+      parts[parts.length-1].tip=true;
+      for(let k=2;k<=4;k++){
+        const f=k/4.5;
         add(a,length*f,height+f*f*35, (125-row*6)*(1.27-.42*f),
           sprigs[Math.floor(random()*10)],.49+.51*f);
       }
@@ -2549,19 +2555,31 @@ function mountFir() {
     const r=226-row*35, n=13-row;
     for(let i=0;i<n;i++){
       const a=tau*i/n+row*2.37;
-      add(a,r,515-row*72+random()*22,43-row*2, balls[(row+i)%3]);
-      if(i%4===1 && row%2===1) add(a+.26,r+5,481-row*72,69-row*3,bow);
+      add(a,r,504-row*72+random()*22,37-row*2, balls[(row+i)%3]);
+      if(i%4===1 && row%2===1) add(a+.26,r+5,481-row*72,78-row*3,bow);
+    }
+  }
+  // Gold beads hang in arcs between the boughs.
+  const bead=sprite(32,c=>{
+    disk(c,0,0,15,'#874c17');disk(c,-2,-2,12,'#edb554');disk(c,-5,-6,6,'#fff5bf');
+  });
+  for(let row=0;row<4;row++){
+    const r=197-row*49, count=Math.round(tau*r/4.7);
+    for(let j=0;j<count;j++){
+      const a=tau*j/count, dip=(1-Math.cos(a*(7-row)+row*4))*.5;
+      add(a,r+17*dip,426-row*103+dip*32,5.1,bead);
     }
   }
   let day=0;
   [8,6,5,3,1].forEach((n,row)=>{
     for(let i=0;i<n;i++){
       const lit=starLights[day++].classList.contains('lit');
-      add(tau*i/n+row*2.37+.14,256-row*49,495-row*99+12*Math.sin(i*4),lit?120:67,stars[+lit]);
+      add(tau*i/n+row*2.37+.14,243-row*47,495-row*99+12*Math.sin(i*4),lit?91:55,stars[+lit]);
     }
   });
   let yaw=0, frame=0, pointer=null, lastX, lastTime, speed=0;
-  const project=(x,z)=>[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
+  let cos=1,sin=0;
+  const project=(x,z)=>[x*cos+z*sin,z*cos-x*sin];
   function gift(x,z,size,color){
     const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>project(x+u*size/2,z+v*size/2));
     const base=579;
@@ -2576,7 +2594,10 @@ function mountFir() {
       if(a[0]<b[0])continue;
       const at=t=>a.map((v,j)=>v+(b[j]-v)*t);
       const strip=(p,q,fill)=>face([[...p,0],[...q,0],[...q,size],[...p,size]],fill);
-      strip(a,b,color); strip(at(.41),at(.59),'#ffcf74');
+      strip(a,b,color);
+      face([[...a,size*.85],[...b,size*.85],[...b,size],[...a,size]],'#ffffff35');
+      strip(at(.41),at(.59),'#ffcf74');
+      face([[...a,size*.44],[...b,size*.44],[...b,size*.56],[...a,size*.56]],'#efaf52');
       strip(a,b,'rgba(40,8,2,'+(.3+.23*(a[1]-b[1])/size)+')');
     }
     const [u,v]=project(x,z);
@@ -2590,9 +2611,16 @@ function mountFir() {
     ctx.setTransform(scale,0,0,scale,canvas.width/2,0);
     ctx.clearRect(-300,0,600,650);
     ctx.save();ctx.translate(0,579);ctx.scale(1,.15);
-    disk(ctx,0,0,246,'#11282a70');disk(ctx,0,0,226,'#fffae7');ctx.restore();
+    disk(ctx,0,0,246,'#11282a70');const snow=ctx.createRadialGradient(0,0,80,0,0,246);
+    snow.addColorStop(0,'#274344');snow.addColorStop(.8,'#c7cace');snow.addColorStop(1,'#fff7dd');
+    disk(ctx,0,0,244,snow);ctx.restore();
     ctx.fillStyle='#47271c';ctx.fillRect(-27,462,54,117);
-    for(const p of parts) [p.u,p.depth]=project(p.x,p.z);
+    cos=Math.cos(yaw);sin=Math.sin(yaw);
+    for(const p of parts){
+      p.u=p.x*cos+p.z*sin;
+      p.depth=p.z*cos-p.x*sin;
+      if(p.paint && p.depth>0) p.depth*=1.24;
+    }
     parts.sort((a,b)=>a.depth-b.depth);
     let core=true;
     for(const p of parts){
@@ -2601,7 +2629,16 @@ function mountFir() {
         core=false;
       }
       if(p.paint){ctx.globalAlpha=1; p.paint(); continue;}
-      const s=p.size;
+      const s=p.size*(1+p.depth*.00043);
+      if(p.tip){
+        ctx.save();
+        ctx.globalAlpha=1;
+        ctx.translate(p.u,p.y+.11*p.depth);
+        ctx.rotate(-.97*p.u/Math.hypot(p.x,p.z));
+        ctx.drawImage(p.img,-s/2,-s/2,s,s);
+        ctx.restore();
+        continue;
+      }
       ctx.globalAlpha=p.shade;
       ctx.drawImage(p.img,p.u-s/2,p.y+.11*p.depth-s/2,s,s);
     }
@@ -2620,10 +2657,24 @@ function mountFir() {
   resize();
   const observer=new ResizeObserver(resize);
   observer.observe(largeTree);
+  let pending=0;
+  function redraw(){
+    if(!pending) pending=requestAnimationFrame(()=>{pending=0;draw();});
+  }
   function coast(now){
     const dt=Math.min(50,now-lastTime);
     lastTime=now; yaw+=speed*dt; speed*=Math.exp(-dt/190); draw();
     if(Math.abs(speed)>.0001)frame=requestAnimationFrame(coast);
+  }
+  // A short opening turn shows that the tree can be explored.
+  if(!reducedMotion.matches){
+    const start=performance.now();
+    function intro(now){
+      const t=Math.max(0,Math.min(1,(now-start)/1200));
+      yaw=-.84*(1-t)**3;draw();
+      if(t<1)frame=requestAnimationFrame(intro);
+    }
+    frame=requestAnimationFrame(intro);
   }
   canvas.onpointerdown=e=>{
     if(pointer!==null || e.button!==0)return;
@@ -2632,8 +2683,8 @@ function mountFir() {
   };
   canvas.onpointermove=e=>{
     if(e.pointerId!==pointer)return;
-    const now=performance.now(), delta=(e.clientX-lastX)*tau/canvas.clientWidth;
-    speed=Math.max(-.009,Math.min(.009,delta/Math.max(8,now-lastTime)));
+    const now=performance.now(), delta=(e.clientX-lastX)*4.2/canvas.clientWidth;
+    speed=.42*speed+.58*Math.max(-.007,Math.min(.007,delta/Math.max(8,now-lastTime)));
     yaw+=delta; lastTime=now; lastX=e.clientX; draw();
   };
   canvas.onlostpointercapture=e=>{
@@ -2646,7 +2697,7 @@ function mountFir() {
     e.preventDefault();cancelAnimationFrame(frame);
     yaw+=(e.key==='ArrowRight'?1:-1)*tau/24;draw();
   };
-  return ()=>{ observer.disconnect();cancelAnimationFrame(frame); treeView.onkeydown=null; };
+  return ()=>{ observer.disconnect();cancelAnimationFrame(pending);cancelAnimationFrame(frame); treeView.onkeydown=null; };
 }
 let releaseFir;
 treeView.addEventListener("click", e => {

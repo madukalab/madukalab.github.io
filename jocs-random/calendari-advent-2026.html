@@ -332,6 +332,13 @@ body {
 .door:nth-child(4n+2) { --paper:#873c4c; --ink:#fff1d2; }
 .door:nth-child(4n+3) { --paper:#295b4d; --ink:#fff1d2; }
 .door:nth-child(4n) { --paper:#bf8b59; --ink:#301d19; }
+@media (max-width:640px) {
+  /* Quatre colors per fila i per columna en cada bloc de 4 × 4. */
+  .door:is(:nth-child(16n+1), :nth-child(16n+7), :nth-child(16n+10), :nth-child(16n)) { --paper:#f0d7af; --ink:#602c2c; }
+  .door:is(:nth-child(16n+2), :nth-child(16n+8), :nth-child(16n+9), :nth-child(16n+15)) { --paper:#873c4c; --ink:#fff1d2; }
+  .door:is(:nth-child(16n+3), :nth-child(16n+5), :nth-child(16n+12), :nth-child(16n+14)) { --paper:#295b4d; --ink:#fff1d2; }
+  .door:is(:nth-child(16n+4), :nth-child(16n+6), :nth-child(16n+11), :nth-child(16n+13)) { --paper:#bf8b59; --ink:#301d19; }
+}
 .door[data-solved="true"] { --paper:#efcb87; --ink:#562f18; }
 .envelope-pocket,.envelope-lid {
   position:absolute; inset:0; border-radius:3px; pointer-events:none;

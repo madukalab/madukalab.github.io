@@ -1952,9 +1952,9 @@ function matchesChallenge(day, response) {
   if (day < 18 || day > 23) return key.split("|").some(value => normalize(value) === normalize(response));
   const words = normalize(response).replace(/['’‘ʼ.,;:!?+–-]/g, " ").trim().split(/\s+/);
   if (day === 22) {
-    const roles = words.filter(w => !/^(son|es|hi|ha|perque|eren|l|el|un|i|seu|del|de)$/.test(w))
+    const roles = words.filter(w => !/^(son|es|hi|ha|havia|perque|eren|l|el|un|i|seu|del|de)$/.test(w))
       .map(w => /^(padri|iaio|avi)$/.test(w) ? "avi" : w === "papa" ? "pare" : w);
-    return /^(avi fill pare|avi net pare)$/.test(roles.sort().join(" "));
+    return /^(avi fill pare|avi net pare|avi fill net)$/.test(roles.sort().join(" "));
   }
   if (/^(es|soc|ets)$/.test(words[0])) words.shift();
   if (/^(un|una|el|els|les|l|la|uns)$/.test(words[0])) words.shift();

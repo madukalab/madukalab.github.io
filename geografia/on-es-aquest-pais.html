@@ -226,7 +226,6 @@
     main { max-width:none; padding:0 clamp(6px,1vw,20px) 20px; }
     header { height:46px; gap:10px; margin:0; flex-wrap:nowrap; padding:0 6px; }
     h1 { margin:0; font-size:17px; color:#d5e6f4; font-weight:650; letter-spacing:-.02em; }
-    header a:last-child { font-size:14px; }
     .ranking { max-width:900px; margin:22px auto; }
     .round { display:flex; flex-wrap:nowrap; padding:6px 16px; min-height:54px; }
     .round>div:first-child { display:flex; align-items:center; gap:18px; }
@@ -486,7 +485,6 @@
     #play header {position:absolute;z-index:3;top:var(--top);left:var(--edge);margin:0;
       display:flex;gap:12px;padding:0 14px;border-radius:14px;height:48px}
     #play header .brand {font-size:21px!important;}
-    #play header a:last-child {border-left:1px solid #456077;padding-left:12px;font-size:13px;font-weight:650;}
     #play h1 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
     #play .round {top:var(--top);max-width:min(48vw,610px);}
     #play #screen,#rank-open {position:absolute;top:var(--top);right:var(--edge);
@@ -503,11 +501,6 @@
     #dock #clock {flex:1;padding:0 5px;}
     #dock #track {width:auto;}
     #dock #skip {padding:8px 18px;}
-    #dock #recap {justify-content:center;max-height:112px;overflow:auto;padding:2px 10px 10px;}
-    #dock #ranking-form {justify-content:center;padding:12px;border-top:1px solid #ffffff24;}
-    #dock #ranking-save-status {text-align:center}
-    #dock:has(#clock[hidden]):has(#continue[hidden]):has(#feedback:empty) {width:max-content;}
-    #dock:has(#clock[hidden]):has(#continue[hidden]):has(#skip[hidden]):has(#feedback:empty) {display:none;}
     #rank-dialog {position:fixed;inset:var(--top) var(--edge) auto auto;
       width:min(380px,calc(100% - 2 * var(--edge)));max-width:none;margin:0;
       max-height:calc(100% - var(--top) - var(--bottom));overflow:auto;
@@ -517,7 +510,7 @@
     #rank-close {border-radius:50%;width:36px;min-height:36px;padding:0;font-size:22px;line-height:1;}
     #rank-dialog::backdrop {background:#00122260;backdrop-filter:blur(3px);}
     @media(max-width:980px) {
-      #play header a:last-child,#rank-open span {display:none;}
+      #rank-open span {display:none;}
       #rank-open {padding:0;}
       #play .round {max-width:calc(100% - 302px);}
     }
@@ -532,26 +525,79 @@
       #dock #skip {padding:7px 10px;}
       #dock #clock {padding:0 2px;}
       #play .leaflet-left .leaflet-control {margin-bottom:calc(var(--bottom) + 66px);}
-      #dock #ranking-form {display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px;}
-      #dock #ranking-form label {display:none;}
-      #dock #ranking-save {font-size:12px;padding:6px;}
-      #dock #ranking-alias {width:100%;}
-      #dock #recap {max-height:90px}
     }
     @media(max-width:540px) {
       #play .round {top:calc(var(--top) + 51px);max-width:calc(100% - 24px);}
-      #play header a:last-child {display:block;font-size:12px;}
       #play #screen {width:42px;}
     }
     @media(max-height:500px) and (orientation:landscape) {
       #play {--top:6px;--bottom:14px}
       #play header {height:38px}
       #play .round {top:var(--top);max-width:calc(100% - 204px);}
-      #play header a:last-child {display:none;}
       #play .leaflet-left .leaflet-control {margin-bottom:var(--bottom);}
       #dock {width:min(590px,calc(100% - 124px));max-height:59%;}
       #dock .controls {padding:4px 7px;}
-      #dock #recap {max-height:55px;}
+    }
+    #dock:has(#clock[hidden]) {width:max-content;}
+    #dock:has(#clock[hidden]):has(#results-open[hidden]):has(#skip[hidden]):has(#feedback:empty) {display:none;}
+    #results-dialog {
+      width:min(484px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);
+      margin:auto;padding:22px 26px 20px;overscroll-behavior:contain;
+      border:1px solid #6da1bb;border-radius:26px;
+      background:radial-gradient(ellipse at 50% 0,#265a76 0,transparent 58%),linear-gradient(155deg,#112c44,#08182b 80%);
+      box-shadow:0 24px 80px #00101ec9,inset 0 2px 0 #ffffff17;
+    }
+    #results-dialog::backdrop {background:#00122299;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    #results-close {position:absolute;right:13px;top:13px;width:36px;min-height:36px;border-radius:50%;padding:0;font:24px/1 system-ui;}
+    .emblem {display:block;width:190px;height:auto;margin:0 auto 6px;filter:drop-shadow(0 5px 8px #08162680)}
+    #results-level {color:#bdeafa;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;}
+    #results-title {font-size:clamp(23px,5vw,33px);letter-spacing:-.04em;margin:4px 0 16px}
+    #round-trail {display:flex;justify-content:center;gap:5px;margin:0 auto 16px}
+    #round-trail span {display:grid;place-items:center;width:clamp(20px,6.6vw,32px);aspect-ratio:1;border-radius:8px;
+      background:#543040;color:#ffaba8;border:1px solid #ae505d;font:bold 17px/1 system-ui}
+    #round-trail .yes {background:#104941;color:#81ffce;border-color:#28b888}
+    #summary {display:flex;justify-content:center;align-items:center;margin-bottom:18px;border:1px solid #31516b;
+      border-radius:15px;background:#05142699;padding:14px 0;}
+    #summary div {flex:1;color:#c0d8e6;font-size:12px;font-weight:600;}
+    #summary div+div {border-left:1px solid #31516b}
+    #summary strong {display:block;color:white;font-size:clamp(19px,4vw,25px);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.2}
+    #summary #earned {color:#79f4bf}
+    #summary #overall {color:#ffda74}
+    #results-dialog #continue {width:100%;font-size:18px;min-height:49px;box-shadow:0 4px #209375;outline-offset:5px;
+      background:linear-gradient(#94ffd2,#53e7b0);margin-bottom:5px;border-radius:13px}
+    #results-dialog #continue::after {content:" →"}
+    #results-dialog #continue:active {transform:translateY(3px);box-shadow:none}
+    #results-dialog #review {margin-top:9px;width:100%}
+    #misses summary {cursor:pointer;font-size:14px;color:#ffb6b0;font-weight:700;padding:12px 0 2px}
+    #misses #recap {padding:10px 0 0;justify-content:center;max-height:136px;overflow:auto}
+    #misses button {font-size:13px;padding:5px 9px;min-height:36px}
+    #results-dialog #ranking-form {padding:16px 0 0;display:grid;grid-template-columns:1fr auto;border-top:1px solid #34516a;margin-top:14px}
+    #results-dialog #ranking-form label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #results-dialog #ranking-alias {min-width:0;width:100%}
+    #results-dialog #ranking-save {color:#e5f3fd;background:#203d57;border-color:#476683;font-size:14px}
+    #results-dialog #ranking-save-status {padding:10px 0 0;font-size:14px;}
+    @keyframes medal-in {0%{opacity:0;transform:scale(.4) translateY(-20px)}70%{transform:scale(1.09)}100%{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:no-preference) {
+      #results-dialog[open] .emblem {animation:medal-in .45s ease-out both}
+      #results-dialog[open] #round-trail span {animation:medal-in .27s var(--delay) ease-out both}
+    }
+    @media(max-width:480px),(max-height:580px) {
+      #results-dialog {padding:14px;border-radius:19px}
+      .emblem {width:135px}
+      #results-title {margin:3px 0 10px}
+      #round-trail {gap:3px;margin-bottom:10px}
+      #round-trail span {font-size:14px;border-radius:6px}
+      #summary {padding:11px 0;margin-bottom:12px}
+      #summary div {font-size:10px}
+      #results-dialog #ranking-save {padding:6px 9px;font-size:12px}
+    }
+    @media(max-height:440px) {
+      .emblem {display:none}
+      #results-title {font-size:22px}
+      #round-trail span {width:21px}
+      #results-dialog #continue {min-height:40px;padding:5px}
+      #results-dialog #ranking-form {padding-top:8px;margin-top:6px}
+      #summary {padding:5px 0}
     }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -563,7 +609,6 @@
     <header>
       <a class="brand maduka-wordmark" href="../">MADUKA</a>
       <h1>On és aquest país?</h1>
-      <a href="./">← Geografia</a>
     </header>
 
 
@@ -608,17 +653,46 @@
         <p id="feedback" role="status"></p>
         <button id="retry" hidden>Reintenta-ho</button>
         <button id="skip" type="button" hidden>Passa</button>
-        <button id="review" type="button" hidden>Repassem els errors</button>
-        <button id="continue" class="primary" type="button" hidden>Ronda següent</button>
+        <button id="results-open" hidden>Resultats</button>
       </div>
-      <div id="recap" hidden></div>
+      </div>
+      <dialog id="results-dialog" aria-labelledby="results-title">
+        <button type="button" aria-label="Tanca els resultats" id="results-close">×</button>
+        <svg class="emblem" viewBox="0 0 240 102" aria-hidden="true">
+          <defs>
+            <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5a6"/><stop offset=".52" stop-color="#ffd151"/><stop offset="1" stop-color="#f69221"/></linearGradient>
+            <g id="wing" fill="url(#gold)" stroke="#ffdda0" stroke-linejoin="round">
+              <path d="M92 33H13l13 13h63ZM90 51H34l12 11h49ZM95 67H57l15 10h31Z"/>
+            </g>
+          </defs>
+          <use href="#wing"/><use href="#wing" transform="translate(240 0) scale(-1 1)"/>
+          <path d="M120 4 161 27V72L120 97 79 72V27Z" fill="#ae5919" stroke="#ffe59a" stroke-width="2"/>
+          <path d="M120 7 158 29V69L120 92 82 69V29Z" fill="#193855" stroke="url(#gold)" stroke-width="6"/>
+          <path d="M120 18 130 38 153 41 136 57 140 79 120 68 100 79 104 57 87 41 110 38Z" fill="url(#gold)" stroke="#fff1a7" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M120 18V51L110 38 87 41ZM120 51 153 41 136 57ZM120 51V68L100 79Z" fill="#fff9cd" opacity=".58"/>
+          <path d="M62 7l2 8 8 2-8 2-2 8-2-8-8-2 8-2ZM179 12l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" fill="#fff4b1"/>
+        </svg>
+        <div id="results-level"></div>
+        <h2 id="results-title"></h2>
+        <div id="round-trail" aria-hidden="true"></div>
+        <div id="summary">
+          <div><strong id="hit-count"></strong>Encerts</div>
+          <div id="round-earned"><strong id="earned"></strong>Punts de ronda</div>
+          <div id="total-earned"><strong id="overall"></strong>Punts totals</div>
+        </div>
+        <button id="continue" type="button" class="primary" autofocus hidden></button>
+        <button id="review" type="button" hidden>Repassem els errors</button>
+        <details id="misses">
+          <summary></summary>
+          <div id="recap" hidden></div>
+        </details>
       <form id="ranking-form" hidden>
         <label for="ranking-alias">Àlies</label>
         <input id="ranking-alias" name="alias" required maxlength="24" minlength="2" autocomplete="off" placeholder="El teu àlies de joc">
         <button id="ranking-save" type="submit" class="primary">Registra la puntuació</button>
       </form>
       <p id="ranking-save-status" role="status"></p>
-      </div>
+    </dialog>
   <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
     <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
       <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
@@ -687,6 +761,7 @@
           recap.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
           for (const item of missed) layers.get(item.code).setStyle(wrong);
           layers.get(result.code).setStyle({...wrong,weight:3,color:"#8e2636"}).bringToFront();
+          resultDialog.close();
           focusCountry(result.code);
           map.getContainer().scrollIntoView({block:"nearest"});
         };
@@ -1097,6 +1172,8 @@
     }
 
     function showRoundIntro(direct = false) {
+      resultDialog.close();
+      reopen.hidden = true;
       phase = "intro";
       restoreView();
       recap.hidden = true;
@@ -1339,6 +1416,57 @@
       confettiTimer = setTimeout(clearConfetti, 3000);
     }
 
+    const resultDialog = document.getElementById("results-dialog");
+    const reopen = document.getElementById("results-open");
+    const misses = document.getElementById("misses");
+    const numberFormat = new Intl.NumberFormat("ca-ES",{useGrouping:"always"});
+    let countFrame;
+    function openResults() {
+      if (rankingDialog.open) rankingDialog.close();
+      resultDialog.showModal();
+      resultDialog.scrollTop = 0;
+    }
+    reopen.onclick = openResults;
+    document.getElementById("results-close").onclick = () => resultDialog.close();
+
+    function presentResults() {
+      const current = results.slice(roundStart);
+      const hits = current.filter(r => r.hit).length;
+      const gained = current.reduce((sum,r) => sum+r.points,0);
+      const total = totalPoints();
+      document.getElementById("results-level").textContent = levelLabel.textContent;
+      document.getElementById("results-title").textContent =
+        phase === "round-end" && !reviewing && hits === current.length ? "Ronda perfecta!" : question.textContent;
+      document.getElementById("hit-count").textContent = phase === "finished" ? results.filter(r => r.hit).length + "/" + results.length : hits + "/" + current.length;
+      document.getElementById("round-trail").replaceChildren(...current.map((r,i) => {
+        const cell = document.createElement("span");
+        cell.className = r.hit ? "yes" : "no";
+        cell.textContent = r.hit ? "✓" : "×";
+        cell.style.setProperty("--delay",(120+i*42)+"ms");
+        return cell;
+      }));
+      document.getElementById("round-earned").hidden = reviewing;
+      document.getElementById("total-earned").hidden = reviewing;
+      const earned = document.getElementById("earned");
+      const overall = document.getElementById("overall");
+      const start = performance.now();
+      function count(now) {
+        const fraction = reducedMotion.matches || !gained ? 1 : Math.min(1,Math.max(0,(now-start)/820));
+        const value = Math.round(gained*(1-(1-fraction)**3));
+        earned.textContent = "+" + numberFormat.format(value);
+        overall.textContent = numberFormat.format(total-gained+value);
+        if (fraction < 1) countFrame = requestAnimationFrame(count);
+      }
+      cancelAnimationFrame(countFrame);
+      count(start);
+      misses.open = false;
+      misses.hidden = recap.hidden;
+      const n = recap.childElementCount;
+      misses.querySelector("summary").textContent = n===1 ? "1 país pendent" : n+" països pendents";
+      reopen.hidden = false;
+      openResults();
+    }
+
     function finishRound() {
       clearTimeout(answerTimer);
       effects.clearLayers();
@@ -1379,6 +1507,7 @@
       continueButton.hidden = false;
       updateStats();
 
+      presentResults();
       if (roundHits === questions.length) celebrate();
     }
 
@@ -1494,7 +1623,7 @@
     };
     document.addEventListener("fullscreenchange",() => setExpanded(document.fullscreenElement === play));
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && !rankingDialog.open && !document.fullscreenElement) setExpanded(false);
+      if (e.key === "Escape" && !resultDialog.open && !rankingDialog.open && !document.fullscreenElement) setExpanded(false);
     });
 
     new ResizeObserver(() => {

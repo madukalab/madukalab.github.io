@@ -467,12 +467,99 @@
     .dense .pin-land:not(.fresh) {scale:.42;}
     .dense.near .pin-land:not(.fresh) {scale:.77;}
     @media(max-width:720px) { #question {font-size:clamp(14px,4.2vw,17px);} }
+    /* Vista de joc */
+    html,body {height:100%;overflow:hidden;}
+    main {display:block;max-width:none;padding:0;}
+    #play,body.expanded #play {
+      position:fixed;inset:0;height:100vh;height:100dvh;border:0;border-radius:0;
+      width:100%;overflow:hidden;isolation:isolate;
+      --edge:clamp(10px,1.35vw,22px);
+      --top:max(var(--edge),env(safe-area-inset-top));
+      --bottom:max(22px,env(safe-area-inset-bottom));
+    }
+    #play .map-frame,#play #map,body.expanded #play #map,body.expanded #play:has(#continue:not([hidden])) #map {
+      width:100%;height:100%;min-height:0;
+    }
+    #play header, #play #screen, #rank-open, #dock, #play .round {
+      background:#092137f5;border:1px solid #ffffff50;box-shadow:0 4px 14px #03294240;
+    }
+    #play header {position:absolute;z-index:3;top:var(--top);left:var(--edge);margin:0;
+      display:flex;gap:12px;padding:0 14px;border-radius:14px;height:48px}
+    #play header .brand {font-size:21px!important;}
+    #play header a:last-child {border-left:1px solid #456077;padding-left:12px;font-size:13px;font-weight:650;}
+    #play h1 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+    #play .round {top:var(--top);max-width:min(48vw,610px);}
+    #play #screen,#rank-open {position:absolute;top:var(--top);right:var(--edge);
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      height:48px;min-width:48px;border-radius:14px;padding:0;font-size:14px;}
+    #play #screen span {display:none;}
+    #rank-open {right:calc(var(--edge) + 56px);z-index:3;padding:0 14px;}
+    #rank-open svg {width:23px;color:#ffd271;}
+    #play .leaflet-left .leaflet-control {margin:0 0 var(--bottom) var(--edge);}
+    #dock {position:absolute;z-index:2;bottom:var(--bottom);left:50%;transform:translateX(-50%);
+      width:min(660px,calc(100% - 150px));border-radius:20px;max-height:55%;overflow:auto;overscroll-behavior:contain}
+    #dock .controls {padding:10px 12px;gap:10px;justify-content:center;min-height:0;flex-wrap:wrap}
+    #dock .controls:has(#clock:not([hidden])) {display:flex;flex-wrap:nowrap;background:none;border:0;}
+    #dock #clock {flex:1;padding:0 5px;}
+    #dock #track {width:auto;}
+    #dock #skip {padding:8px 18px;}
+    #dock #recap {justify-content:center;max-height:112px;overflow:auto;padding:2px 10px 10px;}
+    #dock #ranking-form {justify-content:center;padding:12px;border-top:1px solid #ffffff24;}
+    #dock #ranking-save-status {text-align:center}
+    #dock:has(#clock[hidden]):has(#continue[hidden]):has(#feedback:empty) {width:max-content;}
+    #dock:has(#clock[hidden]):has(#continue[hidden]):has(#skip[hidden]):has(#feedback:empty) {display:none;}
+    #rank-dialog {position:fixed;inset:var(--top) var(--edge) auto auto;
+      width:min(380px,calc(100% - 2 * var(--edge)));max-width:none;margin:0;
+      max-height:calc(100% - var(--top) - var(--bottom));overflow:auto;
+      padding:0 14px 14px;text-align:left;overscroll-behavior:contain;}
+    #rank-dialog .rank-head {position:sticky;top:0;padding:14px 0;background:#152b40;z-index:1;}
+    #rank-dialog #ranking-list {margin-top:0;}
+    #rank-close {border-radius:50%;width:36px;min-height:36px;padding:0;font-size:22px;line-height:1;}
+    #rank-dialog::backdrop {background:#00122260;backdrop-filter:blur(3px);}
+    @media(max-width:980px) {
+      #play header a:last-child,#rank-open span {display:none;}
+      #rank-open {padding:0;}
+      #play .round {max-width:calc(100% - 302px);}
+    }
+    @media(max-width:720px) {
+      #play header {height:40px;padding:0 9px;border-radius:11px;}
+      #play header .brand {font-size:16px!important;}
+      #play #screen,#rank-open {height:42px;min-width:42px;border-radius:12px;}
+      #rank-open {right:calc(var(--edge) + 49px);}
+      #play .round {left:50%;max-width:calc(100% - 224px);}
+      #dock {width:calc(100% - 20px);border-radius:15px;}
+      #dock .controls {padding:6px;gap:6px;}
+      #dock #skip {padding:7px 10px;}
+      #dock #clock {padding:0 2px;}
+      #play .leaflet-left .leaflet-control {margin-bottom:calc(var(--bottom) + 66px);}
+      #dock #ranking-form {display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px;}
+      #dock #ranking-form label {display:none;}
+      #dock #ranking-save {font-size:12px;padding:6px;}
+      #dock #ranking-alias {width:100%;}
+      #dock #recap {max-height:90px}
+    }
+    @media(max-width:540px) {
+      #play .round {top:calc(var(--top) + 51px);max-width:calc(100% - 24px);}
+      #play header a:last-child {display:block;font-size:12px;}
+      #play #screen {width:42px;}
+    }
+    @media(max-height:500px) and (orientation:landscape) {
+      #play {--top:6px;--bottom:14px}
+      #play header {height:38px}
+      #play .round {top:var(--top);max-width:calc(100% - 204px);}
+      #play header a:last-child {display:none;}
+      #play .leaflet-left .leaflet-control {margin-bottom:var(--bottom);}
+      #dock {width:min(590px,calc(100% - 124px));max-height:59%;}
+      #dock .controls {padding:4px 7px;}
+      #dock #recap {max-height:55px;}
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
 
 <body>
   <main>
+    <section id="play" class="game" aria-label="Joc del mapamundi">
     <header>
       <a class="brand maduka-wordmark" href="../">MADUKA</a>
       <h1>On és aquest país?</h1>
@@ -481,7 +568,10 @@
 
 
 
-    <section id="play" class="game" aria-label="Joc del mapamundi">
+      <button id="rank-open" aria-label="Classificació" aria-haspopup="dialog" aria-controls="rank-dialog" title="Classificació">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></svg>
+        <span>Classificació</span>
+      </button>
       <div class="map-frame">
         <div id="map" role="region" aria-label="Mapamundi interactiu"></div>
       <div class="round" title="Arrossega per moure el marcador">
@@ -507,6 +597,7 @@
         <div id="confetti" aria-hidden="true"></div>
       </div>
 
+      <div id="dock">
       <div class="controls">
         <div id="clock" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/></svg>
@@ -527,6 +618,7 @@
         <button id="ranking-save" type="submit" class="primary">Registra la puntuació</button>
       </form>
       <p id="ranking-save-status" role="status"></p>
+      </div>
   <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
     <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
       <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
@@ -538,16 +630,17 @@
     <button id="start-round" type="button" class="primary" autofocus>Comença</button>
   </dialog>
 
-    </section>
-    <section class="game ranking" aria-labelledby="ranking-title">
+    <dialog id="rank-dialog" class="game ranking" aria-labelledby="ranking-title">
       <div class="rank-head">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></svg>
         <h2 id="ranking-title">Classificació</h2>
         <button id="refresh" title="Actualitza la classificació" aria-label="Actualitza la classificació"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
+        <button id="rank-close" type="button" aria-label="Tanca la classificació" autofocus>×</button>
       </div>
       <p id="ranking-status" role="status"></p>
       <ol id="ranking-list" aria-labelledby="ranking-title"></ol>
       <button id="more-scores" aria-controls="ranking-list" hidden></button>
+    </dialog>
     </section>
   </main>
 
@@ -1003,7 +1096,7 @@
       }));
     }
 
-    function showRoundIntro() {
+    function showRoundIntro(direct = false) {
       phase = "intro";
       restoreView();
       recap.hidden = true;
@@ -1031,7 +1124,8 @@
       introTitle.textContent = label;
       introInfo.textContent = `${description} · ${count}`;
       play.scrollTop = 0;
-      intro.showModal();
+      if (direct) enterRound();
+      else intro.showModal();
     }
 
     function showQuestion() {
@@ -1045,6 +1139,7 @@
 
       counter.textContent = reviewing ? `Repàs ${questionIndex+1}/${questions.length}` : `País ${results.length+1}`;
       beginTime();
+      if (rankingDialog.open) pauseForRanking();
       document.querySelector(".pin.fresh")?.classList.remove("fresh");
       document.body.classList.add("playing");
       skip.hidden = false;
@@ -1074,7 +1169,7 @@
 
       // En vertical, una vista inicial més propera.
       if (map.getSize().y > map.getSize().x * 1.1) {
-        map.setView([14,-6], map.getMinZoom() + .75, {animate:false});
+        map.setView([23,0], map.getMinZoom() + 1.15, {animate:false});
       }
       results = [];
       streak = 0;
@@ -1289,14 +1384,15 @@
 
     intro.addEventListener("cancel", event => event.preventDefault());
 
-    startRoundButton.addEventListener("click", () => {
+    function enterRound() {
       if (phase !== "intro") return;
-      intro.close();
+      if (intro.open) intro.close();
       showQuestion();
-      document.querySelector(".game").scrollIntoView({block:"nearest"});
+
       map.getContainer().focus({ preventScroll: true });
       map.getContainer().classList.add("initial-focus");
-    });
+    }
+    startRoundButton.addEventListener("click",enterRound);
 
     document.getElementById("retry").onclick = () => location.reload();
     skip.addEventListener("click", () => answer(null, null));
@@ -1307,7 +1403,7 @@
       } else if (phase === "round-end") {
         clearConfetti();
         levelIndex++;
-        showRoundIntro();
+        showRoundIntro(true);
       }
     });
 
@@ -1321,7 +1417,34 @@
     const panel = play.querySelector(".round");
     const frame = play.querySelector(".map-frame");
     const screenButton = document.getElementById("screen");
-    const bar = play.querySelector(".controls");
+    const rankingDialog = document.getElementById("rank-dialog");
+    let pausedAt = null;
+    function pauseForRanking() {
+      if (phase !== "question" || reviewing || pausedAt !== null) return;
+      pausedAt = performance.now();
+      cancelAnimationFrame(tick);
+      clearTimeout(deadlineTimer);
+    }
+    document.getElementById("rank-open").onclick = () => {
+      rankingDialog.showModal();
+      pauseForRanking();
+    };
+    document.getElementById("rank-close").onclick = () => rankingDialog.close();
+    rankingDialog.addEventListener("click",event => {
+      if (event.target !== rankingDialog) return;
+      const rect = rankingDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) rankingDialog.close();
+    });
+    rankingDialog.addEventListener("close",() => {
+      if (pausedAt === null) return;
+      startedAt += performance.now()-pausedAt;
+      pausedAt = null;
+      if (phase === "question" && !reviewing) {
+        runClock();
+        checkDeadline();
+      }
+    });
     let drag = null;
 
     function placePanel(x,y) {
@@ -1356,6 +1479,7 @@
       screenButton.querySelector("span").textContent = active ? "Surt" : label;
       play.scrollTop = 0;
     }
+    screenButton.hidden = !play.requestFullscreen || !document.fullscreenEnabled;
     screenButton.onclick = async () => {
       if (document.fullscreenElement === play) {
         await document.exitFullscreen();
@@ -1370,11 +1494,9 @@
     };
     document.addEventListener("fullscreenchange",() => setExpanded(document.fullscreenElement === play));
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && !document.fullscreenElement) setExpanded(false);
+      if (e.key === "Escape" && !rankingDialog.open && !document.fullscreenElement) setExpanded(false);
     });
-    new ResizeObserver(() => {
-      play.style.setProperty("--bar",bar.offsetHeight+"px");
-    }).observe(bar);
+
     new ResizeObserver(() => {
       panel.removeAttribute("style");
       if (map && map.getZoom() != null) map.invalidateSize({animate:false});
@@ -1385,8 +1507,10 @@
 
     function atlasPadding() {
       const h = map.getSize().y;
-      const top = h < 380 ? 54 : innerWidth <= 900 ? 76 : 88;
-      return {paddingTopLeft:[10,top],paddingBottomRight:[10,12],animate:false};
+      const compact = h <= 500 && innerWidth > h;
+      const top = compact ? 62 : innerWidth <= 540 ? 130 : innerWidth <= 900 ? 74 : 92;
+      const bottom = compact ? 68 : 90;
+      return {paddingTopLeft:[10,top],paddingBottomRight:[10,bottom],animate:false};
     }
 
     // Projecció cilíndrica de Miller. La inversa manté les coordenades dels clics i les xinxetes.
@@ -1439,12 +1563,12 @@
         map.setMinZoom(map.getZoom());
         map.on("zoomend", () => map.getContainer().classList.toggle("near",map.getZoom() >= 3));
         map.on("dragend keyup zoomend", () => {
-          map.panInsideBounds([[-75,-190],[145,190]], {animate:false});
+          map.panInsideBounds([[-90,-190],[105,190]], {animate:false});
         });
         map.on("resize", () => {
           const wasWorld = map.getZoom() === map.getMinZoom();
           map.setMinZoom(-2);
-          const minimum = map.getBoundsZoom(worldBounds,false,L.point(20,atlasPadding().paddingTopLeft[1]+12));
+          const minimum = map.getBoundsZoom(worldBounds,false,L.point(20,atlasPadding().paddingTopLeft[1]+atlasPadding().paddingBottomRight[1]));
           map.setMinZoom(minimum);
           if (wasWorld) showWorld();
         });
@@ -1498,16 +1622,8 @@
       }
     }
 
-    new IntersectionObserver(([entry]) => {
-      document.body.classList.toggle("show-mat", !entry.isIntersecting);
-      const mat = document.getElementById("maduka-mat");
-      if (mat) mat.inert = entry.isIntersecting;
-    }).observe(document.querySelector(".map-frame"));
     load();
     loadRanking();
   </script>
-<script src="/mat.js?v=20261208mobile" defer></script>
-<footer style="text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.65;padding:16px 12px;flex-shrink:0">MADUKA - Materials Educatius oberts</footer>
 </body>
 </html>
-

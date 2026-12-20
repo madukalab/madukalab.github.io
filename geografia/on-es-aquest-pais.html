@@ -207,6 +207,50 @@
     .ranking td { overflow-wrap: anywhere; }
     .ranking tbody tr:nth-child(-n+3) { color: #72f0be; }
     #ranking-save:disabled { opacity: .55; cursor: default; }
+    main { padding-top: 12px; }
+    header { margin-bottom: 8px; }
+    h1 { font-size: clamp(21px, 3vw, 32px); margin-bottom: 10px; letter-spacing: -.035em; }
+    #intro-info { color:#72f0be; font-weight:750; margin:8px 0; }
+    #guide { color:#c8dbe9; margin:12px auto 22px; max-width:32ch; }
+    #start-round { width:100%; min-height:50px; }
+    #question { font-size:clamp(21px, 3vw, 34px); letter-spacing:-.025em; }
+    #score { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+    #map { height:clamp(275px, calc(100svh - 285px), 680px); }
+    .tools { position:absolute; top:10px; right:10px; z-index:500; display:flex; gap:5px; }
+    .tools button, .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a.leaflet-disabled {
+      background:#10243a; color:white; border-color:#476683;
+    }
+    .leaflet-touch .leaflet-bar a { width:40px;height:40px;line-height:40px; }
+    .leaflet-bar a.leaflet-disabled { color:#7891a4; }
+    .tools button { font-size:14px; padding:6px 12px; }
+    #pins-toggle[aria-pressed=true] { color:#72f0be; }
+    #pins-toggle[aria-pressed=false] { text-decoration:line-through; }
+    #recap { display:flex; gap:6px; flex-wrap:wrap; padding:0 16px 16px; }
+    #recap strong { width:100%; color:#ffcb63; }
+    #recap button[aria-pressed=true] { background:#ffcb63; color:#10243a; }
+    .controls { min-height:68px; }
+    body:not(.show-mat) #maduka-mat { translate: 120vw 0; }
+    .playing .leaflet-marker-pane .pin-land { opacity:.76; scale:.76; }
+    @media(max-width:720px) {
+      main { padding:8px; }
+      header { margin-bottom:4px; }
+      h1 { margin-bottom:6px; }
+      .game { border-radius:14px; }
+      .round, .controls { padding:9px 10px; gap:5px; }
+      .round { display:grid; grid-template-columns:1fr; }
+      .stats { gap:8px; justify-content:space-between; }
+      #level { margin:0; font-size:12px; }
+      #counter, #streak { font-size:12px; }
+      #score { font-size:15px; }
+      #progress { padding:0 10px 8px; gap:3px; }
+      #map { height:clamp(240px,calc(100svh - 280px),560px); }
+      #feedback { flex:1 1 135px; font-size:14px; line-height:1.3; }
+      .tools button, .controls button { padding:7px 10px; font-size:14px; }
+      #ranking-form { padding:0 10px 12px; }
+      #ranking-alias { min-width:0; flex:1 1 150px; }
+      #ranking-save { width:100%; }
+      .controls { min-height:68px; }
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -237,16 +281,22 @@
 
       <div class="map-frame">
         <div id="map" role="region" aria-label="Mapamundi interactiu"></div>
+        <div class="tools">
+          <button id="world" type="button" hidden>◎ Món</button>
+          <button id="pins-toggle" aria-pressed="true" hidden>Xinxetes</button>
+        </div>
         <div id="confetti" aria-hidden="true"></div>
       </div>
 
       <div class="controls">
         <p id="feedback" role="status">Carregant les fronteres dels països…</p>
-        <button id="world" type="button" hidden>Vista del món</button>
+        <button id="next" type="button" class="primary" hidden>Següent →</button>
+        <button id="retry" hidden>Reintenta-ho</button>
         <button id="skip" type="button" hidden>Passa</button>
         <button id="review" type="button" hidden>Repassem els errors</button>
         <button id="continue" class="primary" type="button" hidden>Ronda següent</button>
       </div>
+      <div id="recap" hidden></div>
       <form id="ranking-form" hidden>
         <label for="ranking-alias">Àlies</label>
         <input id="ranking-alias" name="alias" required maxlength="24" minlength="2" autocomplete="off" placeholder="El teu àlies de joc">
@@ -259,7 +309,7 @@
       <p id="ranking-status" role="status"></p>
       <table aria-labelledby="ranking-title">
         <thead>
-          <tr><th scope="col">Àlies</th><th scope="col">Punts</th></tr>
+          <tr><th scope="col">Lloc</th><th scope="col">Àlies</th><th scope="col">Punts</th></tr>
         </thead>
         <tbody id="ranking-rows"></tbody>
       </table>
@@ -267,8 +317,13 @@
   </main>
 
   <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
+    <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
+      <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
+      <path d="M46 34Q33 20 33 14a13 13 0 1 1 26 0q0 6-13 20" fill="#ffb562" stroke="#162b40"/><circle cx="46" cy="14" r="4" fill="#162b40" stroke="none"/>
+    </svg>
     <h2 id="intro-title"></h2>
     <p id="intro-info"></p>
+    <p id="guide"></p>
     <button id="start-round" type="button" class="primary" autofocus>Comença</button>
   </dialog>
 
@@ -277,7 +332,54 @@
     const mapUrl = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
     const questionsPerRound = 10;
     const hitDelay = 1500;
-    const correctionDelay = 2400;
+    const nextButton = document.getElementById("next");
+    const pinToggle = document.getElementById("pins-toggle");
+    const recap = document.getElementById("recap");
+    let previousView;
+    const worldBounds = [[-58,-180],[84,180]];
+
+    function focusCountry(code) {
+      // Tria el polígon principal per evitar enquadraments transoceànics.
+      const geometry = layers.get(code).feature.geometry;
+      const parts = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+      function area([ring]) {
+        return Math.abs(ring.slice(1).reduce((sum,[x,y],i) =>
+          sum + ring[i][0]*y - x*ring[i][1], 0));
+      }
+      const main = parts.reduce((a,b) => area(a) > area(b) ? a : b);
+      const bounds = L.latLngBounds(main[0].map(([lng,lat]) => [lat,lng]));
+      map.fitBounds(bounds.pad(.65), {maxZoom: 6, animate: false, padding: [12,12]});
+    }
+
+    function restoreView() {
+      if (previousView) map.setView(previousView.center, previousView.zoom, {animate:false});
+      previousView = null;
+    }
+
+    function showRecap() {
+      recap.replaceChildren();
+      const missed = results.slice(phase === "finished" ? 0 : roundStart).filter(r => !r.hit);
+      recap.hidden = !missed.length;
+      if (!missed.length) return;
+      const title = document.createElement("strong");
+      title.textContent = "Localitza al mapa els països que t’han faltat";
+      recap.append(title);
+      for (const result of missed) {
+        const button = document.createElement("button");
+        button.textContent = nameOf(result.code);
+        button.setAttribute("aria-pressed","false");
+        button.onclick = () => {
+          if (!previousView) previousView = {center:map.getCenter(), zoom:map.getZoom()};
+          recap.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+          for (const item of missed) layers.get(item.code).setStyle(land);
+          layers.get(result.code).setStyle({...correct,fillColor:"#ffcb63"}).bringToFront();
+          focusCountry(result.code);
+          feedback.textContent = nameOf(result.code) + " · En groc al mapa";
+          map.getContainer().scrollIntoView({block:"nearest"});
+        };
+        recap.append(button);
+      }
+    }
     const fallingPinDelay = 700;
 
     const levels = [
@@ -340,9 +442,9 @@
     let rankingBusy = false;
 
     function renderRanking(entries) {
-      rankingRows.replaceChildren(...entries.slice(0, 20).map(entry => {
+      rankingRows.replaceChildren(...entries.slice(0, 20).map((entry, index) => {
         const row = document.createElement("tr");
-        for (const value of [entry.alias, entry.points]) {
+        for (const value of [index + 1, entry.alias, entry.points]) {
           row.insertCell().textContent = value;
         }
         return row;
@@ -371,13 +473,23 @@
       return entries;
     }
 
+    async function timedFetch(url, options, timeout = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        return await fetch(url, {...options, signal:controller.signal});
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function getRanking(entry) {
       if (!rankingUrl) return entry ? localScore(entry) : localRanking();
       const options = entry ? {
         method: "POST",
         body: new URLSearchParams({ alias: entry.alias, points: String(entry.points) })
       } : { cache: "no-store" };
-      const response = await fetch(rankingUrl, options);
+      const response = await timedFetch(rankingUrl, options);
       if (!response.ok) throw new Error("HTTP " + response.status);
       const data = await response.json();
       if (!data.ok || !Array.isArray(data.entries)) throw new Error("Resposta de classificació incorrecta");
@@ -412,13 +524,13 @@
       rankingSaveStatus.textContent = "Desant la puntuació…";
       try {
         renderRanking(await getRanking(entry));
-        if (pendingScore === submission) {
-          pendingScore = null;
-          rankingForm.hidden = true;
-        }
+        rankingStatus.textContent = "Classificació actualitzada.";
+        if (pendingScore !== submission) return;
+        pendingScore = null;
+        rankingForm.hidden = true;
         rankingSaveStatus.textContent = "S’ha desat la millor puntuació d’aquest àlies.";
       } catch {
-        rankingSaveStatus.textContent = "No s’ha pogut desar la puntuació. Torna-ho a provar.";
+        if (pendingScore === submission) rankingSaveStatus.textContent = "No s’ha pogut confirmar el registre. Torna-ho a provar.";
       } finally {
         rankingBusy = false;
         rankingSave.disabled = false;
@@ -437,7 +549,7 @@
 
     function showWorld() {
       map.stop();
-      map.fitBounds([[-58, -180], [84, 180]], {
+      map.fitBounds(worldBounds, {
         padding: [12, 12],
         animate: false
       });
@@ -460,8 +572,8 @@
 
     function updateStats() {
       const roundResults = results.slice(roundStart);
-      score.textContent = `${results.filter(result => result.hit).length * 100} punts`;
-      streakBadge.textContent = `🔥 Ratxa ×${streak}`;
+      score.textContent = reviewing ? "Repàs" : `${results.filter(result => result.hit).length * 100} punts`;
+      streakBadge.textContent = `🔥 Ratxa de ${streak}`;
       streakBadge.hidden = streak < 3 || phase === "finished";
 
       progress.replaceChildren(...questions.map((_, index) => {
@@ -480,6 +592,8 @@
 
     function showRoundIntro() {
       phase = "intro";
+      restoreView();
+      recap.hidden = true;
       pendingScore = null;
       rankingForm.hidden = true;
       rankingSaveStatus.textContent = "";
@@ -503,6 +617,9 @@
 
       introTitle.textContent = label;
       introInfo.textContent = `${description} · ${count}`;
+      document.getElementById("guide").textContent = reviewing
+        ? "Practica els països que t’han faltat. El repàs no compta per a la classificació."
+        : "Cada encert suma 100 punts. Amplia el mapa per trobar els països més petits.";
       intro.showModal();
     }
 
@@ -513,10 +630,13 @@
 
       const country = document.createElement("strong");
       country.textContent = nameOf(questions[questionIndex]);
-      question.replaceChildren("Troba al mapa · ", country);
+      question.replaceChildren(country);
 
       counter.textContent = `Pregunta ${questionIndex + 1}/${questions.length}`;
-      feedback.textContent = "Clica el país. Pots arrossegar el mapa i fer zoom amb la roda.";
+      feedback.textContent = matchMedia("(pointer: coarse)").matches
+        ? "Toca el país. Amplia el mapa amb dos dits."
+        : "Clica el país. Arrossega el mapa o amplia’l amb la roda.";
+      document.body.classList.add("playing");
       skip.hidden = false;
       continueButton.hidden = true;
       updateStats();
@@ -532,7 +652,11 @@
       rankingForm.hidden = true;
       clearTimeout(answerTimer);
       clearConfetti();
+      previousView = null;
+      if (!map.hasLayer(pins)) pins.addTo(map);
+      pinToggle.setAttribute("aria-pressed","true");
       pins.clearLayers();
+      pinToggle.hidden = true;
       effects.clearLayers();
       countries.setStyle(land);
       showWorld();
@@ -590,6 +714,8 @@
     function advanceQuestion() {
       if (phase !== "answer") return;
 
+      nextButton.hidden = true;
+      restoreView();
       if (questionIndex + 1 === questions.length) {
         finishRound();
       } else {
@@ -617,7 +743,8 @@
       if (hit) {
         target.setStyle(correct).bringToFront();
         addPin(position, true);
-        addPoints(position);
+        pinToggle.hidden = false;
+        if (!reviewing) addPoints(position);
         feedback.textContent = `Correcte! Has trobat ${targetName}.`;
         answerTimer = setTimeout(advanceQuestion, hitDelay);
         return;
@@ -631,7 +758,10 @@
           : `El país correcte és ${targetName}, en verd al mapa.`;
 
         target.setStyle(correct).bringToFront();
-        answerTimer = setTimeout(advanceQuestion, correctionDelay);
+        previousView = {center:map.getCenter(), zoom:map.getZoom()};
+        focusCountry(targetCode);
+        nextButton.textContent = questionIndex + 1 === questions.length ? "Resultats →" : "Següent →";
+        nextButton.hidden = false;
       }
 
       if (position && !reducedMotion.matches) {
@@ -705,13 +835,15 @@
 
         counter.textContent = `${hits} de ${results.length} encerts`;
         feedback.textContent = hits
-          ? "Cada xinxeta clavada al mapa marca un encert."
+          ? "Els països en verd són els que has encertat."
           : "Pots tornar a buscar els països amb el botó de repàs.";
 
         review.hidden = perfect;
         continueButton.textContent = "Nova partida";
       }
 
+      document.body.classList.remove("playing");
+      showRecap();
       continueButton.hidden = false;
       updateStats();
 
@@ -724,9 +856,17 @@
       if (phase !== "intro") return;
       intro.close();
       showQuestion();
-      question.focus({ preventScroll: true });
+      document.querySelector(".game").scrollIntoView({block:"nearest"});
+      map.getContainer().focus({ preventScroll: true });
     });
 
+    nextButton.addEventListener("click", advanceQuestion);
+    document.getElementById("retry").onclick = () => location.reload();
+    pinToggle.onclick = () => {
+      if (map.hasLayer(pins)) map.removeLayer(pins);
+      else pins.addTo(map);
+      pinToggle.setAttribute("aria-pressed", String(map.hasLayer(pins)));
+    };
     world.addEventListener("click", showWorld);
     skip.addEventListener("click", () => answer(null, null, "", null));
 
@@ -752,12 +892,18 @@
 
         map = L.map("map", {
           scrollWheelZoom: true,
-          zoomSnap: .25,
+          crs: L.CRS.EPSG4326,
+          minZoom: -2,
+          zoomSnap: .1,
+          doubleClickZoom: false,
+          maxBounds: [[-70,-190],[96,190]],
+          maxBoundsViscosity: .9,
+          zoomControl: false,
           maxZoom: 8,
           attributionControl: false
         });
 
-        map.zoomControl.getContainer().setAttribute("aria-label", "Controls de zoom");
+        L.control.zoom({zoomInTitle:"Amplia", zoomOutTitle:"Redueix"}).addTo(map).getContainer().setAttribute("aria-label", "Controls de zoom");
 
         L.control.attribution({ prefix: false }).addTo(map).addAttribution(
           '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · ' +
@@ -765,13 +911,24 @@
         );
 
         showWorld();
+        map.setMinZoom(map.getZoom());
+        map.on("resize", () => {
+          const wasWorld = map.getZoom() === map.getMinZoom();
+          map.setMinZoom(-2);
+          const minimum = map.getBoundsZoom(worldBounds,false,L.point(24,24));
+          map.setMinZoom(minimum);
+          if (wasWorld) showWorld();
+        });
         pins = L.layerGroup().addTo(map);
         effects = L.layerGroup().addTo(map);
 
-        const response = await fetch(mapUrl);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        countries = L.geoJSON(await response.json(), {
+        async function borders(url) {
+          const response = await timedFetch(url, {}, 9000);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        }
+        const data = await borders("./paisos.json").catch(() => borders(mapUrl));
+        countries = L.geoJSON(data, {
           filter: feature => feature.properties.ADMIN !== "Antarctica",
           style: land,
           onEachFeature(feature, layer) {
@@ -805,11 +962,17 @@
         startSession();
       } catch (error) {
         question.textContent = "No s’ha pogut preparar la partida";
-        feedback.textContent = "Torna a carregar la pàgina per provar-ho de nou.";
+        feedback.textContent = "Comprova la connexió i torna-ho a provar.";
+        document.getElementById("retry").hidden = false;
         console.error(error);
       }
     }
 
+    new IntersectionObserver(([entry]) => {
+      document.body.classList.toggle("show-mat", !entry.isIntersecting);
+      const mat = document.getElementById("maduka-mat");
+      if (mat) mat.inert = entry.isIntersecting;
+    }).observe(document.querySelector(".map-frame"));
     load();
     loadRanking();
   </script>
@@ -817,3 +980,4 @@
 <footer style="text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.65;padding:16px 12px;flex-shrink:0">MADUKA - Materials Educatius oberts</footer>
 </body>
 </html>
+

@@ -394,6 +394,44 @@
       .round { padding:7px 12px 9px 24px; }
       #screen span { display:none; }
     }
+      /* Mapa i classificació */
+    #map {background:radial-gradient(ellipse at 48% 45%,#69cdd7,#369ac3 66%,#2675a6);}
+    .leaflet-overlay-pane>svg>g {filter:drop-shadow(0 1.5px 0 #12537280) drop-shadow(0 0 2px #e4ffff8c)}
+    .ocean-label {font-size:clamp(10px,.85vw,14px);color:#144970bf}
+    .ranking {padding:16px;background:linear-gradient(145deg,#172e44,#0e1e30 55%);}
+    .rank-head {display:flex;align-items:center;gap:10px;}
+    .rank-head svg {width:27px;color:#ffcf6a;flex:none}
+    #ranking-title {margin:0;font-size:21px;letter-spacing:-.03em}
+    #refresh {margin-left:auto;border-radius:50%;min-height:36px;width:36px;display:grid;place-items:center;padding:0}
+    #refresh svg {width:18px;color:#d4e4ef}
+    #refresh:disabled {opacity:.55}
+    #ranking-status {font-size:13px;color:#b9d1e4;margin:8px 0}
+    #ranking-status:empty {display:none}
+    #ranking-list {padding:0;margin:13px 0 0;list-style:none;font-variant-numeric:tabular-nums;}
+    #ranking-list li {display:flex;align-items:center;gap:10px;padding:8px;font-size:14px;border-bottom:1px solid #ffffff12;--accent:#94bad3}
+    #ranking-list .medal {background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 16%,transparent),#ffffff04);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:11px;margin-bottom:6px;padding-block:10px}
+    #ranking-list .place {display:grid;place-items:center;min-width:28px;height:26px;font-size:13px;color:var(--accent);font-weight:750}
+    #ranking-list .medal .place {background:var(--accent);border-radius:50%;color:#0f2030;box-shadow:inset 0 0 0 2px #ffffff42,0 2px 4px #071a2b88;height:28px}
+    #ranking-list .name {overflow-wrap:anywhere;line-height:1.25;font-weight:650;min-width:0}
+    #ranking-list .value {color:#b6f6e1;margin-left:auto;white-space:nowrap;font-size:15px}
+    #ranking-list .medal .value {color:var(--accent)}
+    #ranking-list .value small {font-size:11px;font-weight:600;opacity:.8}
+    #ranking-list .mine {outline:2px solid #72f0be;outline-offset:-2px;border-radius:10px}
+    #more-scores {width:100%;margin-top:12px;font-size:14px;}
+    @media(min-width:1040px){
+      main {display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,23vw,340px);column-gap:18px;align-items:start;max-width:1450px}
+      header {grid-column:1/-1}
+      .ranking {margin:0;grid-column:2}
+      body:not(.expanded) #map {height:clamp(425px,67svh,690px)}
+      body:not(.expanded) #screen span {display:none}
+      body:not(.expanded) #screen {padding:10px}
+      body:not(.expanded) .tools {left:12px}
+      body:not(.expanded) .leaflet-left .leaflet-control {margin:0 0 66px 12px}
+    }
+    @media(max-width:720px) {
+      .ranking {padding:12px;margin-top:12px}
+      #ranking-list li {font-size:14px}
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -467,14 +505,14 @@
 
     </section>
     <section class="game ranking" aria-labelledby="ranking-title">
-      <h2 id="ranking-title">Classificació</h2>
+      <div class="rank-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></svg>
+        <h2 id="ranking-title">Classificació</h2>
+        <button id="refresh" title="Actualitza la classificació" aria-label="Actualitza la classificació"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
+      </div>
       <p id="ranking-status" role="status"></p>
-      <table aria-labelledby="ranking-title">
-        <thead>
-          <tr><th scope="col">Lloc</th><th scope="col">Àlies</th><th scope="col">Punts</th></tr>
-        </thead>
-        <tbody id="ranking-rows"></tbody>
-      </table>
+      <ol id="ranking-list" aria-labelledby="ranking-title"></ol>
+      <button id="more-scores" aria-controls="ranking-list" hidden></button>
     </section>
   </main>
 
@@ -600,8 +638,8 @@
       const lines = [];
       for (let x=-540;x<=540;x+=15) lines.push([[-540,x],[540,x]]);
       for (let y=-540;y<=540;y+=15) lines.push([[y,-540],[y,540]]);
-      L.polyline(lines,{pane:"atlas",interactive:false,weight:1,color:"#edffff",opacity:.18}).addTo(map);
-      L.polyline([[0,-540],[0,540]],{pane:"atlas",interactive:false,weight:1.3,dashArray:"6 6",color:"#edffff",opacity:.54}).addTo(map);
+      L.polyline(lines,{pane:"atlas",interactive:false,weight:1,color:"#edffff",opacity:.09}).addTo(map);
+      L.polyline([[0,-540],[0,540]],{pane:"atlas",interactive:false,weight:1.3,dashArray:"6 6",color:"#edffff",opacity:.30}).addTo(map);
       const names = L.layerGroup();
       for (const [lat,lon,name] of [[10,-134,"Pacífic"],[-17,-16,"Atlàntic"],[-23,83,"Índic"]]) {
         L.marker([lat,lon],{pane:"atlas",interactive:false,keyboard:false,
@@ -652,20 +690,58 @@
     const rankingAlias = document.getElementById("ranking-alias");
     const rankingSave = document.getElementById("ranking-save");
     const rankingStatus = document.getElementById("ranking-status");
-    const rankingRows = document.getElementById("ranking-rows");
+    const rankingRows = document.getElementById("ranking-list");
     const rankingSaveStatus = document.getElementById("ranking-save-status");
     let pendingScore = null;
     let rankingBusy = false;
 
+    const refresh = document.getElementById("refresh");
+    const moreScores = document.getElementById("more-scores");
+    let rankingItems = [];
+    let expandedList = false;
+    let lastAlias = "";
+    let requestNumber = 0;
     function renderRanking(entries) {
-      rankingRows.replaceChildren(...entries.slice(0, 20).map((entry, index) => {
-        const row = document.createElement("tr");
-        for (const value of [index + 1, entry.alias, entry.points]) {
-          row.insertCell().textContent = value;
+      rankingItems = entries.slice(0,20);
+      let place = 0;
+      const medals = ["#ffcf68","#d2e3fa","#f6ac80"];
+      let cutoff = Math.min(8,rankingItems.length);
+      while (cutoff < rankingItems.length && Number(rankingItems[cutoff].points) === Number(rankingItems[cutoff-1].points)) cutoff++;
+      const limit = expandedList ? 20 : cutoff;
+      rankingRows.replaceChildren(...rankingItems.slice(0,limit).map((entry,index) => {
+        if (!index || Number(entry.points) !== Number(rankingItems[index-1].points)) place = index+1;
+        const row = document.createElement("li");
+        if (place <= 3) {
+          row.classList.add("medal");
+          row.style.setProperty("--accent",medals[place-1]);
         }
+        if (lastAlias && String(entry.alias).toLocaleLowerCase("ca") === lastAlias) row.classList.add("mine");
+        const position = document.createElement("span");
+        position.className = "place";
+        position.textContent = place;
+        position.setAttribute("aria-label","Posició "+place);
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = entry.alias;
+        const points = document.createElement("strong");
+        points.className = "value";
+        points.textContent = String(entry.points).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+        const unit = document.createElement("small");
+        unit.textContent = " pts";
+        points.append(unit);
+        row.append(position,name,points);
         return row;
       }));
+      moreScores.hidden = rankingItems.length <= cutoff;
+      moreScores.textContent = expandedList ? "Mostra’n menys" : "Mostra les "+rankingItems.length+" puntuacions";
+      moreScores.setAttribute("aria-expanded",String(expandedList));
     }
+    moreScores.onclick = () => {
+      expandedList = !expandedList;
+      renderRanking(rankingItems);
+      if (!expandedList) refresh.scrollIntoView({block:"nearest"});
+    };
+    refresh.onclick = () => loadRanking();
 
     function localRanking() {
       try {
@@ -713,14 +789,19 @@
     }
 
     async function loadRanking() {
-      rankingStatus.textContent = "Carregant la classificació…";
+      if (rankingBusy) return;
+      const request = ++requestNumber;
+      refresh.disabled = true;
+      rankingStatus.textContent = "Actualitzant…";
       try {
         const entries = await getRanking();
+        if (request !== requestNumber) return;
         renderRanking(entries);
-        const scope = rankingUrl ? "Classificació compartida." : "Classificació d’aquest navegador.";
-        rankingStatus.textContent = entries.length ? scope : scope + " Encara no hi ha puntuacions.";
+        rankingStatus.textContent = entries.length ? "" : "Encara no hi ha puntuacions.";
       } catch {
-        rankingStatus.textContent = "Ara mateix no es pot carregar la classificació.";
+        if (request === requestNumber) rankingStatus.textContent = "No s’ha pogut actualitzar. Torna-ho a provar.";
+      } finally {
+        if (request === requestNumber) refresh.disabled = false;
       }
     }
 
@@ -739,7 +820,12 @@
       rankingSave.disabled = true;
       rankingSaveStatus.textContent = "Desant la puntuació…";
       try {
-        renderRanking(await getRanking(entry));
+        requestNumber++;
+        refresh.disabled = true;
+        const entries = await getRanking(entry);
+        lastAlias = alias.toLocaleLowerCase("ca");
+        if (entries.findIndex(item => String(item.alias).toLocaleLowerCase("ca") === lastAlias) >= 8) expandedList = true;
+        renderRanking(entries);
         rankingStatus.textContent = "Classificació actualitzada.";
         if (pendingScore !== submission) return;
         pendingScore = null;
@@ -748,6 +834,7 @@
       } catch {
         if (pendingScore === submission) rankingSaveStatus.textContent = "No s’ha pogut confirmar el registre. Torna-ho a provar.";
       } finally {
+        refresh.disabled = false;
         rankingBusy = false;
         rankingSave.disabled = false;
       }
@@ -879,7 +966,7 @@
 
       // En vertical, una vista inicial més propera. Món sempre mostra tot el mapa.
       if (map.getSize().y > map.getSize().x * 1.1) {
-        map.setView([15,12], map.getMinZoom() + 1, {animate:false});
+        map.setView([14,-6], map.getMinZoom() + .75, {animate:false});
       }
       results = [];
       streak = 0;
@@ -1179,13 +1266,36 @@
       return {paddingTopLeft:[10,top],paddingBottomRight:[10,12],animate:false};
     }
 
+    // Projecció cilíndrica de Miller. La inversa manté les coordenades dels clics i les xinxetes.
+    function millerCRS() {
+      const k = .8 * Math.PI / 180;
+      function north(lat) {
+        const a = Math.min(90,Math.max(-90,lat));
+        return Math.asinh(Math.tan(a*k))/k + (lat-a)/Math.cos(90*k);
+      }
+      const edge = north(90);
+      return L.extend({}, L.CRS.EPSG4326, {
+        code:"Miller",
+        projection:{
+          bounds:L.bounds([-180,-edge],[180,edge]),
+          project(ll) { return L.point(ll.lng,north(ll.lat)); },
+          unproject(p) {
+            const lat = Math.abs(p.y) > edge
+              ? Math.sign(p.y)*(90+(Math.abs(p.y)-edge)*Math.cos(90*k))
+              : Math.atan(Math.sinh(p.y*k))/k;
+            return L.latLng(lat,p.x);
+          }
+        }
+      });
+    }
+
     async function load() {
       try {
         if (!window.L) throw new Error("Leaflet no s’ha carregat.");
 
         map = L.map("map", {
           scrollWheelZoom: true,
-          crs: L.CRS.EPSG4326,
+          crs: millerCRS(),
           minZoom: -2,
           zoomSnap: .025,
           doubleClickZoom: false,

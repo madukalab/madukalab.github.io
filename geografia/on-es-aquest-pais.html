@@ -1019,7 +1019,7 @@
       const description = reviewing ? "Països pendents" : levels[levelIndex].name;
       const count = questions.length === 1 ? "1 pregunta" : `${questions.length} preguntes`;
 
-      levelLabel.textContent = `${label}/${selections.length} · ${description}`;
+      levelLabel.textContent = `${label} · ${description}`;
       question.textContent = "A punt per començar?";
       counter.textContent = "";
       feedback.textContent = "";
@@ -1028,7 +1028,7 @@
       review.hidden = true;
       updateStats();
 
-      introTitle.textContent = label+" / "+selections.length;
+      introTitle.textContent = label;
       introInfo.textContent = `${description} · ${count}`;
       play.scrollTop = 0;
       intro.showModal();
@@ -1043,7 +1043,7 @@
       country.textContent = nameOf(questions[questionIndex]);
       question.replaceChildren(country);
 
-      counter.textContent = reviewing ? `Repàs ${questionIndex+1}/${questions.length}` : `País ${results.length+1}/197`;
+      counter.textContent = reviewing ? `Repàs ${questionIndex+1}/${questions.length}` : `País ${results.length+1}`;
       beginTime();
       document.querySelector(".pin.fresh")?.classList.remove("fresh");
       document.body.classList.add("playing");

@@ -406,7 +406,16 @@
     }
     #clock[data-state="warm"] { --light:#ffda74; --base:#f09232; }
     #clock[data-state="urgent"], #clock[data-state="miss"] { --light:#ff9087; --base:#f24461; }
-    #clock[data-state="base"] { --light:#afcde8; --base:#809ab3; }
+    .hit-burst {position:absolute;z-index:575;pointer-events:none;}
+    .hit-burst::before {content:"";position:absolute;inset:-40px;border-radius:50%;
+      border:3px solid #fffbd4;box-shadow:0 0 12px #42ffae,inset 0 0 12px #42ffae;
+      animation:ripple .6s .12s ease-out both;}
+    @keyframes ripple {from {transform:scale(.1);opacity:1} to {transform:scale(1.6);opacity:0}}
+    .hit-burst i {position:absolute;width:18px;height:18px;left:-9px;top:-9px;
+      background:linear-gradient(#fffdd1,#ffca22 62%,#ee8810);
+      clip-path:polygon(50% 0,64% 33%,100% 37%,73% 62%,81% 100%,50% 80%,19% 100%,27% 62%,0 37%,36% 33%);}
+    .hit-burst i:nth-child(even) {background:#fff;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);}
+
     #clock>svg {width:24px; flex:none; color:var(--light); margin-right:-5px;}
     #elapsed { width:4.7ch; letter-spacing:-.03em; }
     #elapsed::after {content:" s";font-size:.64em;color:var(--light);}
@@ -847,12 +856,12 @@
     const elapsed = document.getElementById("elapsed");
     const reward = document.getElementById("amount");
     const gauge = document.querySelector("#track i");
-    let startedAt, tick;
+    let startedAt, tick, deadlineTimer;
     function totalPoints() {
       return results.reduce((sum,r) => sum + r.points,0);
     }
     function valueAt(ms) {
-      return Math.max(40,100-Math.floor(ms/500));
+      return ms >= bonusTime ? 0 : 100-Math.floor(ms/500);
     }
     const bonusTime = 30000;
     let lastTenth, lastPoints;
@@ -868,23 +877,32 @@
       if (points !== lastPoints || hit !== undefined) {
         reward.textContent = "+" + points;
         clock.dataset.state = hit === false ? "miss" : hit === true ? "hit" :
-          !remaining ? "base" : remaining <= 5000 ? "urgent" : remaining <= 10000 ? "warm" : "normal";
+          remaining <= 5000 ? "urgent" : remaining <= 10000 ? "warm" : "normal";
         lastPoints = points;
       }
       return points;
     }
     function runClock() {
       const ms = performance.now()-startedAt;
+      if (ms >= bonusTime) return answer(null, null);
       displayTime(ms);
-      if (ms < bonusTime) tick = requestAnimationFrame(runClock);
+      tick = requestAnimationFrame(runClock);
+    }
+    function checkDeadline() {
+      if (phase !== "question" || reviewing) return;
+      const remaining = bonusTime - (performance.now()-startedAt);
+      if (remaining <= 0) answer(null, null);
+      else deadlineTimer = setTimeout(checkDeadline, Math.ceil(remaining));
     }
     function beginTime() {
       cancelAnimationFrame(tick);
+      clearTimeout(deadlineTimer);
       clock.hidden = reviewing;
       if (reviewing) return;
       lastTenth = lastPoints = null;
       startedAt = performance.now();
       displayTime(0);
+      deadlineTimer = setTimeout(checkDeadline,bonusTime);
       tick = requestAnimationFrame(runClock);
     }
 
@@ -1036,6 +1054,41 @@
       }).addTo(effects);
     }
 
+    function celebrateHit(position) {
+      if (reducedMotion.matches) return;
+      const origin = map.latLngToContainerPoint(position);
+      const box = frame.getBoundingClientRect();
+      const destination = score.getBoundingClientRect();
+      const dx = destination.left + destination.width/2 - box.left - origin.x;
+      const dy = destination.top + destination.height/2 - box.top - origin.y;
+      const burst = document.createElement("div");
+      burst.className = "hit-burst";
+      burst.setAttribute("aria-hidden","true");
+      burst.style.left = origin.x+"px";
+      burst.style.top = origin.y+"px";
+      frame.append(burst);
+      const count = streak >= 3 ? 15 : 10;
+      for (let i=0; i<count; i++) {
+        const star = document.createElement("i");
+        burst.append(star);
+        const angle = 2*Math.PI*i/count;
+        const radius = i%2 ? 48 : 70;
+        const x = Math.cos(angle)*radius, y = Math.sin(angle)*radius;
+        const collect = !reviewing && i%3 === 0;
+        star.animate([
+          {transform:"translate(0,0) scale(.15)",opacity:0},
+          {transform:`translate(${x*.65}px,${y*.65}px) rotate(60deg) scale(1.2)`,opacity:1,offset:.21},
+          {transform:`translate(${x}px,${y}px) rotate(120deg) scale(.95)`,opacity:1,offset:.48},
+          {transform:`translate(${collect?dx:x*1.25}px,${collect?dy:y*1.25+24}px) rotate(260deg) scale(.25)`,opacity:0}
+        ],{duration:collect?820:670,delay:140+(i%4)*40,fill:"both",easing:"ease-out"});
+      }
+      score.animate([
+        {transform:"scale(1)"}, {transform:"scale(1.18)",color:"#fff9bf",textShadow:"0 0 14px #ffcf41"},
+        {transform:"scale(1)"}
+      ],{duration:410,delay:700,easing:"ease-out"});
+      setTimeout(() => burst.remove(),1250);
+    }
+
     function advanceQuestion() {
       if (phase !== "answer") return;
 
@@ -1052,6 +1105,7 @@
 
       const ms = reviewing ? 0 : performance.now()-startedAt;
       cancelAnimationFrame(tick);
+      clearTimeout(deadlineTimer);
       phase = "answer";
       skip.hidden = true;
       countries.setStyle(land);
@@ -1059,7 +1113,8 @@
       const targetCode = questions[questionIndex];
       const target = layers.get(targetCode);
 
-      const hit = code === targetCode;
+      const expired = !reviewing && ms >= bonusTime;
+      const hit = !expired && code === targetCode;
 
       const points = reviewing ? 0 : displayTime(ms,hit);
       results.push({code:targetCode,hit,points});
@@ -1071,7 +1126,8 @@
       if (hit) {
         addPin(position, true);
         if (!reviewing) addPoints(position,points);
-      } else if (position) {
+        celebrateHit(position);
+      } else if (position && !expired) {
         addPin(position, false);
       }
       answerTimer = setTimeout(advanceQuestion, answerDelay);

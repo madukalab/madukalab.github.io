@@ -479,7 +479,6 @@
           <strong id="reward"></strong>
         </div>
         <p id="feedback" role="status"></p>
-        <button id="next" type="button" class="primary" hidden>Següent →</button>
         <button id="retry" hidden>Reintenta-ho</button>
         <button id="skip" type="button" hidden>Passa</button>
         <button id="review" type="button" hidden>Repassem els errors</button>
@@ -520,8 +519,7 @@
   <script>
     const mapUrl = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
     const questionsPerRound = 10;
-    const hitDelay = 1500;
-    const nextButton = document.getElementById("next");
+    const answerDelay = 1500;
     const pinToggle = document.getElementById("pins-toggle");
     const recap = document.getElementById("recap");
     let previousView;
@@ -566,7 +564,6 @@
         recap.append(button);
       }
     }
-    const fallingPinDelay = 700;
 
     const levels = [
       { name: "Fàcil", codes: "CA US BR RU CN IN AU MX AR ES FR GB JP DE EG IT" },
@@ -1022,8 +1019,6 @@
     function advanceQuestion() {
       if (phase !== "answer") return;
 
-      nextButton.hidden = true;
-      restoreView();
       if (questionIndex + 1 === questions.length) {
         finishRound();
       } else {
@@ -1032,7 +1027,7 @@
       }
     }
 
-    function answer(layer, code, label, position) {
+    function answer(code, position) {
       if (phase !== "question") return;
 
       const ms = reviewing ? 0 : performance.now()-startedAt;
@@ -1052,37 +1047,15 @@
       streak = hit ? streak + 1 : 0;
       updateStats();
 
+      target.setStyle(hit ? correct : wrong).bringToFront();
       if (hit) {
-        target.setStyle(correct).bringToFront();
         addPin(position, true);
         pinToggle.hidden = false;
         if (!reviewing) addPoints(position,points);
-        answerTimer = setTimeout(advanceQuestion, hitDelay);
-        return;
+      } else if (position) {
+        addPin(position, false);
       }
-
-      if (layer) layer.setStyle(wrong);
-
-      function showCorrection() {
-        if (layer) layer.setStyle(land(layer.feature));
-        target.setStyle(wrong).bringToFront();
-        previousView = {center:map.getCenter(), zoom:map.getZoom(), world:map.getZoom() === map.getMinZoom()};
-        focusCountry(targetCode);
-        nextButton.textContent = questionIndex + 1 === questions.length ? "Resultats →" : "Següent →";
-        nextButton.hidden = false;
-      }
-
-      if (position && !reducedMotion.matches) {
-        const missedPin = addPin(position, false);
-
-
-        answerTimer = setTimeout(() => {
-          effects.removeLayer(missedPin);
-          showCorrection();
-        }, fallingPinDelay);
-      } else {
-        showCorrection();
-      }
+      answerTimer = setTimeout(advanceQuestion, answerDelay);
     }
 
     function celebrate() {
@@ -1160,7 +1133,6 @@
       map.getContainer().classList.add("initial-focus");
     });
 
-    nextButton.addEventListener("click", advanceQuestion);
     document.getElementById("retry").onclick = () => location.reload();
     pinToggle.onclick = () => {
       if (map.hasLayer(pins)) map.removeLayer(pins);
@@ -1168,7 +1140,7 @@
       pinToggle.setAttribute("aria-pressed", String(map.hasLayer(pins)));
     };
     world.addEventListener("click", showWorld);
-    skip.addEventListener("click", () => answer(null, null, "", null));
+    skip.addEventListener("click", () => answer(null, null));
 
     continueButton.addEventListener("click", () => {
       if (phase === "finished") {
@@ -1334,7 +1306,6 @@
           onEachFeature(feature, layer) {
             const properties = feature.properties;
             const code = countryCode(properties);
-            const label = code ? nameOf(code) : properties.NAME;
 
             if (code) layers.set(code, layer);
 
@@ -1346,7 +1317,7 @@
                 if (phase === "question") layer.setStyle(land(feature));
               },
               click(event) {
-                answer(layer, code, label, event.latlng);
+                answer(code, event.latlng);
               }
             });
           }

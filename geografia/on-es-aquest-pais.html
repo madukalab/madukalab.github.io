@@ -107,38 +107,13 @@
     #intro-info { margin: 12px 0 24px; color: #c5ddeb; }
     #start-round { min-width: 145px; }
 
-    .pin {
-      position: relative;
-      display: block;
-      width: 28px;
-      height: 34px;
-      transform-origin: 14px 32px;
-      filter: drop-shadow(2px 3px 2px #001827aa);
-    }
-
-    .pin::before {
-      content: "";
-      position: absolute;
-      left: 12px;
-      top: 10px;
-      width: 4px;
-      height: 22px;
-      background: linear-gradient(90deg, #56636e, #f5fbff 55%, #9ca9b2);
-      clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
-    }
-
-    .pin::after {
-      content: "";
-      position: absolute;
-      top: 1px;
-      left: 4px;
-      width: 20px;
-      height: 18px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 28%, #fff4db, #ff987c 23%, #ed4637 54%, #a21924);
-      box-shadow: inset 0 -2px 2px #66141e70;
-    }
-
+    .pin { display:block; width:28px; height:34px; transform-origin:14px 32px;
+      filter:drop-shadow(0 2px 2px #04273f66); pointer-events:none; }
+    .pin svg { display:block; }
+    .pin-land { scale:.78; }
+    .near .pin-land { scale:1; }
+    .pin-land.fresh { scale:1.12; }
+    .leaflet-marker-pane .leaflet-marker-icon { pointer-events:none; }
     .pin-land { animation: land .52s ease-out both; }
     .pin-slip { animation: slip .7s ease-in-out both; }
 
@@ -230,7 +205,7 @@
     #recap button[aria-pressed=true] { background:#ffcb63; color:#10243a; }
     .controls { min-height:68px; }
     body:not(.show-mat) #maduka-mat { translate: 120vw 0; }
-    .playing .leaflet-marker-pane .pin-land { opacity:.76; scale:.76; }
+
     @media(max-width:720px) {
       main { padding:8px; }
       header { margin-bottom:4px; }
@@ -432,6 +407,25 @@
       .ranking {padding:12px;margin-top:12px}
       #ranking-list li {font-size:14px}
     }
+    .controls { justify-content:flex-end; }
+    #feedback:empty {display:none}
+    #clock { display:flex; align-items:center; gap:10px; margin-right:auto; flex:1; min-width:0;
+      font-variant-numeric:tabular-nums; color:#d5e6f4; font-weight:750; }
+    #clock svg { width:21px; height:21px; flex:none; }
+    #elapsed { min-width:4.7ch; }
+    #reward { color:#80f0c1; white-space:nowrap; min-width:6.7ch; }
+    #clock.missed #reward { color:#ff9288; }
+    #track { height:6px; border-radius:6px; background:#344c61; width:min(30vw,260px); overflow:hidden; }
+    #track i {display:block; height:100%; background:#63e9bc; transform-origin:left; border-radius:6px;}
+    #clock.missed i {background:#ff7565;}
+    #recap button {border-color:#a15354; color:#ffccc6;}
+    #recap button[aria-pressed=true] {background:#ff938a; color:#301419;}
+    @media(max-width:550px) {
+      #clock {font-size:14px; gap:6px}
+      #track {flex:1}
+      #clock svg {width:17px}
+      #skip {padding:7px 12px}
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -478,7 +472,13 @@
       </div>
 
       <div class="controls">
-        <p id="feedback" role="status">Carregant les fronteres dels països…</p>
+        <div id="clock" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/></svg>
+          <span id="elapsed" role="timer"></span>
+          <span id="track" aria-hidden="true"><i></i></span>
+          <strong id="reward"></strong>
+        </div>
+        <p id="feedback" role="status"></p>
         <button id="next" type="button" class="primary" hidden>Següent →</button>
         <button id="retry" hidden>Reintenta-ho</button>
         <button id="skip" type="button" hidden>Passa</button>
@@ -499,7 +499,7 @@
     </svg>
     <h2 id="intro-title"></h2>
     <p id="intro-info"></p>
-    <p id="guide"></p>
+
     <button id="start-round" type="button" class="primary" autofocus>Comença</button>
   </dialog>
 
@@ -551,9 +551,6 @@
       const missed = results.slice(phase === "finished" ? 0 : roundStart).filter(r => !r.hit);
       recap.hidden = !missed.length;
       if (!missed.length) return;
-      const title = document.createElement("strong");
-      title.textContent = "Localitza al mapa els països que t’han faltat";
-      recap.append(title);
       for (const result of missed) {
         const button = document.createElement("button");
         button.textContent = nameOf(result.code);
@@ -561,10 +558,9 @@
         button.onclick = () => {
           if (!previousView) previousView = {center:map.getCenter(), zoom:map.getZoom(), world:map.getZoom() === map.getMinZoom()};
           recap.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
-          for (const item of missed) layers.get(item.code).setStyle(land(layers.get(item.code).feature));
-          layers.get(result.code).setStyle({...correct,fillColor:"#ffcb63"}).bringToFront();
+          for (const item of missed) layers.get(item.code).setStyle(wrong);
+          layers.get(result.code).setStyle({...wrong,weight:3,color:"#8e2636"}).bringToFront();
           focusCountry(result.code);
-          feedback.textContent = nameOf(result.code) + " · En groc al mapa";
           map.getContainer().scrollIntoView({block:"nearest"});
         };
         recap.append(button);
@@ -600,37 +596,9 @@
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const layers = new Map();
 
-    // Assignem colors diferents a països que comparteixen vèrtexs de frontera.
-    function paintAtlas(features) {
-      const palette = ["#ffe2a2","#a4dfcd","#ffb898","#c8c0eb","#e7eda1","#ffd2c9"];
-      const vertices = new Map();
-      const neighbours = new Map(features.map(f => [f,new Set()]));
-      for (const f of features) {
-        const g = f.geometry;
-        const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
-        for (const ring of rings) for (const point of ring) {
-          const key = point.join(",");
-          if (!vertices.has(key)) vertices.set(key,new Set());
-          const shared = vertices.get(key);
-          for (const other of shared) if (f !== other) {
-            neighbours.get(f).add(other);
-            neighbours.get(other).add(f);
-          }
-          shared.add(f);
-        }
-      }
-      const ordered = [...features].sort((a,b) => neighbours.get(b).size - neighbours.get(a).size);
-      ordered.forEach((f,i) => {
-        const taken = new Set([...neighbours.get(f)].map(n => n.tint));
-        for (let j=0; j<palette.length; j++) {
-          const color = palette[(i+j)%palette.length];
-          if (!taken.has(color)) { f.tint = color; break; }
-        }
-      });
-    }
-
+    const outcomes = new Map();
     function land(feature) {
-      return {color:"#425a6b", weight:.85, fillColor:feature.tint || "#f7e9c9", fillOpacity:1, smoothFactor:.45};
+      return outcomes.get(feature) || {color:"#698192",weight:.85,fillColor:"#e9eeee",fillOpacity:1,smoothFactor:.45};
     }
 
     function drawOcean() {
@@ -665,7 +633,7 @@
       if (area) map.stop().fitBounds(area,atlasPadding());
       regionMenu.selectedIndex = 0;
     };
-    const hover = { color: "#985600", weight: 1.4, fillColor: "#ffbf30" };
+    const hover = {color:"#28435b",weight:1.5,fillColor:"#c1d0d6"};
     const correct = { color: "#e5fff3", weight: 2, fillColor: "#08d576" };
     const wrong = { color: "#ffe1db", weight: 1.8, fillColor: "#ff6260" };
 
@@ -872,9 +840,38 @@
       return available.slice(0, questionsPerRound);
     }
 
+    const clock = document.getElementById("clock");
+    const elapsed = document.getElementById("elapsed");
+    const reward = document.getElementById("reward");
+    const gauge = document.querySelector("#track i");
+    let startedAt, tick;
+    function totalPoints() {
+      return results.reduce((sum,r) => sum + r.points,0);
+    }
+    function valueAt(ms) {
+      return Math.max(40,100-Math.floor(ms/500));
+    }
+    function displayTime(ms, hit) {
+      const seconds = Math.floor(ms/1000);
+      elapsed.textContent = Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+      const points = hit === false ? 0 : valueAt(ms);
+      reward.textContent = "+" + points + " pts";
+      gauge.style.transform = "scaleX(" + points/100 + ")";
+      clock.classList.toggle("missed",hit === false);
+      return points;
+    }
+    function beginTime() {
+      clearInterval(tick);
+      clock.hidden = reviewing;
+      if (reviewing) return;
+      startedAt = performance.now();
+      displayTime(0);
+      tick = setInterval(() => displayTime(performance.now()-startedAt),100);
+    }
+
     function updateStats() {
       const roundResults = results.slice(roundStart);
-      score.textContent = reviewing ? "Repàs" : `${results.filter(result => result.hit).length * 100} punts`;
+      score.textContent = reviewing ? "Repàs" : `${totalPoints()} punts`;
       streakBadge.textContent = `🔥 Ratxa de ${streak}`;
       streakBadge.hidden = streak < 3 || phase === "finished";
 
@@ -919,9 +916,6 @@
 
       introTitle.textContent = label;
       introInfo.textContent = `${description} · ${count}`;
-      document.getElementById("guide").textContent = reviewing
-        ? "Practica els països que t’han faltat. El repàs no compta per a la classificació."
-        : "Cada encert suma 100 punts. Amplia el mapa per trobar els països més petits.";
       play.scrollTop = 0;
       intro.showModal();
     }
@@ -936,9 +930,8 @@
       question.replaceChildren(country);
 
       counter.textContent = `Pregunta ${questionIndex + 1}/${questions.length}`;
-      feedback.textContent = matchMedia("(pointer: coarse)").matches
-        ? "Arrossega el mapa o amplia’l amb dos dits."
-        : "Clica el país. Arrossega el mapa o amplia’l amb la roda.";
+      beginTime();
+      document.querySelector(".pin.fresh")?.classList.remove("fresh");
       document.body.classList.add("playing");
       skip.hidden = false;
       continueButton.hidden = true;
@@ -958,6 +951,7 @@
       previousView = null;
       if (!map.hasLayer(pins)) pins.addTo(map);
       pinToggle.setAttribute("aria-pressed","true");
+      outcomes.clear();
       pins.clearLayers();
       pinToggle.hidden = true;
       effects.clearLayers();
@@ -989,7 +983,14 @@
       const animation = hit ? "pin-land" : "pin-slip";
       const icon = L.divIcon({
         className: "",
-        html: `<span class="pin ${animation}" aria-hidden="true"></span>`,
+        html: `<span class="pin ${animation} fresh" aria-hidden="true">
+          <svg viewBox="0 0 28 34" width="28" height="34">
+            <path d="M14 32C11 28 2 20 2 13a12 12 0 1 1 24 0c0 7-9 15-12 19Z"
+              fill="${hit ? '#086347' : '#b52b3a'}" stroke="white" stroke-width="2"/>
+            <circle cx="14" cy="13" r="8.4" fill="${hit ? '#0da779' : '#ef5064'}"/>
+            <path d="${hit ? 'M9.8 13.2l2.8 2.8 5.7-6' : 'M11 10l6 6m0-6-6 6'}"
+              stroke="white" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg></span>`,
         iconSize: [28, 34],
         iconAnchor: [14, 32]
       });
@@ -1002,10 +1003,10 @@
       }).addTo(hit ? pins : effects);
     }
 
-    function addPoints(position) {
+    function addPoints(position,points) {
       const icon = L.divIcon({
         className: "",
-        html: '<span class="points" aria-hidden="true">+100</span>',
+        html: `<span class="points" aria-hidden="true">+${points}</span>`,
         iconSize: [84, 24],
         iconAnchor: [42, 53]
       });
@@ -1034,16 +1035,20 @@
     function answer(layer, code, label, position) {
       if (phase !== "question") return;
 
+      const ms = reviewing ? 0 : performance.now()-startedAt;
+      clearInterval(tick);
       phase = "answer";
       skip.hidden = true;
       countries.setStyle(land);
 
       const targetCode = questions[questionIndex];
       const target = layers.get(targetCode);
-      const targetName = nameOf(targetCode);
+
       const hit = code === targetCode;
 
-      results.push({ code: targetCode, hit });
+      const points = reviewing ? 0 : displayTime(ms,hit);
+      results.push({code:targetCode,hit,points});
+      outcomes.set(target.feature,hit ? correct : wrong);
       streak = hit ? streak + 1 : 0;
       updateStats();
 
@@ -1051,8 +1056,7 @@
         target.setStyle(correct).bringToFront();
         addPin(position, true);
         pinToggle.hidden = false;
-        if (!reviewing) addPoints(position);
-        feedback.textContent = `Correcte! Has trobat ${targetName}.`;
+        if (!reviewing) addPoints(position,points);
         answerTimer = setTimeout(advanceQuestion, hitDelay);
         return;
       }
@@ -1060,11 +1064,8 @@
       if (layer) layer.setStyle(wrong);
 
       function showCorrection() {
-        feedback.textContent = layer
-          ? `Has clicat ${label}. El país correcte és ${targetName}, en verd al mapa.`
-          : `El país correcte és ${targetName}, en verd al mapa.`;
-
-        target.setStyle(correct).bringToFront();
+        if (layer) layer.setStyle(land(layer.feature));
+        target.setStyle(wrong).bringToFront();
         previousView = {center:map.getCenter(), zoom:map.getZoom(), world:map.getZoom() === map.getMinZoom()};
         focusCountry(targetCode);
         nextButton.textContent = questionIndex + 1 === questions.length ? "Resultats →" : "Següent →";
@@ -1073,7 +1074,7 @@
 
       if (position && !reducedMotion.matches) {
         const missedPin = addPin(position, false);
-        feedback.textContent = `Has clicat ${label}.`;
+
 
         answerTimer = setTimeout(() => {
           effects.removeLayer(missedPin);
@@ -1110,15 +1111,13 @@
       effects.clearLayers();
       countries.setStyle(land);
 
-      for (const result of results) {
-        if (result.hit) layers.get(result.code).setStyle(correct);
-      }
+      clock.hidden = true;
 
       const roundHits = results.slice(roundStart).filter(result => result.hit).length;
       const hasNextRound = levelIndex + 1 < selections.length;
 
       if (!reviewing) {
-        pendingScore = { points: results.filter(result => result.hit).length * 100 };
+        pendingScore = { points: totalPoints() };
         rankingForm.hidden = false;
         rankingSaveStatus.textContent = "";
       }
@@ -1127,9 +1126,6 @@
         phase = "round-end";
         question.textContent = reviewing ? "Bloc completat!" : "Ronda completada!";
         counter.textContent = `${roundHits} de ${questions.length} encerts`;
-        feedback.textContent = reviewing
-          ? "Continua amb els països pendents del repàs."
-          : `Nivell següent: ${levels[levelIndex + 1].name.toLowerCase()}. Conserves els punts i les xinxetes.`;
         continueButton.textContent = reviewing ? "Bloc següent" : "Ronda següent";
       } else {
         phase = "finished";
@@ -1141,10 +1137,6 @@
           : reviewing ? "Repàs completat!" : "Partida acabada!";
 
         counter.textContent = `${hits} de ${results.length} encerts`;
-        feedback.textContent = hits
-          ? "Els països en verd són els que has encertat."
-          : "Pots tornar a buscar els països amb el botó de repàs.";
-
         review.hidden = perfect;
         continueButton.textContent = "Nova partida";
       }
@@ -1314,6 +1306,7 @@
         map.getContainer().addEventListener("blur", () => map.getContainer().classList.remove("initial-focus"));
         showWorld();
         map.setMinZoom(map.getZoom());
+        map.on("zoomend", () => map.getContainer().classList.toggle("near",map.getZoom() >= 3));
         map.on("dragend keyup zoomend", () => {
           map.panInsideBounds([[-75,-190],[145,190]], {animate:false});
         });
@@ -1333,7 +1326,7 @@
           return response.json();
         }
         const data = await borders("./paisos.json").catch(() => borders(mapUrl));
-        paintAtlas(data.features);
+
         drawOcean();
         countries = L.geoJSON(data, {
           filter: feature => feature.properties.ADMIN !== "Antarctica",
@@ -1347,7 +1340,7 @@
 
             layer.on({
               mouseover() {
-                if (phase === "question") layer.setStyle(hover);
+                if (phase === "question" && !outcomes.has(feature)) layer.setStyle(hover);
               },
               mouseout() {
                 if (phase === "question") layer.setStyle(land(feature));

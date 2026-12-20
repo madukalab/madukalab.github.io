@@ -251,6 +251,81 @@
       #ranking-save { width:100%; }
       .controls { min-height:68px; }
     }
+      /* Atles */
+    main { max-width:none; padding:0 clamp(6px,1vw,20px) 20px; }
+    header { height:46px; gap:10px; margin:0; flex-wrap:nowrap; padding:0 6px; }
+    h1 { margin:0; font-size:17px; color:#d5e6f4; font-weight:650; letter-spacing:-.02em; }
+    header a:last-child { font-size:14px; }
+    .ranking { max-width:900px; margin:22px auto; }
+    .round { display:flex; flex-wrap:nowrap; padding:6px 16px; min-height:54px; }
+    .round>div:first-child { display:flex; align-items:center; gap:18px; }
+    #level { margin:0; font-size:13px; letter-spacing:.03em; }
+    #question { font-size:clamp(23px,2.1vw,34px); }
+    #question strong { color:#8ef3d0; }
+    #progress { padding:0; gap:3px; }
+    #progress span { height:4px; border-radius:0; }
+    #progress .current { background:#ffc350; }
+    #map {
+      height:calc(100vh - 174px);
+      height:max(250px,calc(100dvh - 174px));
+      background:radial-gradient(ellipse at 50% 40%,#68d3da 0%,#39a7c7 54%,#237bac 100%);
+      border:none;
+    }
+    #map.initial-focus { outline:none; }
+    #map:focus-visible { outline-offset:-3px; }
+    .controls { min-height:58px; padding:7px 16px; }
+    #feedback { font-size:15px; }
+    #skip { padding:7px 24px; }
+    .tools { top:auto; bottom:14px; left:70px; right:auto; gap:7px; }
+    .tools button, .tools select, .leaflet-touch .leaflet-bar, .leaflet-bar {
+      background:#092a43; color:#fff; border:1px solid #ffffff50; border-radius:12px;
+      box-shadow:0 3px 8px #00305233;
+    }
+    .tools select { max-width:94px; font:700 14px system-ui; padding:0 7px; cursor:pointer; }
+    .leaflet-control-zoom { overflow:hidden; }
+    .leaflet-left .leaflet-control { margin:0 0 14px 14px; }
+    @media(min-width:721px) and (max-width:1450px) {
+      .tools { left:12px; }
+      .leaflet-left .leaflet-control { margin:0 0 66px 12px; }
+      .tools button, .tools select { padding:0 8px; font-size:13px; }
+    }
+    .leaflet-bar a, .leaflet-bar a.leaflet-disabled { background:#092a43; }
+    .leaflet-container .leaflet-control-attribution { background:#ffffffbe; color:#12405d; border-radius:6px 0 0; font-size:10px; }
+    .leaflet-control-attribution a { color:#12405d; }
+    .ocean-label { text-align:center; font:italic 600 clamp(10px,1vw,16px)/1.45 Georgia,serif; color:#084775bf; letter-spacing:.18em; pointer-events:none; text-shadow:0 1px 0 #ffffff35; }
+    .leaflet-atlas-pane { pointer-events:none; z-index:320; }
+    .leaflet-overlay-pane>svg>g { filter:drop-shadow(0 2px 0 #15587899) drop-shadow(0 0 3px #c4ffffb0); }
+    .leaflet-zoom-anim .leaflet-overlay-pane>svg>g { filter:none; }
+    @media(max-width:980px) {
+      .round>div:first-child { display:block; }
+      .stats { gap:8px; }
+      #map { height:max(240px,calc(100dvh - 194px)); }
+      #level { font-size:12px; }
+    }
+    @media(max-width:720px) {
+      header { height:40px; }
+      header h1 { display:none; }
+      .round { padding:5px 10px; min-height:62px; gap:4px; }
+      .stats { flex-direction:column; align-items:end; gap:0; flex-shrink:0; }
+      #question { font-size:20px; }
+      #counter, #streak { font-size:11px; }
+      #score { font-size:16px; }
+      #map { height:max(225px,calc(100dvh - 186px)); }
+      .controls { padding:6px 9px; min-height:66px; }
+      #feedback { font-size:13px; }
+      .tools { left:56px; gap:4px; bottom:20px; }
+      .tools button,.tools select { font-size:12px; padding:0 6px; }
+      .tools select { max-width:77px; }
+      .leaflet-left .leaflet-control { margin:0 0 20px 6px; }
+    }
+    @media(max-height:500px) and (orientation:landscape) {
+      header { display:none; }
+      .round { min-height:38px; padding:3px 9px; }
+      .round>div:first-child, .stats { display:flex; flex-direction:row; align-items:center; gap:8px; }
+      #question { font-size:18px; }
+      #map { height:max(190px,calc(100dvh - 98px)); }
+      .controls { padding:3px 10px; min-height:48px; }
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -259,10 +334,11 @@
   <main>
     <header>
       <a class="brand maduka-wordmark" href="../">MADUKA</a>
+      <h1>On és aquest país?</h1>
       <a href="./">← Geografia</a>
     </header>
 
-    <h1>On és aquest país?</h1>
+
 
     <section class="game" aria-label="Joc del mapamundi">
       <div class="round">
@@ -283,6 +359,7 @@
         <div id="map" role="region" aria-label="Mapamundi interactiu"></div>
         <div class="tools">
           <button id="world" type="button" hidden>◎ Món</button>
+          <select id="regions" aria-label="Amplia una zona del mapa" hidden><option disabled selected value="">Zones</option></select>
           <button id="pins-toggle" aria-pressed="true" hidden>Xinxetes</button>
         </div>
         <div id="confetti" aria-hidden="true"></div>
@@ -348,7 +425,7 @@
       }
       const main = parts.reduce((a,b) => area(a) > area(b) ? a : b);
       const bounds = L.latLngBounds(main[0].map(([lng,lat]) => [lat,lng]));
-      map.fitBounds(bounds.pad(.65), {maxZoom: 6, animate: false, padding: [12,12]});
+      map.stop().fitBounds(bounds.pad(.65), {maxZoom: 6, animate: false, padding: [12,12]});
     }
 
     function restoreView() {
@@ -371,7 +448,7 @@
         button.onclick = () => {
           if (!previousView) previousView = {center:map.getCenter(), zoom:map.getZoom()};
           recap.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
-          for (const item of missed) layers.get(item.code).setStyle(land);
+          for (const item of missed) layers.get(item.code).setStyle(land(layers.get(item.code).feature));
           layers.get(result.code).setStyle({...correct,fillColor:"#ffcb63"}).bringToFront();
           focusCountry(result.code);
           feedback.textContent = nameOf(result.code) + " · En groc al mapa";
@@ -410,10 +487,74 @@
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const layers = new Map();
 
-    const land = { color: "#52766f", weight: .8, fillColor: "#c8dbbc", fillOpacity: 1 };
-    const hover = { color: "#f6bb4c", weight: 1.4, fillColor: "#ffdf83" };
-    const correct = { color: "#e5fff3", weight: 2, fillColor: "#31eba4" };
-    const wrong = { color: "#ffe1db", weight: 1.8, fillColor: "#ff897a" };
+    // Assignem colors diferents a països que comparteixen vèrtexs de frontera.
+    function paintAtlas(features) {
+      const palette = ["#ffe2a2","#a4dfcd","#ffb898","#c8c0eb","#e7eda1","#ffd2c9"];
+      const vertices = new Map();
+      const neighbours = new Map(features.map(f => [f,new Set()]));
+      for (const f of features) {
+        const g = f.geometry;
+        const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+        for (const ring of rings) for (const point of ring) {
+          const key = point.join(",");
+          if (!vertices.has(key)) vertices.set(key,new Set());
+          const shared = vertices.get(key);
+          for (const other of shared) if (f !== other) {
+            neighbours.get(f).add(other);
+            neighbours.get(other).add(f);
+          }
+          shared.add(f);
+        }
+      }
+      const ordered = [...features].sort((a,b) => neighbours.get(b).size - neighbours.get(a).size);
+      ordered.forEach((f,i) => {
+        const taken = new Set([...neighbours.get(f)].map(n => n.tint));
+        for (let j=0; j<palette.length; j++) {
+          const color = palette[(i+j)%palette.length];
+          if (!taken.has(color)) { f.tint = color; break; }
+        }
+      });
+    }
+
+    function land(feature) {
+      return {color:"#425a6b", weight:.85, fillColor:feature.tint || "#f7e9c9", fillOpacity:1, smoothFactor:.45};
+    }
+
+    function drawOcean() {
+      map.createPane("atlas");
+      const lines = [];
+      for (let x=-540;x<=540;x+=15) lines.push([[-540,x],[540,x]]);
+      for (let y=-540;y<=540;y+=15) lines.push([[y,-540],[y,540]]);
+      L.polyline(lines,{pane:"atlas",interactive:false,weight:1,color:"#edffff",opacity:.18}).addTo(map);
+      L.polyline([[0,-540],[0,540]],{pane:"atlas",interactive:false,weight:1.3,dashArray:"6 6",color:"#edffff",opacity:.54}).addTo(map);
+      const names = L.layerGroup();
+      for (const [lat,lon,name] of [[10,-134,"Pacífic"],[-17,-16,"Atlàntic"],[-23,83,"Índic"]]) {
+        L.marker([lat,lon],{pane:"atlas",interactive:false,keyboard:false,
+          icon:L.divIcon({className:"ocean-label",html:"Oceà<br>"+name,iconSize:[120,40]})}).addTo(names);
+      }
+      function labels() {
+        if (map.getZoom() >= .65 && map.getZoom() < 3) names.addTo(map);
+        else names.remove();
+      }
+      map.on("zoomend",labels);
+      labels();
+    }
+
+    const regions = {
+      "Europa":[[35,-12],[72,44]], "Àfrica":[[-36,-19],[38,54]],
+      "Àsia":[[-10,38],[76,171]], "Amèrica del Nord":[[7,-169],[76,-50]],
+      "Amèrica del Sud":[[-57,-83],[14,-33]], "Oceania":[[-49,108],[1,180]]
+    };
+    const regionMenu = document.getElementById("regions");
+    for (const name of Object.keys(regions)) regionMenu.add(new Option(name,name));
+    regionMenu.onchange = () => {
+      const area = regions[regionMenu.value];
+      if (area) map.stop().fitBounds(area,{padding:[16,16],animate:false});
+      regionMenu.selectedIndex = 0;
+    };
+    const hover = { color: "#985600", weight: 1.4, fillColor: "#ffbf30" };
+    const correct = { color: "#e5fff3", weight: 2, fillColor: "#08d576" };
+    const wrong = { color: "#ffe1db", weight: 1.8, fillColor: "#ff6260" };
 
     let map, countries, pins, effects;
     let selections = [];
@@ -634,7 +775,7 @@
 
       counter.textContent = `Pregunta ${questionIndex + 1}/${questions.length}`;
       feedback.textContent = matchMedia("(pointer: coarse)").matches
-        ? "Toca el país. Amplia el mapa amb dos dits."
+        ? "Arrossega el mapa o amplia’l amb dos dits."
         : "Clica el país. Arrossega el mapa o amplia’l amb la roda.";
       document.body.classList.add("playing");
       skip.hidden = false;
@@ -661,6 +802,10 @@
       countries.setStyle(land);
       showWorld();
 
+      // En vertical, una vista inicial més propera. Món sempre mostra tot el mapa.
+      if (map.getSize().y > map.getSize().x * 1.1) {
+        map.setView([15,12], map.getMinZoom() + 1, {animate:false});
+      }
       results = [];
       streak = 0;
       levelIndex = 0;
@@ -781,7 +926,7 @@
       if (reducedMotion.matches) return;
       clearConfetti();
 
-      const colors = ["#72f0be", "#ffdf83", "#ff897a", "#9dd8ff", "#d4a6f7"];
+      const colors = ["#72f0be", "#ffbf30", "#ff6260", "#9dd8ff", "#d4a6f7"];
       const pieces = document.createDocumentFragment();
 
       for (let index = 0; index < 48; index++) {
@@ -858,6 +1003,7 @@
       showQuestion();
       document.querySelector(".game").scrollIntoView({block:"nearest"});
       map.getContainer().focus({ preventScroll: true });
+      map.getContainer().classList.add("initial-focus");
     });
 
     nextButton.addEventListener("click", advanceQuestion);
@@ -894,24 +1040,26 @@
           scrollWheelZoom: true,
           crs: L.CRS.EPSG4326,
           minZoom: -2,
-          zoomSnap: .1,
+          zoomSnap: .025,
           doubleClickZoom: false,
-          maxBounds: [[-70,-190],[96,190]],
-          maxBoundsViscosity: .9,
           zoomControl: false,
           maxZoom: 8,
           attributionControl: false
         });
 
-        L.control.zoom({zoomInTitle:"Amplia", zoomOutTitle:"Redueix"}).addTo(map).getContainer().setAttribute("aria-label", "Controls de zoom");
+        L.control.zoom({position:"bottomleft",zoomInTitle:"Amplia", zoomOutTitle:"Redueix"}).addTo(map).getContainer().setAttribute("aria-label", "Controls de zoom");
 
         L.control.attribution({ prefix: false }).addTo(map).addAttribution(
           '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · ' +
           '<a href="https://leafletjs.com/">Leaflet</a>'
         );
 
+        map.getContainer().addEventListener("blur", () => map.getContainer().classList.remove("initial-focus"));
         showWorld();
         map.setMinZoom(map.getZoom());
+        map.on("dragend keyup zoomend", () => {
+          map.panInsideBounds([[-70,-190],[96,190]], {animate:false});
+        });
         map.on("resize", () => {
           const wasWorld = map.getZoom() === map.getMinZoom();
           map.setMinZoom(-2);
@@ -928,6 +1076,8 @@
           return response.json();
         }
         const data = await borders("./paisos.json").catch(() => borders(mapUrl));
+        paintAtlas(data.features);
+        drawOcean();
         countries = L.geoJSON(data, {
           filter: feature => feature.properties.ADMIN !== "Antarctica",
           style: land,
@@ -943,7 +1093,7 @@
                 if (phase === "question") layer.setStyle(hover);
               },
               mouseout() {
-                if (phase === "question") layer.setStyle(land);
+                if (phase === "question") layer.setStyle(land(feature));
               },
               click(event) {
                 answer(layer, code, label, event.latlng);
@@ -958,6 +1108,7 @@
           }
         }
 
+        regionMenu.hidden = false;
         world.hidden = false;
         startSession();
       } catch (error) {

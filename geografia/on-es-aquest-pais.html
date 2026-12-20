@@ -393,23 +393,64 @@
     }
     .controls { justify-content:flex-end; }
     #feedback:empty {display:none}
-    #clock { display:flex; align-items:center; gap:10px; margin-right:auto; flex:1; min-width:0;
-      font-variant-numeric:tabular-nums; color:#d5e6f4; font-weight:750; }
-    #clock svg { width:21px; height:21px; flex:none; }
-    #elapsed { min-width:4.7ch; }
-    #reward { color:#80f0c1; white-space:nowrap; min-width:6.7ch; }
-    #clock.missed #reward { color:#ff9288; }
-    #track { height:6px; border-radius:6px; background:#344c61; width:min(30vw,260px); overflow:hidden; }
-    #track i {display:block; height:100%; background:#63e9bc; transform-origin:left; border-radius:6px;}
-    #clock.missed i {background:#ff7565;}
+    .controls:has(#clock:not([hidden])) {
+      display:grid; grid-template-columns:1fr min(560px,calc(100% - 214px)) 1fr;
+      gap:0; background:radial-gradient(ellipse at 50% 0,#1b3851,transparent 78%),#0c1b2c;
+      min-height:68px; border-top:1px solid #476078;
+    }
+    #clock {
+      --light:#67ffce; --base:#00bda6;
+      grid-column:2; display:flex; align-items:center; gap:12px;
+      font:850 21px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+      color:#f3fbff; white-space:nowrap; min-width:0;
+    }
+    #clock[data-state="warm"] { --light:#ffda74; --base:#f09232; }
+    #clock[data-state="urgent"], #clock[data-state="miss"] { --light:#ff9087; --base:#f24461; }
+    #clock[data-state="base"] { --light:#afcde8; --base:#809ab3; }
+    #clock>svg {width:24px; flex:none; color:var(--light); margin-right:-5px;}
+    #elapsed { width:4.7ch; letter-spacing:-.03em; }
+    #elapsed::after {content:" s";font-size:.64em;color:var(--light);}
+    #track {
+      flex:1; height:18px; padding:3px; border:1px solid #49667e; border-radius:6px;
+      background:#081523; box-shadow:inset 0 2px 3px #0007; transform:skewX(-11deg);
+    }
+    #track i {
+      display:block; height:100%; transform-origin:left; border-radius:3px;
+      background:linear-gradient(90deg,var(--base),var(--light));
+      box-shadow:inset 0 2px 0 #ffffff66,0 0 10px color-mix(in srgb,var(--light) 45%,transparent);
+      will-change:transform;
+    }
+    #track::after {content:"";position:absolute;inset:3px;
+      background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#09192977 calc(10% - 2px) 10%);}
+    #reward {
+      display:flex; align-items:center; justify-content:center; gap:4px;
+      background:linear-gradient(#493823,#322a23); color:#ffdc76;
+      box-shadow:inset 0 1px 0 #fff2; border:1px solid #977039;
+      padding:8px 0; border-radius:11px; font-size:.94em; min-width:6.1em;
+    }
+    #reward svg {width:.88em; height:1em; fill:currentColor;}
+    #reward small {font-size:.65em;}
+    #clock[data-state="hit"] #reward {color:#81ffd1;background:#0a433a;border-color:#27b997;}
+    #clock[data-state="miss"] #reward {color:#ffb4aa;background:#48252f;border-color:#c35362;}
+    .controls #skip {grid-column:3; justify-self:end;}
+    @media(max-width:720px) {
+      .controls:has(#clock:not([hidden])) {grid-template-columns:1fr min(400px,calc(100% - 152px)) 1fr;min-height:56px;}
+      #skip {padding:7px 12px}
+      #clock {font-size:17px;gap:8px}
+      #clock>svg {width:19px;}
+    }
+    @media(max-width:520px) {
+      .controls:has(#clock:not([hidden])) {grid-template-columns:0 1fr 72px}
+      #clock {font-size:16px;gap:6px}
+      #clock>svg {width:17px;margin-right:-3px}
+      #track {height:15px;}
+      #reward {min-width:5.3em;gap:2px}
+    }
+    @media(max-height:500px) and (orientation:landscape) {
+      .controls:has(#clock:not([hidden])) {min-height:48px}
+    }
     #recap button {border-color:#a15354; color:#ffccc6;}
     #recap button[aria-pressed=true] {background:#ff938a; color:#301419;}
-    @media(max-width:550px) {
-      #clock {font-size:14px; gap:6px}
-      #track {flex:1}
-      #clock svg {width:17px}
-      #skip {padding:7px 12px}
-    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -455,7 +496,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/></svg>
           <span id="elapsed" role="timer"></span>
           <span id="track" aria-hidden="true"><i></i></span>
-          <strong id="reward"></strong>
+          <strong id="reward"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1h7L9 8h6L3 20l3-9H1z"/></svg><span id="amount"></span><small>pts</small></strong>
         </div>
         <p id="feedback" role="status"></p>
         <button id="retry" hidden>Reintenta-ho</button>
@@ -804,7 +845,7 @@
 
     const clock = document.getElementById("clock");
     const elapsed = document.getElementById("elapsed");
-    const reward = document.getElementById("reward");
+    const reward = document.getElementById("amount");
     const gauge = document.querySelector("#track i");
     let startedAt, tick;
     function totalPoints() {
@@ -813,22 +854,38 @@
     function valueAt(ms) {
       return Math.max(40,100-Math.floor(ms/500));
     }
+    const bonusTime = 30000;
+    let lastTenth, lastPoints;
     function displayTime(ms, hit) {
-      const seconds = Math.floor(ms/1000);
-      elapsed.textContent = Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+      const remaining = Math.max(0, bonusTime-ms);
+      const tenths = Math.ceil(remaining/100);
       const points = hit === false ? 0 : valueAt(ms);
-      reward.textContent = "+" + points + " pts";
-      gauge.style.transform = "scaleX(" + points/100 + ")";
-      clock.classList.toggle("missed",hit === false);
+      gauge.style.transform = "scaleX(" + remaining/bonusTime + ")";
+      if (tenths !== lastTenth) {
+        elapsed.textContent = Math.floor(tenths/10) + "," + tenths%10;
+        lastTenth = tenths;
+      }
+      if (points !== lastPoints || hit !== undefined) {
+        reward.textContent = "+" + points;
+        clock.dataset.state = hit === false ? "miss" : hit === true ? "hit" :
+          !remaining ? "base" : remaining <= 5000 ? "urgent" : remaining <= 10000 ? "warm" : "normal";
+        lastPoints = points;
+      }
       return points;
     }
+    function runClock() {
+      const ms = performance.now()-startedAt;
+      displayTime(ms);
+      if (ms < bonusTime) tick = requestAnimationFrame(runClock);
+    }
     function beginTime() {
-      clearInterval(tick);
+      cancelAnimationFrame(tick);
       clock.hidden = reviewing;
       if (reviewing) return;
+      lastTenth = lastPoints = null;
       startedAt = performance.now();
       displayTime(0);
-      tick = setInterval(() => displayTime(performance.now()-startedAt),100);
+      tick = requestAnimationFrame(runClock);
     }
 
     function updateStats() {
@@ -994,7 +1051,7 @@
       if (phase !== "question") return;
 
       const ms = reviewing ? 0 : performance.now()-startedAt;
-      clearInterval(tick);
+      cancelAnimationFrame(tick);
       phase = "answer";
       skip.hidden = true;
       countries.setStyle(land);

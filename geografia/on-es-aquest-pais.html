@@ -540,17 +540,17 @@
     }
     #dock:has(#clock[hidden]) {width:max-content;}
     #dock:has(#clock[hidden]):has(#results-open[hidden]):has(#skip[hidden]):has(#feedback:empty) {display:none;}
-    #results-dialog {
+    #round-intro, #results-dialog {
       width:min(484px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);
       margin:auto;padding:22px 26px 20px;overscroll-behavior:contain;
       border:1px solid #6da1bb;border-radius:26px;
       background:radial-gradient(ellipse at 50% 0,#265a76 0,transparent 58%),linear-gradient(155deg,#112c44,#08182b 80%);
       box-shadow:0 24px 80px #00101ec9,inset 0 2px 0 #ffffff17;
     }
-    #results-dialog::backdrop {background:#00122299;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    #round-intro::backdrop, #results-dialog::backdrop {background:#00122299;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     #results-close {position:absolute;right:13px;top:13px;width:36px;min-height:36px;border-radius:50%;padding:0;font:24px/1 system-ui;}
     .emblem {display:block;width:190px;height:auto;margin:0 auto 6px;filter:drop-shadow(0 5px 8px #08162680)}
-    #results-level {color:#bdeafa;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;}
+    #intro-level, #results-level {color:#bdeafa;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;}
     #results-title {font-size:clamp(23px,5vw,33px);letter-spacing:-.04em;margin:4px 0 16px}
     #round-trail {display:flex;justify-content:center;gap:5px;margin:0 auto 16px}
     #round-trail span {display:grid;place-items:center;width:clamp(20px,6.6vw,32px);aspect-ratio:1;border-radius:8px;
@@ -563,10 +563,10 @@
     #summary strong {display:block;color:white;font-size:clamp(19px,4vw,25px);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.2}
     #summary #earned {color:#79f4bf}
     #summary #overall {color:#ffda74}
-    #results-dialog #continue {width:100%;font-size:18px;min-height:49px;box-shadow:0 4px #209375;outline-offset:5px;
+    #round-intro #start-round, #results-dialog #continue {width:100%;font-size:18px;min-height:49px;box-shadow:0 4px #209375;outline-offset:5px;
       background:linear-gradient(#94ffd2,#53e7b0);margin-bottom:5px;border-radius:13px}
     #results-dialog #continue::after {content:" →"}
-    #results-dialog #continue:active {transform:translateY(3px);box-shadow:none}
+    #round-intro #start-round:active, #results-dialog #continue:active {transform:translateY(3px);box-shadow:none}
     #results-dialog #review {margin-top:9px;width:100%}
     #misses summary {cursor:pointer;font-size:14px;color:#ffb6b0;font-weight:700;padding:12px 0 2px}
     #misses #recap {padding:10px 0 0;justify-content:center;max-height:136px;overflow:auto}
@@ -598,6 +598,34 @@
       #results-dialog #continue {min-height:40px;padding:5px}
       #results-dialog #ranking-form {padding-top:8px;margin-top:6px}
       #summary {padding:5px 0}
+    }
+    #round-intro {padding:24px clamp(16px,5vw,32px) 30px;}
+    #world-emblem {display:block;width:min(78%,265px);margin:0 auto 15px;filter:drop-shadow(0 6px 6px #041e3966)}
+    #intro-level {display:flex;align-items:center;justify-content:center;gap:12px}
+    #intro-level::before,#intro-level::after {content:"";height:1px;width:40px;background:#9bd7e565}
+    #intro-title {font-size:clamp(24px,6.7vw,39px);line-height:1.12;margin:7px 0 20px;letter-spacing:-.045em;font-weight:850}
+    #intro-info {display:flex;align-items:center;justify-content:space-evenly;gap:0;margin:0 0 20px;padding:13px 0;
+      background:#06192c99;border:1px solid #335571;border-radius:14px;color:#eff8ff;font-size:clamp(13px,3vw,16px)}
+    #intro-info>span {display:flex;align-items:center;justify-content:center;gap:6px;flex:auto;padding:0 4px}
+    #intro-info>span+span {border-left:1px solid #34536c}
+    #intro-info svg {fill:none;stroke:#80f8cc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1.32em}
+    #intro-boost svg {fill:#ffd367;stroke:#ffd367}
+    #round-intro #start-round {display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;min-height:54px;font-weight:850;
+      position:relative;overflow:hidden;margin:0;outline-offset:4px}
+    #start-round:focus-visible {outline:2px solid #9af9dd88}
+    @keyframes pin-drop {0%{opacity:0;transform:translateY(-28px)}67%{opacity:1;transform:translateY(3px)}85%{transform:translateY(-4px)}100%{transform:none}}
+    @keyframes play-shine {0%{transform:translateX(-130%) skewX(-23deg)}35%,100%{transform:translateX(550%) skewX(-23deg)}}
+    @media(prefers-reduced-motion:no-preference) {
+      #round-intro[open] #world-emblem {animation:medal-in .44s ease-out both}
+      #round-intro[open] .locator {animation:pin-drop .5s .28s ease-out both}
+      #round-intro[open] #start-round::after {content:"";position:absolute;inset:0 auto 0 0;width:24%;background:linear-gradient(90deg,transparent,#ffffff70,transparent);animation:play-shine 4s 1s infinite both}
+    }
+    @media(max-height:500px) {
+      #round-intro {padding:12px 20px 19px;}
+      #world-emblem {width:clamp(80px,35vh,164px);margin-bottom:4px}
+      #intro-title {font-size:26px;margin:3px 0 10px}
+      #intro-info {padding:7px 0;margin-bottom:10px}
+      #round-intro #start-round {min-height:42px;font-size:17px}
     }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
@@ -694,14 +722,56 @@
       <p id="ranking-save-status" role="status"></p>
     </dialog>
   <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
-    <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
-      <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
-      <path d="M46 34Q33 20 33 14a13 13 0 1 1 26 0q0 6-13 20" fill="#ffb562" stroke="#162b40"/><circle cx="46" cy="14" r="4" fill="#162b40" stroke="none"/>
+    <svg id="world-emblem" viewBox="0 0 300 164" aria-hidden="true">
+      <defs>
+        <linearGradient id="sun-metal" x2="0" y2="1"><stop stop-color="#fff6ae"/><stop offset=".48" stop-color="#ffce4d"/><stop offset="1" stop-color="#ed8219"/></linearGradient>
+        <radialGradient id="blue-marble" cx=".28" cy=".2" r=".84"><stop stop-color="#58dff4"/><stop offset=".58" stop-color="#178bd4"/><stop offset="1" stop-color="#103e88"/></radialGradient>
+        <radialGradient id="globe-light" cx=".35" cy=".3" r=".72"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#07184e" stop-opacity=".58"/></radialGradient>
+        <clipPath id="marble-mask"><circle cx="150" cy="93" r="55"/></clipPath>
+        <path id="wing-start" d="M101 69H10l16 16h72ZM95 91H34l15 14h50ZM100 111H60l16 12h33Z"/>
+        <path id="spark" d="M0-10 2-2 10 0 2 2 0 10-2 2-10 0-2-2Z"/>
+      </defs>
+      <g fill="url(#sun-metal)" stroke="#ffdf86" stroke-linejoin="round">
+        <use href="#wing-start"/><use href="#wing-start" transform="translate(300 0) scale(-1 1)"/>
+      </g>
+      <circle cx="150" cy="95" r="64" fill="#99521c" stroke="#ffe59e" stroke-width="2"/>
+      <circle cx="150" cy="92" r="61" fill="#0b2947" stroke="url(#sun-metal)" stroke-width="6"/>
+      <g clip-path="url(#marble-mask)">
+        <circle cx="150" cy="93" r="55" fill="url(#blue-marble)"/>
+        <g fill="none" stroke="#c1f3ff" opacity=".32">
+          <ellipse cx="150" cy="93" rx="26" ry="55"/><path d="M95 93H205M150 38v110M99 68Q150 82 201 68M99 118Q150 104 201 118"/>
+        </g>
+        <g fill="#78edaf" stroke="#3bbb97" stroke-width=".8" stroke-linejoin="round">
+          <path d="M132 84l10-4 11 2 4 5 11 1 7 11 9 2-11 13-1 10-13 13-6-3-3-15-6-7 1-7-13 1-8-7 1-8Z"/>
+          <path d="M129 78l-1-6 10-3-2-4 6-4 4 2 8-7-5-2-7 5-3-5 8-10 22-9 37 10 8 34-11 16-6-2-5 10-6-13-10-4-7-6-1-7-8-1 2 6-5 1-6-8-4 2 4 7-6-3-3-6-6 2-2 5Z"/>
+          <path d="M93 60l17-19 18-3-3 12-10 9-6-1-4 8-9 6ZM95 103l8 3 12 7-3 10-7 7-12-11ZM180 120l3-7 2 4-4 9Z"/>
+        </g>
+        <circle cx="150" cy="93" r="55" fill="url(#globe-light)"/>
+        <ellipse cx="130" cy="60" rx="24" ry="7" transform="rotate(-32 130 60)" fill="white" opacity=".18"/>
+      </g>
+      <ellipse cx="150" cy="86" rx="10" ry="3" fill="#103f65" opacity=".45"/>
+      <g class="locator">
+        <path d="M150 85C144 75 119 50 119 35a31 31 0 1 1 62 0c0 15-25 40-31 50Z" fill="#a14a15" stroke="#102c48" stroke-width="4"/>
+        <path d="M150 80C143 68 121 48 121 34a29 29 0 1 1 58 0c0 14-22 34-29 46Z" fill="url(#sun-metal)" stroke="#fff1aa" stroke-width="2"/>
+        <circle cx="150" cy="34" r="16" fill="#0e3556" stroke="#fff3ac" stroke-width="2"/>
+        <path d="M150 22l3.5 7.5 8.5 1-6.2 6 1.6 8.4-7.4-4-7.4 4 1.6-8.4-6.2-6 8.5-1Z" fill="#ffdb67"/>
+      </g>
+      <g fill="#fff2b2">
+        <use href="#spark" x="76" y="39"/><use href="#spark" x="227" y="48"/>
+        <use href="#spark" x="218" y="135"/><circle cx="52" cy="53" r="2"/><circle cx="245" cy="33" r="2"/>
+      </g>
     </svg>
-    <h2 id="intro-title"></h2>
-    <p id="intro-info"></p>
-
-    <button id="start-round" type="button" class="primary" autofocus>Comença</button>
+    <div id="intro-level"></div>
+    <h2 id="intro-title">On és aquest país?</h2>
+    <div id="intro-info">
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c5-5 9 4 15-1v11c-6 5-10-4-15 1"/></svg><span id="intro-count"></span></span>
+      <span id="intro-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/></svg>30 s</span>
+      <span id="intro-boost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>×5</span>
+    </div>
+    <button id="start-round" type="button" class="primary" autofocus>
+      <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M4 3q0-2 2-1l12 7q1.5 1 0 2L6 18q-2 1-2-1Z"/></svg>
+      Comença
+    </button>
   </dialog>
 
     <dialog id="rank-dialog" class="game ranking" aria-labelledby="ranking-title">
@@ -805,7 +875,7 @@
     const confetti = document.getElementById("confetti");
     const intro = document.getElementById("round-intro");
     const introTitle = document.getElementById("intro-title");
-    const introInfo = document.getElementById("intro-info");
+    const introLevel = document.getElementById("intro-level");
     const startRoundButton = document.getElementById("start-round");
 
     const regionNames = new Intl.DisplayNames(["ca"], { type: "region" });
@@ -1198,8 +1268,11 @@
       review.hidden = true;
       updateStats();
 
-      introTitle.textContent = label;
-      introInfo.textContent = `${description} · ${count}`;
+      introLevel.textContent = reviewing ? "Repàs" : levelLabel.textContent;
+      introTitle.textContent = reviewing ? "Països pendents" : "On és aquest país?";
+      document.getElementById("intro-count").textContent = count;
+      document.getElementById("intro-time").hidden = reviewing;
+      document.getElementById("intro-boost").hidden = reviewing;
       play.scrollTop = 0;
       if (direct) enterRound();
       else intro.showModal();

@@ -191,15 +191,11 @@
     #question { font-size:clamp(21px, 3vw, 34px); letter-spacing:-.025em; }
     #score { font-size:1.2rem; font-variant-numeric:tabular-nums; }
     #map { height:clamp(275px, calc(100svh - 285px), 680px); }
-    .tools { position:absolute; top:10px; right:10px; z-index:500; display:flex; gap:5px; }
-    .tools button, .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a.leaflet-disabled {
+    .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a.leaflet-disabled {
       background:#10243a; color:white; border-color:#476683;
     }
     .leaflet-touch .leaflet-bar a { width:40px;height:40px;line-height:40px; }
     .leaflet-bar a.leaflet-disabled { color:#7891a4; }
-    .tools button { font-size:14px; padding:6px 12px; }
-    #pins-toggle[aria-pressed=true] { color:#72f0be; }
-    #pins-toggle[aria-pressed=false] { text-decoration:line-through; }
     #recap { display:flex; gap:6px; flex-wrap:wrap; padding:0 16px 16px; }
     #recap strong { width:100%; color:#ffcb63; }
     #recap button[aria-pressed=true] { background:#ffcb63; color:#10243a; }
@@ -220,7 +216,7 @@
       #progress { padding:0 10px 8px; gap:3px; }
       #map { height:clamp(240px,calc(100svh - 280px),560px); }
       #feedback { flex:1 1 135px; font-size:14px; line-height:1.3; }
-      .tools button, .controls button { padding:7px 10px; font-size:14px; }
+      .controls button { padding:7px 10px; font-size:14px; }
       #ranking-form { padding:0 10px 12px; }
       #ranking-alias { min-width:0; flex:1 1 150px; }
       #ranking-save { width:100%; }
@@ -251,19 +247,12 @@
     .controls { min-height:58px; padding:7px 16px; }
     #feedback { font-size:15px; }
     #skip { padding:7px 24px; }
-    .tools { top:auto; bottom:14px; left:70px; right:auto; gap:7px; }
-    .tools button, .tools select, .leaflet-touch .leaflet-bar, .leaflet-bar {
+    .leaflet-touch .leaflet-bar, .leaflet-bar {
       background:#092a43; color:#fff; border:1px solid #ffffff50; border-radius:12px;
       box-shadow:0 3px 8px #00305233;
     }
-    .tools select { max-width:94px; font:700 14px system-ui; padding:0 7px; cursor:pointer; }
     .leaflet-control-zoom { overflow:hidden; }
     .leaflet-left .leaflet-control { margin:0 0 14px 14px; }
-    @media(min-width:721px) and (max-width:1450px) {
-      .tools { left:12px; }
-      .leaflet-left .leaflet-control { margin:0 0 66px 12px; }
-      .tools button, .tools select { padding:0 8px; font-size:13px; }
-    }
     .leaflet-bar a, .leaflet-bar a.leaflet-disabled { background:#092a43; }
     .leaflet-container .leaflet-control-attribution { background:#ffffffbe; color:#12405d; border-radius:6px 0 0; font-size:10px; }
     .leaflet-control-attribution a { color:#12405d; }
@@ -288,9 +277,6 @@
       #map { height:max(225px,calc(100dvh - 186px)); }
       .controls { padding:6px 9px; min-height:66px; }
       #feedback { font-size:13px; }
-      .tools { left:56px; gap:4px; bottom:20px; }
-      .tools button,.tools select { font-size:12px; padding:0 6px; }
-      .tools select { max-width:77px; }
       .leaflet-left .leaflet-control { margin:0 0 20px 6px; }
     }
     @media(max-height:500px) and (orientation:landscape) {
@@ -400,8 +386,6 @@
       body:not(.expanded) #map {height:clamp(425px,67svh,690px)}
       body:not(.expanded) #screen span {display:none}
       body:not(.expanded) #screen {padding:10px}
-      body:not(.expanded) .tools {left:12px}
-      body:not(.expanded) .leaflet-left .leaflet-control {margin:0 0 66px 12px}
     }
     @media(max-width:720px) {
       .ranking {padding:12px;margin-top:12px}
@@ -463,11 +447,6 @@
           </svg>
           <span>Pantalla completa</span>
         </button>
-        <div class="tools">
-          <button id="world" type="button" hidden>◎ Món</button>
-          <select id="regions" aria-label="Amplia una zona del mapa" hidden><option disabled selected value="">Zones</option></select>
-          <button id="pins-toggle" aria-pressed="true" hidden>Xinxetes</button>
-        </div>
         <div id="confetti" aria-hidden="true"></div>
       </div>
 
@@ -520,7 +499,6 @@
     const mapUrl = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
     const questionsPerRound = 10;
     const answerDelay = 1500;
-    const pinToggle = document.getElementById("pins-toggle");
     const recap = document.getElementById("recap");
     let previousView;
     const worldBounds = [[-58,-180],[84,180]];
@@ -579,7 +557,6 @@
     const streakBadge = document.getElementById("streak");
     const progress = document.getElementById("progress");
     const feedback = document.getElementById("feedback");
-    const world = document.getElementById("world");
     const skip = document.getElementById("skip");
     const review = document.getElementById("review");
     const continueButton = document.getElementById("continue");
@@ -618,18 +595,6 @@
       labels();
     }
 
-    const regions = {
-      "Europa":[[35,-12],[72,44]], "Àfrica":[[-36,-19],[38,54]],
-      "Àsia":[[-10,38],[76,171]], "Amèrica del Nord":[[7,-169],[76,-50]],
-      "Amèrica del Sud":[[-57,-83],[14,-33]], "Oceania":[[-49,108],[1,180]]
-    };
-    const regionMenu = document.getElementById("regions");
-    for (const name of Object.keys(regions)) regionMenu.add(new Option(name,name));
-    regionMenu.onchange = () => {
-      const area = regions[regionMenu.value];
-      if (area) map.stop().fitBounds(area,atlasPadding());
-      regionMenu.selectedIndex = 0;
-    };
     const hover = {color:"#28435b",weight:1.5,fillColor:"#c1d0d6"};
     const correct = { color: "#e5fff3", weight: 2, fillColor: "#08d576" };
     const wrong = { color: "#ffe1db", weight: 1.8, fillColor: "#ff6260" };
@@ -947,15 +912,13 @@
       clearConfetti();
       previousView = null;
       if (!map.hasLayer(pins)) pins.addTo(map);
-      pinToggle.setAttribute("aria-pressed","true");
       outcomes.clear();
       pins.clearLayers();
-      pinToggle.hidden = true;
       effects.clearLayers();
       countries.setStyle(land);
       showWorld();
 
-      // En vertical, una vista inicial més propera. Món sempre mostra tot el mapa.
+      // En vertical, una vista inicial més propera.
       if (map.getSize().y > map.getSize().x * 1.1) {
         map.setView([14,-6], map.getMinZoom() + .75, {animate:false});
       }
@@ -1050,7 +1013,6 @@
       target.setStyle(hit ? correct : wrong).bringToFront();
       if (hit) {
         addPin(position, true);
-        pinToggle.hidden = false;
         if (!reviewing) addPoints(position,points);
       } else if (position) {
         addPin(position, false);
@@ -1134,12 +1096,6 @@
     });
 
     document.getElementById("retry").onclick = () => location.reload();
-    pinToggle.onclick = () => {
-      if (map.hasLayer(pins)) map.removeLayer(pins);
-      else pins.addTo(map);
-      pinToggle.setAttribute("aria-pressed", String(map.hasLayer(pins)));
-    };
-    world.addEventListener("click", showWorld);
     skip.addEventListener("click", () => answer(null, null));
 
     continueButton.addEventListener("click", () => {
@@ -1329,8 +1285,6 @@
           }
         }
 
-        regionMenu.hidden = false;
-        world.hidden = false;
         startSession();
       } catch (error) {
         question.textContent = "No s’ha pogut preparar la partida";

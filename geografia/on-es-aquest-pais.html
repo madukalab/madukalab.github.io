@@ -111,8 +111,6 @@
       filter:drop-shadow(0 2px 2px #04273f66); pointer-events:none; }
     .pin svg { display:block; }
     .pin-land { scale:.78; }
-    .near .pin-land { scale:1; }
-    .pin-land.fresh { scale:1.12; }
     .leaflet-marker-pane .leaflet-marker-icon { pointer-events:none; }
     .pin-land { animation: land .52s ease-out both; }
     .pin-slip { animation: slip .7s ease-in-out both; }
@@ -463,8 +461,6 @@
     #streak.maximum {color:#352207;background:linear-gradient(120deg,#ff9d39,#ffe077);}
     #level {white-space:normal;}
     #question {max-width:28ch;}
-    .dense .pin-land:not(.fresh) {scale:.42;}
-    .dense.near .pin-land:not(.fresh) {scale:.77;}
     @media(max-width:720px) { #question {font-size:clamp(14px,4.2vw,17px);} }
     /* Vista de joc */
     html,body {height:100%;overflow:hidden;}
@@ -1290,7 +1286,6 @@
       counter.textContent = reviewing ? `Repàs ${questionIndex+1}/${questions.length}` : `País ${results.length+1}`;
       beginTime();
       if (rankingDialog.open) pauseForRanking();
-      document.querySelector(".pin.fresh")?.classList.remove("fresh");
       document.body.classList.add("playing");
       skip.hidden = false;
       continueButton.hidden = true;
@@ -1312,7 +1307,6 @@
       outcomes.clear();
       syncDots();
       pins.clearLayers();
-      map.getContainer().classList.remove("dense");
       effects.clearLayers();
       countries.setStyle(land);
       showWorld();
@@ -1343,7 +1337,7 @@
       const animation = hit ? "pin-land" : "pin-slip";
       const icon = L.divIcon({
         className: "",
-        html: `<span class="pin ${animation} fresh" aria-hidden="true">
+        html: `<span class="pin ${animation}" aria-hidden="true">
           <svg viewBox="0 0 28 34" width="28" height="34">
             <path d="M14 32C11 28 2 20 2 13a12 12 0 1 1 24 0c0 7-9 15-12 19Z"
               fill="${hit ? '#086347' : '#b52b3a'}" stroke="white" stroke-width="2"/>
@@ -1459,7 +1453,6 @@
       syncDots();
       if (hit) {
         addPin(position, true);
-        if (results.length>12) map.getContainer().classList.add("dense");
         if (!reviewing) addPoints(position,points);
         celebrateHit(position);
       } else if (position && !expired) {
@@ -1763,7 +1756,6 @@
         map.getContainer().addEventListener("blur", () => map.getContainer().classList.remove("initial-focus"));
         showWorld();
         map.setMinZoom(map.getZoom());
-        map.on("zoomend", () => map.getContainer().classList.toggle("near",map.getZoom() >= 3));
         map.on("dragend keyup zoomend", () => {
           map.panInsideBounds([[-90,-190],[105,190]], {animate:false});
         });

@@ -326,6 +326,74 @@
       #map { height:max(190px,calc(100dvh - 98px)); }
       .controls { padding:3px 10px; min-height:48px; }
     }
+      main { max-width:1280px; padding:0 clamp(8px,2vw,24px) 28px; }
+    header { height:60px; display:flex; }
+    #map { height:clamp(305px,63svh,680px); }
+    .ranking { max-width:none; }
+    .map-frame { overflow:hidden; }
+    .round {
+      position:absolute; z-index:600; top:12px; left:50%; transform:translateX(-50%);
+      width:max-content; max-width:calc(100% - 122px); min-height:0;
+      display:flex; gap:20px; padding:9px 18px 12px 30px;
+      border-radius:17px; background:#0b2238f7; border:1px solid #ffffff59;
+      box-shadow:0 6px 18px #0433514d; overflow:hidden;
+      cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;
+    }
+    .round::before {
+      content:""; position:absolute; left:10px; top:50%; transform:translateY(-50%);
+      width:10px; height:18px; background:radial-gradient(circle,#9ebad2 1.3px,transparent 1.6px) 0 0/5px 6px;
+    }
+    .round:active {cursor:grabbing}
+    .round>div:first-child { display:block; min-width:0; }
+    .round .stats { display:grid; grid-template-columns:auto auto; gap:1px 9px; text-align:right;
+      border-left:1px solid #ffffff38; padding-left:18px; flex-shrink:0; }
+    #counter,#level { font-size:12px; white-space:nowrap; }
+    #counter,#score { grid-column:1; }
+    #score { font-size:21px; line-height:1.15; color:#ffda80; }
+    #streak { grid-column:2; grid-row:1/3; }
+    #question { font-size:24px; overflow-wrap:anywhere; }
+    #progress { position:absolute; bottom:0; left:0; width:100%; }
+    #screen { position:absolute; z-index:650; top:12px; right:12px; display:flex; align-items:center;
+      gap:9px; background:#092a43; border-color:#ffffff69; box-shadow:0 3px 8px #00305233;
+      font-size:14px; padding:9px 12px; }
+    #screen svg { width:21px; height:21px; }
+    #screen[aria-pressed=true] path:first-child,#screen[aria-pressed=false] path:last-child { display:none; }
+    body.expanded { overflow:hidden; }
+    body.expanded #maduka-mat { translate:120vw 0; }
+    body.expanded #play {
+      position:fixed; inset:0; width:100%; height:100%; height:100dvh; max-width:none;
+      z-index:9999; border:none; border-radius:0; overflow:auto; overscroll-behavior:contain;
+    }
+    body.expanded #map { height:calc(100dvh - var(--bar,58px)); min-height:180px; }
+    body.expanded #play:has(#continue:not([hidden])) #map { height:54dvh; }
+    @media(max-width:1120px) { #screen span {display:none;} }
+    body.expanded .controls { padding-bottom:max(7px,env(safe-area-inset-bottom)); }
+    @media(max-width:900px) {
+      #screen span { display:none; }
+      #screen { padding:9px; right:7px; top:8px; }
+      .round { top:8px; gap:10px; padding:7px 10px 10px 22px; }
+      .round::before { left:6px; }
+      .round .stats { padding-left:9px; }
+      #question { font-size:20px; }
+      #score { font-size:17px; }
+      #counter,#level { font-size:11px; }
+    }
+    @media(max-width:720px) {
+      header { height:44px; }
+      .round { left:calc(50% - 23px); max-width:calc(100% - 64px); }
+      .round .stats { display:flex; flex-direction:column; gap:0; }
+      #streak { font-size:10px; padding:0 4px; }
+      #question { font-size:17px; }
+      #level,#counter { font-size:10px; }
+      #map { height:clamp(275px,60svh,575px); }
+    }
+    @media(max-height:500px) and (orientation:landscape) {
+      header { height:36px; }
+      #map { height:65svh; min-height:200px; }
+      #level,#counter,#streak { display:none; }
+      .round { padding:7px 12px 9px 24px; }
+      #screen span { display:none; }
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -340,8 +408,10 @@
 
 
 
-    <section class="game" aria-label="Joc del mapamundi">
-      <div class="round">
+    <section id="play" class="game" aria-label="Joc del mapamundi">
+      <div class="map-frame">
+        <div id="map" role="region" aria-label="Mapamundi interactiu"></div>
+      <div class="round" title="Arrossega per moure el marcador">
         <div>
           <p id="level"></p>
           <h2 id="question" tabindex="-1" aria-live="polite">Preparant el mapa…</h2>
@@ -351,12 +421,16 @@
           <strong id="score"></strong>
           <span id="streak" hidden></span>
         </div>
+        <div id="progress" aria-hidden="true"></div>
       </div>
 
-      <div id="progress" aria-hidden="true"></div>
-
-      <div class="map-frame">
-        <div id="map" role="region" aria-label="Mapamundi interactiu"></div>
+        <button id="screen" type="button" aria-label="Pantalla completa" title="Pantalla completa" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>
+            <path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/>
+          </svg>
+          <span>Pantalla completa</span>
+        </button>
         <div class="tools">
           <button id="world" type="button" hidden>◎ Món</button>
           <select id="regions" aria-label="Amplia una zona del mapa" hidden><option disabled selected value="">Zones</option></select>
@@ -380,6 +454,17 @@
         <button id="ranking-save" type="submit" class="primary">Registra la puntuació</button>
       </form>
       <p id="ranking-save-status" role="status"></p>
+  <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
+    <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
+      <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
+      <path d="M46 34Q33 20 33 14a13 13 0 1 1 26 0q0 6-13 20" fill="#ffb562" stroke="#162b40"/><circle cx="46" cy="14" r="4" fill="#162b40" stroke="none"/>
+    </svg>
+    <h2 id="intro-title"></h2>
+    <p id="intro-info"></p>
+    <p id="guide"></p>
+    <button id="start-round" type="button" class="primary" autofocus>Comença</button>
+  </dialog>
+
     </section>
     <section class="game ranking" aria-labelledby="ranking-title">
       <h2 id="ranking-title">Classificació</h2>
@@ -392,17 +477,6 @@
       </table>
     </section>
   </main>
-
-  <dialog id="round-intro" aria-labelledby="intro-title" aria-describedby="intro-info">
-    <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="#72f0be" stroke-width="2.4" aria-hidden="true">
-      <circle cx="29" cy="35" r="24"/><ellipse cx="29" cy="35" rx="11" ry="24"/><path d="M5 35h48M10 21q18 8 38 0M10 49q18-8 38 0"/>
-      <path d="M46 34Q33 20 33 14a13 13 0 1 1 26 0q0 6-13 20" fill="#ffb562" stroke="#162b40"/><circle cx="46" cy="14" r="4" fill="#162b40" stroke="none"/>
-    </svg>
-    <h2 id="intro-title"></h2>
-    <p id="intro-info"></p>
-    <p id="guide"></p>
-    <button id="start-round" type="button" class="primary" autofocus>Comença</button>
-  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
@@ -425,11 +499,12 @@
       }
       const main = parts.reduce((a,b) => area(a) > area(b) ? a : b);
       const bounds = L.latLngBounds(main[0].map(([lng,lat]) => [lat,lng]));
-      map.stop().fitBounds(bounds.pad(.65), {maxZoom: 6, animate: false, padding: [12,12]});
+      map.stop().fitBounds(bounds.pad(.65), {maxZoom:6,...atlasPadding()});
     }
 
     function restoreView() {
-      if (previousView) map.setView(previousView.center, previousView.zoom, {animate:false});
+      if (previousView?.world) showWorld();
+      else if (previousView) map.setView(previousView.center, previousView.zoom, {animate:false});
       previousView = null;
     }
 
@@ -446,7 +521,7 @@
         button.textContent = nameOf(result.code);
         button.setAttribute("aria-pressed","false");
         button.onclick = () => {
-          if (!previousView) previousView = {center:map.getCenter(), zoom:map.getZoom()};
+          if (!previousView) previousView = {center:map.getCenter(), zoom:map.getZoom(), world:map.getZoom() === map.getMinZoom()};
           recap.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
           for (const item of missed) layers.get(item.code).setStyle(land(layers.get(item.code).feature));
           layers.get(result.code).setStyle({...correct,fillColor:"#ffcb63"}).bringToFront();
@@ -549,7 +624,7 @@
     for (const name of Object.keys(regions)) regionMenu.add(new Option(name,name));
     regionMenu.onchange = () => {
       const area = regions[regionMenu.value];
-      if (area) map.stop().fitBounds(area,{padding:[16,16],animate:false});
+      if (area) map.stop().fitBounds(area,atlasPadding());
       regionMenu.selectedIndex = 0;
     };
     const hover = { color: "#985600", weight: 1.4, fillColor: "#ffbf30" };
@@ -691,8 +766,7 @@
     function showWorld() {
       map.stop();
       map.fitBounds(worldBounds, {
-        padding: [12, 12],
-        animate: false
+        ...atlasPadding()
       });
     }
 
@@ -761,6 +835,7 @@
       document.getElementById("guide").textContent = reviewing
         ? "Practica els països que t’han faltat. El repàs no compta per a la classificació."
         : "Cada encert suma 100 punts. Amplia el mapa per trobar els països més petits.";
+      play.scrollTop = 0;
       intro.showModal();
     }
 
@@ -903,7 +978,7 @@
           : `El país correcte és ${targetName}, en verd al mapa.`;
 
         target.setStyle(correct).bringToFront();
-        previousView = {center:map.getCenter(), zoom:map.getZoom()};
+        previousView = {center:map.getCenter(), zoom:map.getZoom(), world:map.getZoom() === map.getMinZoom()};
         focusCountry(targetCode);
         nextButton.textContent = questionIndex + 1 === questions.length ? "Resultats →" : "Següent →";
         nextButton.hidden = false;
@@ -1032,6 +1107,78 @@
       if (missed.length) startSession(missed);
     });
 
+    const play = document.getElementById("play");
+    const panel = play.querySelector(".round");
+    const frame = play.querySelector(".map-frame");
+    const screenButton = document.getElementById("screen");
+    const bar = play.querySelector(".controls");
+    let drag = null;
+
+    function placePanel(x,y) {
+      const maxX = frame.clientWidth - panel.offsetWidth - 5;
+      const maxY = frame.clientHeight - panel.offsetHeight - 5;
+      const left = Math.max(5,Math.min(x,maxX));
+      let top = Math.max(5,Math.min(y,maxY));
+      if (left + panel.offsetWidth > screenButton.offsetLeft - 4)
+        top = Math.max(top,screenButton.offsetTop + screenButton.offsetHeight + 4);
+      panel.style.cssText = 'transform:none;left:'+left+'px;top:'+top+'px';
+    }
+    panel.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      const box = panel.getBoundingClientRect();
+      drag = [e.clientX-box.left,e.clientY-box.top];
+      panel.setPointerCapture(e.pointerId);
+    });
+    panel.addEventListener("pointermove", e => {
+      if (!drag || !panel.hasPointerCapture(e.pointerId)) return;
+      const box = frame.getBoundingClientRect();
+      placePanel(e.clientX-box.left-drag[0], e.clientY-box.top-drag[1]);
+    });
+    panel.addEventListener("lostpointercapture", () => {drag=null;});
+    panel.addEventListener("dblclick", () => panel.removeAttribute("style"));
+
+    function setExpanded(active) {
+      document.body.classList.toggle("expanded",active);
+      screenButton.setAttribute("aria-pressed",String(active));
+      const label = active ? "Surt de pantalla completa" : "Pantalla completa";
+      screenButton.title = label;
+      screenButton.setAttribute("aria-label",label);
+      screenButton.querySelector("span").textContent = active ? "Surt" : label;
+      play.scrollTop = 0;
+    }
+    screenButton.onclick = async () => {
+      if (document.fullscreenElement === play) {
+        await document.exitFullscreen();
+      } else if (document.body.classList.contains("expanded")) {
+        setExpanded(false);
+      } else {
+        try {
+          if (!play.requestFullscreen || !document.fullscreenEnabled) return setExpanded(true);
+          await play.requestFullscreen();
+        } catch { setExpanded(true); }
+      }
+    };
+    document.addEventListener("fullscreenchange",() => setExpanded(document.fullscreenElement === play));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !document.fullscreenElement) setExpanded(false);
+    });
+    new ResizeObserver(() => {
+      play.style.setProperty("--bar",bar.offsetHeight+"px");
+    }).observe(bar);
+    new ResizeObserver(() => {
+      panel.removeAttribute("style");
+      if (map && map.getZoom() != null) map.invalidateSize({animate:false});
+    }).observe(frame);
+    new ResizeObserver(() => {
+      if (panel.style.left) placePanel(panel.offsetLeft,panel.offsetTop);
+    }).observe(panel);
+
+    function atlasPadding() {
+      const h = map.getSize().y;
+      const top = h < 380 ? 54 : innerWidth <= 900 ? 76 : 88;
+      return {paddingTopLeft:[10,top],paddingBottomRight:[10,12],animate:false};
+    }
+
     async function load() {
       try {
         if (!window.L) throw new Error("Leaflet no s’ha carregat.");
@@ -1058,12 +1205,12 @@
         showWorld();
         map.setMinZoom(map.getZoom());
         map.on("dragend keyup zoomend", () => {
-          map.panInsideBounds([[-70,-190],[96,190]], {animate:false});
+          map.panInsideBounds([[-75,-190],[145,190]], {animate:false});
         });
         map.on("resize", () => {
           const wasWorld = map.getZoom() === map.getMinZoom();
           map.setMinZoom(-2);
-          const minimum = map.getBoundsZoom(worldBounds,false,L.point(24,24));
+          const minimum = map.getBoundsZoom(worldBounds,false,L.point(20,atlasPadding().paddingTopLeft[1]+12));
           map.setMinZoom(minimum);
           if (wasWorld) showWorld();
         });

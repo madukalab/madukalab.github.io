@@ -11,6 +11,24 @@
     .hero {
       text-align: center;
     }
+    .flags-preview {
+      position: relative;
+      container-type: inline-size;
+      background: #093e99;
+    }
+    .flags-preview .cover-status {
+      inset-inline: auto;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 3%;
+      font-size: clamp(10px, 3.5cqw, 13px);
+      padding: .28em .9em;
+      border: 1px solid #fff9;
+      border-radius: 2em;
+      color: white;
+      background: #061c48;
+      line-height: 1.1;
+    }
   </style>
 <link rel="stylesheet" href="/marca.css?v=1">
 </head>
@@ -31,6 +49,10 @@
         <a class="card" href="./on-es-aquest-pais.html">
           <img src="/portada-on-es-aquest-pais.png" alt="On és aquest país?" width="1672" height="941" decoding="async" loading="lazy">
         </a>
+        <div class="card flags-preview">
+          <img src="./banderes-del-mon.svg" alt="Banderes del món" width="760" height="400" decoding="async">
+          <span class="cover-status">Properament</span>
+        </div>
       </div>
     </section>
   </main>

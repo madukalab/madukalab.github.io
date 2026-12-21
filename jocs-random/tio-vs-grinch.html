@@ -521,14 +521,15 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>{endReaction(e.code);if(held.delete(e.code))direction()}
 $('mapButton').onclick=()=>{zoomMap=!zoomMap;$('mapButton').blur()}
+let stickBox
 function steer(e){
  if(finger!==e.pointerId)return
- const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+ const r=stickBox??=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
  const d=Math.hypot(x,y),limit=r.width*.25,k=limit/Math.max(d,limit)
  axisX=x*k/limit;axisY=y*k/limit;direction()
  $('knob').style.transform='translate('+x*k+'px,'+y*k+'px)'
 }
-stick.onpointerdown=e=>{if(finger!==null||mode!=='live')return;e.preventDefault();finger=e.pointerId;stick.setPointerCapture(finger);steer(e)}
+stick.onpointerdown=e=>{if(finger!==null||mode!=='live')return;e.preventDefault();stickBox=null;finger=e.pointerId;stick.setPointerCapture(finger);steer(e)}
 stick.onpointermove=steer
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(finger===e.pointerId){finger=null;$('knob').style.transform='none';axisX=axisY=0;direction()}}
 pads.oncontextmenu=e=>e.preventDefault()
@@ -746,7 +747,11 @@ function compactActor(el,p,entry,wet){
   const g=layer($('avatars'),wet?duckRide(q,q,0):actor(q,p.skin))
   g.id=key;templates.set(key,g)
  }
- if(entry.template!==key){el.innerHTML=use(key,0,0);entry.template=key}
+ if(entry.template!==key){
+  if(touch&&entry.template&&entry.template!=='boat'&&el.firstElementChild?.localName==='use')el.firstElementChild.setAttribute('href','#'+key)
+  else el.innerHTML=use(key,0,0)
+  entry.template=key
+ }
 }
 function climate(t){
  if(t-lastFX<(lean?.125:.065))return
@@ -926,6 +931,35 @@ function obscures(it,me,depth){
  if(it.o.kind==='pine'||it.o.kind==='xmas')span*=Math.min(1,1.35-rise/it.top)
  return Math.abs(me.x-it.pos.x)<span+24
 }
+// The static ground can pan inside a small margin without repainting every frame.
+// Keep the original SVG scale, including when rotating or resizing Safari.
+let halfWidthView=500,groundOrigin,unitScale=1
+const groundPad=48
+function mobileBounds(){
+ const w=svg.parentNode.clientWidth,h=svg.parentNode.clientHeight
+ if(!w||!h)return
+ stickBox=null
+ unitScale=Math.max(w/1000,h/600)
+ halfWidthView=w/(2*unitScale)
+ sceneryKey='';oldOffset=null;groundOrigin=null
+ const extra=groundPad/unitScale
+ svg.setAttribute('viewBox',[-extra,-extra,1000+2*extra,600+2*extra].join(' '))
+ Object.assign(svg.style,{position:'absolute',left:-groundPad+'px',top:-groundPad+'px',width:'calc(100% + 96px)',height:'calc(100% + 96px)',willChange:'transform'})
+}
+function panGround(offset,scale){
+ const x=camX*scale*unitScale,y=camY*scale*unitScale
+ if(!groundOrigin||groundOrigin.scale!==scale||Math.max(Math.abs(x-groundOrigin.x),Math.abs(y-groundOrigin.y))>groundPad-2){
+  $('world').setAttribute('transform',offset)
+  groundOrigin={x,y,scale}
+ }
+ const snap=v=>Math.round(v*devicePixelRatio)/devicePixelRatio
+ svg.style.transform='translate3d('+snap(groundOrigin.x-x)+'px,'+snap(groundOrigin.y-y)+'px,0)'
+}
+if(touch){
+ mobileBounds()
+ if(window.ResizeObserver)new ResizeObserver(mobileBounds).observe(svg.parentNode)
+ else window.addEventListener('resize',mobileBounds)
+}
 const gameScale=.85
 function explore(dt){
  const t=performance.now()/1000,me=iso(a.x,a.y)
@@ -939,15 +973,17 @@ function explore(dt){
  const offset='translate(500 326) scale('+scaleView.toFixed(5)+') translate('+(-camX).toFixed(2)+' '+(-camY).toFixed(2)+')'
  if(oldOffset!==offset){
   reactionPlane.style.transform='translate3d('+(-camX*scaleView/10)+'%,'+((26-camY*scaleView)/6)+'%,0)'
-  $('world').setAttribute('transform',offset);$('loot').setAttribute('transform',offset);oldOffset=offset
+  if(touch)panGround(offset,scaleView)
+  else $('world').setAttribute('transform',offset)
+  $('loot').setAttribute('transform',offset);oldOffset=offset
  }
- const visible=p=>Math.abs(p.x-camX)*scaleView<575&&(p.y-camY)*scaleView>-345&&(p.y-camY)*scaleView<350
+ const visible=p=>Math.abs(p.x-camX)*scaleView<halfWidthView+75&&(p.y-camY)*scaleView>-345&&(p.y-camY)*scaleView<350
  const key=[Math.round(camX/160),Math.round(camY/160),Math.floor(scaleView*10)].join()
  const rebuild=sceneryKey!==key
  if(rebuild){
  sceneryKey=key
  const z=Math.max(.1,Math.floor(scaleView*10)/10)
- const inTile=p=>Math.abs(p.x-camX)<600/z+165&&p.y-camY>-380/z-165&&p.y-camY<305/z+510
+ const inTile=p=>Math.abs(p.x-camX)<(halfWidthView+100)/z+165&&p.y-camY>-380/z-165&&p.y-camY<305/z+510
  const edgeTrees=$('borderTrees')
  for(const p of borderTrees){
   if(inTile(p)){
@@ -1005,7 +1041,7 @@ function explore(dt){
  oldFadeX=a.x;oldFadeY=a.y
  if(rebuild||loot!==lastLoot){
  const z=Math.max(.1,Math.floor(scaleView*10)/10)
- const inTile=p=>Math.abs(p.x-camX)<600/z+165&&Math.abs(p.y-camY)<390/z+165
+ const inTile=p=>Math.abs(p.x-camX)<(touch?(halfWidthView+45)/z+160:600/z+165)&&Math.abs(p.y-camY)<390/z+165
  lastLoot=loot
  const active=new Set()
  for(const i of loot.map(v=>v[0])){
@@ -1045,7 +1081,7 @@ function explore(dt){
   let entry=players.get(p.id)
   if(!entry){entry={el:layer(peopleLayer),time:-1,marker:p===a?arrow:layer($('loot'),'<path d="M-9 -81h18l-9 12Z" fill="#43f693" stroke="#183954" stroke-width="2.6"/>')};players.set(p.id,entry)}
   const el=entry.el,wet=!p.ride&&land.water(p.x,p.y)
-  const compact=!p.ride&&p!==a&&people.length>7,pose=poses.get(p.id),age=pose?t-pose[1]:0
+  const compact=!p.ride&&p!==a&&(touch||people.length>7),pose=poses.get(p.id),age=pose?t-pose[1]:0
   let jump=compact&&wet&&!reduced?Math.sin(t*3.4+p.id)*1.6:0,turn=0
   if(pose&&!reduced){
    if(pose[0]==='bump')jump=5*Math.sin(Math.min(1,age*3)*Math.PI)
@@ -1340,7 +1376,7 @@ function receive(s){
 }
 function liveDraw(dt){
  if(!serverFrame)return
- const k=1-Math.exp(-dt*38),strideK=1-Math.exp(-dt*18)
+ const k=1-Math.exp(-dt*(touch?26:38)),strideK=1-Math.exp(-dt*18)
  const ease=(old,p)=>{
    if(!old||distance(old,p)>90)return {...p,yaw:p.face,stepAngle:p.phase,blend:+p.moving}
    if(!p.moving&&!old.moving&&old.x===p.x&&old.y===p.y&&old.yaw===p.face&&old.blend===0&&old.skin===p.skin)return old
@@ -1370,7 +1406,7 @@ function liveDraw(dt){
 }
 
 let last=0,lastSnow=0,windowStart=0,renderCount=0,slowWindows=0
-let lean=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||matchMedia('(prefers-reduced-motion: reduce)').matches
+let lean=touch||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||matchMedia('(prefers-reduced-motion: reduce)').matches
 const flakes=$('flakes')
 document.body.classList.toggle('lean',lean)
 let workMs=0,workCount=0,peakMs=0

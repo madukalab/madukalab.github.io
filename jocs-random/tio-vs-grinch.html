@@ -265,6 +265,7 @@ body.selecting #scoreView,body.selecting #mapView{display:none}
 <div class="row"><b>Vista</b><span>La càmera segueix sempre el teu personatge. Prem M o toca Mapa per veure on és tothom.</span></div></div>
 <button id="back" autofocus>Torna</button></dialog>
 <script>
+if(location.search==='?v=tio-20261221b')history.replaceState(history.state,'',location.pathname+location.hash)
 const $=id=>document.getElementById(id),svg=document.querySelector('svg')
 const use=(id,x,y,s=1,c='#ff365c',r=0)=>'<use href="#'+id+'" transform="translate('+x+' '+y+') rotate('+r+') scale('+s+')" color="'+c+'"/>'
 const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'

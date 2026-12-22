@@ -3380,7 +3380,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 <div class="dhDone"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="42" viewBox="0 0 48 42" fill="#FFD459"><rect x="17" y="1" width="14" height="12" rx="3"/><rect x="9" y="15" width="14" height="12" rx="3"/><rect x="25" y="15" width="14" height="12" rx="3"/><rect x="1" y="29" width="14" height="12" rx="3"/><rect x="17" y="29" width="14" height="12" rx="3"/><rect x="33" y="29" width="14" height="12" rx="3"/></svg><div>Resoltes<b id="dhSolved">0</b></div></div>
 <div class="dhGold">Al pot<b id="duelPot">0</b></div>
 <div class="dhTime"><span id="dhLabel">Temps</span><b id="dhClock" role="timer" aria-label="Temps restant">1:00</b></div>
-<div class="dhTrack" aria-hidden="true"><div id="dhFill"></div></div></div><div class="hud-top"><div id="player-summary" hidden aria-label="Perfil del jugador">
+<div class="dhTrack" aria-hidden="true"><div id="dhFill"></div></div></div><div class="hud-top"><strong id="routeLabel"></strong><div id="player-summary" hidden aria-label="Perfil del jugador">
       <button type="button" class="player-avatar" id="maduka-avatar" aria-label="Canvia el teu avatar" title="Canvia el teu avatar"></button>
       <span class="player-details"><span class="player-name-row"><strong id="player-display-name"></strong><span id="player-display-grade"></span></span><span id="player-display-school"></span></span>
     </div><div class="hud-points"><strong id="points">0 punts totals</strong></div></div><div class="hud-bottom"><div class="play-round">
@@ -3592,10 +3592,10 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
           So de motor: desactivat
         </button>
 
-        <button id="nadal-mode" type="button" disabled>
+        <button id="nadal-mode" type="button" aria-pressed="true">
           <span class="marquez-mode-copy">
             <strong>Mode Nadal</strong>
-            <small>Properament</small>
+            <small id="xmasLabel">Activat</small>
           </span>
           <span aria-hidden="true">🎄</span>
         </button>
@@ -3683,7 +3683,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
 
     <p class="game-guide-description">
       Cada casella és la suma de les dues que té a sota.
-      Completa tots els buits!
+      Completa tots els buits!<span id='winterHelp'> Cada piràmide encén una casa. Encén les cinc per canviar d’escenari i guanyar 500 punts.</span>
     </p>
 
     <div class="game-guide-row">
@@ -4122,6 +4122,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     stage.querySelector('.erased')?.classList.remove('erased');
     tile.element.classList.add('erased');
 
+    syncSpecial();
     announce('S’ha esborrat un número. ' + tile.label + '.');
   }
 
@@ -4138,7 +4139,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
 
     const now = performance.now();
 
-    writeClock(elapsed, formatTime(elapsedGameSeconds(now)));
+    snowClock();writeClock(elapsed, formatTime(elapsedGameSeconds(now)));
 
     if (!puzzleStarted || transition !== null || !timed) return;
 
@@ -4409,7 +4410,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
       if(next>arrived) {
         arrived=next;
         displayed=before+Math.floor(earned*arrived/cells.length);
-        showRaceScore(displayed);
+        showRaceScore(displayed+totalPoints-target);
         if(hit) hit.cancel();
         const finalHit=arrived===cells.length;
         if(finalHit && window.madukaSettings?.lights!==false){
@@ -4423,7 +4424,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
         hit.onfinish=hit.oncancel=()=>awardFlights.delete(currentHit);
       }
       if(arrived<cells.length) celebrationFrame=requestAnimationFrame(frame);
-      else {showRaceScore(target);delete points.dataset.counting;celebrationFrame=0;}
+      else {showRaceScore(totalPoints);delete points.dataset.counting;celebrationFrame=0;}
     }
     celebrationFrame=requestAnimationFrame(frame);
   }
@@ -4727,6 +4728,308 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
 
   // PREPARACIÓ DELS REPTES
 
+  // Tot el paisatge és vectorial. Només es mouen la neu i els llums.
+  (function winter(){
+    const scene=document.createElement('div');
+    scene.id='winterDecor';scene.setAttribute('aria-hidden','true');
+    const art=(w,h,body)=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+body+'</svg>')+'")';
+    const prop=(name,value)=>document.body.style.setProperty('--winter-'+name,value);
+    const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+    const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>';
+    let seed=26;
+    const random=()=> (seed=seed*16807%2147483647)/2147483647;
+    const group=(x,y,s,body)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+body+'</g>';
+    let forest='',stars='';
+    for(let i=0;i<94;i++){
+      const x=random()*420,y=random()*300;
+      stars+=i%12?circle(x,y,random()*1.25+.35,'#c6ebff'):group(x,y,.6+random()*.55,path('M0 -7L1 -1 5 0 1 1 0 7 -1 1 -5 0 -1 -1Z','#ffedb4'));
+    }
+    prop('stars',art(420,300,stars));
+    function pine(x,y,s,c,lit){
+      let t=path('M-5 0V-35H5V0Z','#533332');
+      for(let j=0;j<3;j++){
+        t+=group(0,-12-j*37,1-j*.19,path('M0 -93Q-18 -44 -54 -7Q-27 4 0 -2Q34 4 54 -7Q22 -36 0 -93',c)+path('M0 -93Q-23 -37 -54 -7Q-37 -2 -17 -14Q1 -7 17 -16Q37 -5 54 -7Q15 -48 0 -93','#a5d6e5')+path('M0 -93Q-19 -47 -43 -21Q-31 -17 -12 -30Q0 -21 19 -29L40 -23Q14 -52 0 -93','#f1fdff')+(lit?circle(-29,-8,3.8,'#ff6165')+circle(0,-4,4,'#ffdf67')+circle(28,-9,4,'#ffb346'):''));
+      }
+      return group(x,y,s,t);
+    }
+    const house=path('M-52 2V-65L0 -107 52 -65V2Z','#863847')+path('M24 -91V-111H39V-79Z','#ac5250')+path('M-64 -58L0 -119 64 -58 51 -55 0 -99 -51 -55Z','#e7f8ff')+path('M-10 2V-36H10V2Z','#492a35')+[-33,33].map(x=>group(x,-39,1,path('M-9 -10H9V12H-9Z','#ffe586')+'<path d="M0 -10V12M-9 0H9" stroke="#ad4926" stroke-width="2"/>')).join('')+circle(0,-68,9,'#ffd45b');
+    forest+=path('M0 193Q161 112 377 220T829 202Q1024 113 1200 211V340H0Z','#518199');
+    for(let i=0;i<55;i++) forest+=pine(i*23,242+24*Math.sin(i/5),.23+random()*.5,'#165363',false);
+    forest+=path('M0 218Q350 288 640 256T1200 214V340H0Z','#c6e4f0');
+    for(let x of [154,1046])forest+=group(x,250,.94,house);
+    for(let x of [14,1186,211,989,70,1130])forest+=pine(x,285,x===70||x===1130?1.64:1.04,'#07534e',true);
+    forest+=path('M0 260Q200 288 440 291T1200 268V340H0Z','#e7f8ff')+path('M0 307Q240 269 520 317T1200 297V340H0Z','#fff');
+    prop('forest',art(1200,340,forest));
+    // Eight illustrated horizons. The mountains and landmarks sit behind the playable area.
+    const scenery=[forest];
+    const peak=(x,y,s,color)=>group(x,y,s,path('M-235 0L-104 -129 -85 -120 0 -255 88 -153 99 -159 253 0Z',color)+path('M0 -255L88 -153 99 -159 253 0H43Z','#173b695f')+path('M-85 -120L0 -255 88 -153 39 -180 27 -160 -12 -202 -27 -170 -34 -180Z','#effbff'));
+    const tower=(x,y,s)=>group(x,y,s,path('M-41 0V-153H41V0Z','#8863ab')+path('M-49 -143L0 -244 49 -143Z','#e05978')+path('M-49 -143L0 -244 13 -217 4 -209 -5 -201 -25 -160 49 -151 49 -141Z','#f1f8ff')+path('M-10 -81V-110Q0 -130 10 -110V-81Z','#ffe680')+path('M0 -244V-277H4V-244Z M4 -277L53 -265 4 -254Z','#ffc846'));
+    const pole=group(0,0,1,path('M-11 0V-223H11V0Z','#f6f5f2')+Array.from({length:7},(_,i)=>path('M-11 '+(-i*30-3)+' l22 -14v-14l-22 14Z','#ce2640')).join('')+circle(0,-222,20,'#ffc347')+circle(-6,-228,7,'#fff6b0')+path('M-55 -192H56L81 -170 56 -148H-55Z','#bd2343')+'<text x="0" y="-160" text-anchor="middle" fill="#fff5c3" font-family="system-ui" font-size="26" font-weight="900">NORD</text>');
+    for(let k=1;k<8;k++){
+      let a='';
+      if(k===4)for(let j=0;j<7;j++)a+='<path d="M-20 '+(55+j*6)+' Q200 '+(-70+j*5)+' 523 95T1220 12" fill="none" stroke="#77ffd4" stroke-opacity="'+(.09+j*.03)+'" stroke-width="18"/>';
+      if([2,3,4,7].includes(k))for(let j=0;j<6;j++)a+=peak(j*248,310,k===2?1.13-random()*.3:.5+random()*.35,k===7?'#6599d4':'#5676aa');
+      a+=path('M0 204Q163 119 458 229T1200 189V340H0Z',k===1?'#287c78':'#668ab0');
+      for(let j=0;j<43;j++)a+=pine(j*29,245+18*Math.sin(j/4),random()*.48+.21,'#1b5168',false);
+      a+=path('M0 210Q413 303 1200 212V340H0Z','#c6ebfc');
+      if(k===3)a+=path('M0 236Q515 312 1200 235V340H0Z','#5cc3de')+path('M1 253L349 286 129 277 317 323 0 295ZM1200 259L905 292 1123 282 920 317 1200 287Z','#c8f7ff');
+      for(const flip of [false,true]){
+        const x=d=>flip?1200-d:d;
+        if(k===1){
+          for(let j=0;j<6;j++)a+=pine(x(15+43*j),292-j*6,1.94-j*.19,'#095549',true);
+          for(let j=0;j<35;j++)a+=circle(x(random()*230),random()*220+55,random()*4+2,'#fff59e');
+        }
+        if(k===2||k===4)a+=pine(x(50),284,.95,'#0e4554',true)+pine(x(154),288,.64,'#174856',false);
+        if(k===3)a+=group(x(94),231,.9,house)+pine(x(30),259,.98,'#155871',false);
+        if(k===5)a+=group(x(100),298,1.5,house)+tower(x(175),275,.76)+tower(x(95),269,.99)+tower(x(22),266,.78);
+        if(k===6){
+          a+=group(x(118),259,1.18,house)+group(x(53),265,1.92,house)+group(x(180),270,1.22,house);
+          a+=group(x(122),237,.77,pole);
+          for(let j=0;j<5;j++)a+=circle(x(115+8*j),53-j*11,8+3*j,'#ffffff8a');
+          for(let j=0;j<4;j++)a+=group(x(30+53*j),275,1,path('M-22 0V-45H22V0Z',j%2?'#11a295':'#d32947')+path('M-4 0V-45H4V0Z M-22 -35H22V-28H-22Z','#ffdf58'));
+        }
+        if(k===7)a+=group(x(110),280,1.08,pole)+pine(x(20),292,.94,'#244d77',true);
+      }
+      a+=path('M0 274Q250 303 600 310T1200 272V340H0Z','#f4fcff');
+      scenery.push(a);
+    }
+    window.winterViews=scenery.map(a=>art(1200,340,a));
+
+    let strand='<path d="M0 0Q120 44 240 0" fill="none" stroke="#052f34" stroke-width="4"/>';
+    for(let j=0;j<8;j++){
+      const x=15+30*j,y=88*(x/240)*(1-x/240),c=['#ff5266','#ffce50','#42ebc6','#ffe996'][j%4];
+      strand+=group(x,y,1,path('M-3 -1H3V8H-3Z','#09504b')+circle(0,11,12,c+'36')+circle(0,11,6,c)+circle(-1,9,2.4,'#fffada'));
+    }
+    prop('strand',art(240,48,strand));
+    prop('hat',art(100,80,'<g stroke="#142f33" stroke-width="3" stroke-linejoin="round">'+path('M20 53Q25 -8 63 9Q85 18 89 43L63 32 71 52Z','#cf213c')+path('M21 45Q48 33 73 47Q84 54 74 66Q45 57 20 68Q8 62 21 45Z','#fff8e9')+circle(87,45,11,'#fff8e9')+'</g>'));
+    let flakes='';
+    for(let i=0;i<(innerWidth<700?24:48);i++){
+      const size=2+random()*4.6;
+      flakes+='<i style="left:'+random()*100+'%;top:'+random()*100+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+(19-size*2)+'s;animation-delay:-'+random()*25+'s"></i>';
+    }
+    scene.innerHTML=flakes;document.body.append(scene);
+    const string=document.createElement('div');string.id='winterLights';string.setAttribute('aria-hidden','true');get('site-header').after(string);
+  })();
+  let xOn=true,zone=0,stops=0,lap=1,rescued=0,mission=0,bonusAt=0,routeBag=[],wrapped=null;
+  const places=['Poble nevat','Bosc encantat','Muntanyes nevades','Llac de gel','Aurores boreals','Castell de Nadal','Fàbrica de joguines','Pol Nord'];
+  const shades=[['#08223f','#195776','#4396ac'],['#042936','#12665a','#68b688'],['#202552','#67558c','#e29a9b'],['#072955','#1d749f','#83e1f4'],['#140f40','#135659','#43c0a3'],['#2b1144','#784486','#eb99c9'],['#381934','#a63350','#ffb254'],['#142f71','#385baf','#a1d9ff']];
+  const types=['Normal','Congelada','Estrella fugaç','Regal misteriós','Tempesta de neu','El ren perdut','Piràmide màgica'];
+  const cluesX=['Encén la casa següent.','Trenca el gel amb cada encert.','Resol-la en 15 segons.','Troba el valor de la casella embolicada.','Completa la piràmide entre la neu.','Resol-la per rescatar el ren.','Il·lumina cada pis completant les sumes.'];
+  const extras=[0,100,300,150,200,200,150];
+  const icons=['🛷','❄️','🌠','🎁','🌨️','🦌','✨'];
+  const toggleX=get('nadal-mode'),localRoute=get('routeLabel');
+  const route=document.createElement('div');route.id='route';
+  const deer=`<g stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#ffdda5" stroke-width="4" fill="none"><path d="M56 23Q44 19 41 4M45 14L34 9M62 21Q56 12 60 2M58 11L67 5"/></g>
+    <g class="backLeg" stroke="#96522e" stroke-width="7" fill="none"><path d="M21 45L15 58 2 60M39 45L51 58 63 58" stroke="#7d4027"/><path d="M16 43L9 52 3 49"/></g>
+    <path d="M15 37Q0 23 3 35Q3 45 14 45" fill="#fff3cd"/>
+    <path d="M9 39Q14 29 32 34Q45 37 51 24L66 33Q59 58 39 55Q4 58 9 39" fill="url(#furX)" stroke="#652f23" stroke-width="2"/>
+    <path d="M32 52Q49 50 53 33L62 36Q59 58 32 52" fill="#ffead0"/>
+    <g class="frontLeg" stroke="#c97b3d" stroke-width="7" fill="none"><path d="M19 48L27 56 19 67M45 47L60 43 68 48"/><path d="M20 66L18 68M67 47L70 49" stroke="#432638"/></g>
+    <path d="M46 30L61 42" stroke="#db2142" stroke-width="6"/><circle cx="53" cy="41" r="4" fill="#ffda54"/>
+    <path d="M54 23Q33 11 43 26L52 29" fill="#d59056" stroke="#773b2a" stroke-width="2"/>
+    <path d="M50 25C51 13 68 13 72 23L80 28Q79 43 60 37Q48 35 50 25" fill="#efa652" stroke="#643622" stroke-width="2"/>
+    <ellipse cx="70" cy="32" rx="10" ry="6" fill="#fff0c8"/><circle cx="63" cy="23" r="3.3" fill="#302031"/><circle cx="64" cy="22" r="1.1" fill="white"/>
+    <path d="M64 31Q67 36 71 33" stroke="#733524" stroke-width="1.7" fill="none"/>
+    <circle cx="79" cy="27" r="5.5" fill="#ff2944"/><circle cx="80" cy="25" r="2" fill="#fff6da"/>
+  </g>`;
+  const sleigh=`<svg viewBox="0 0 300 116" aria-hidden="true">
+   <defs>
+    <linearGradient id="furX" x2="0" y2="1"><stop stop-color="#f8b25c"/><stop offset="1" stop-color="#aa542a"/></linearGradient>
+    <linearGradient id="runnerX" x2="0" y2="1"><stop stop-color="#fff3ab"/><stop offset=".48" stop-color="#ffd246"/><stop offset="1" stop-color="#e78b13"/></linearGradient>
+    <linearGradient id="sledX" x2="0" y2="1"><stop stop-color="#ff4952"/><stop offset="1" stop-color="#a60739"/></linearGradient>
+   </defs>
+   <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 59Q157 83 198 52T271 42" stroke="#fdd790" stroke-width="3" fill="none"/>
+    <g transform="translate(134 17) scale(.91)"><g class="leadA">${deer}</g></g><g transform="translate(210 5)"><g class="leadB">${deer}</g></g>
+    <g fill="none" stroke="url(#runnerX)" stroke-width="6"><path d="M16 105H125Q149 105 145 90Q142 83 136 89M42 86L35 103M112 87L118 103"/></g>
+    <path d="M12 66Q0 38 26 26L19 11 32 15 46 8 41 24Q72 44 58 68Z" fill="#10896e" stroke="#05453a" stroke-width="3"/>
+    <path d="M25 25L42 23" stroke="#ffcd52" stroke-width="5"/><path d="M17 53V34H40V53" fill="#ffbb27"/><path d="M29 34V51" stroke="#ee3351" stroke-width="5"/>
+    <path d="M43 69Q46 27 81 30L112 67Z" fill="#cc163d"/>
+    <circle cx="75" cy="32" r="20" fill="#ffd29d"/>
+    <path d="M48 28Q30 36 43 46Q39 60 55 60Q63 74 78 59Q98 62 99 42Q95 37 90 40L80 42 65 34 63 24Z" fill="#fff9ec"/>
+    <path d="M51 25Q50 2 70 3L94 18 54 24 36 20Z" fill="#f32348"/>
+    <path d="M51 25Q69 17 92 20" fill="none" stroke="#fff9e5" stroke-width="9"/>
+    <circle cx="37" cy="20" r="7" fill="white"/><circle cx="82" cy="28" r="3" fill="#291a30"/><circle cx="93" cy="35" r="5" fill="#ff9867"/>
+    <path d="M79 44Q84 50 89 44" fill="none" stroke="#ac4a39" stroke-width="2.5"/>
+    <path d="M91 58L114 50" stroke="#f42942" stroke-width="12"/><path d="M109 46L114 57" stroke="white" stroke-width="6"/><circle cx="120" cy="48" r="8" fill="#14a87c"/>
+    <path d="M6 48Q26 48 35 64H112Q123 63 124 55Q130 48 137 56Q127 92 106 92H37Q20 92 6 48Z" fill="url(#sledX)" stroke="url(#runnerX)" stroke-width="5"/>
+    <path d="M72 64L76 73 87 74 79 80 81 89 72 84 63 89 65 80 57 74 68 73Z" fill="#ffea78"/><path d="M32 74L51 79M93 79L116 74" stroke="#ffd971" stroke-width="3"/>
+   </g></svg>`;
+  function cottage(i){
+    const paint=['#d45349','#1a9689','#b56641','#82569c','#bd3750'][i];
+    const pane=(x,y)=>`<g transform="translate(${x} ${y})"><rect width="17" height="22" rx="3" stroke="#ffdda2" stroke-width="2" class="windowX"/><path d="M8.5 0V22M0 10H17" stroke="#503041" stroke-width="2"/><path d="M-2 23H19" stroke="white" stroke-width="4" stroke-linecap="round"/></g>`;
+    return `<div class="hut" style="left:${16+i*16}%">
+    <svg viewBox="0 0 110 102" class="roofArt">
+      <path d="M20 43V7H44V43" fill="#b4594d" stroke="#4a2840" stroke-width="2"/>
+      <path d="M20 14H44M20 23H44M30 14V23" stroke="#ef9a6d" stroke-width="2"/>
+      <rect x="16" y="3" width="32" height="9" rx="2" fill="#fff"/><path d="M19 4H45" stroke="#442d44" stroke-width="3"/>
+      <path d="M12 52L55 15 98 52V95H12Z" fill="${paint}" stroke="#342642" stroke-width="3"/>
+      <path d="M12 57L55 25 98 57V67L56 35 12 67" fill="#330f253f"/>
+      <path d="M6 57L55 14 104 57" fill="none" stroke="#522942" stroke-width="10" stroke-linecap="round"/>
+      <path d="M6 51Q16 50 31 33L55 ${i%2?9:13} 104 51" fill="none" stroke="#e7faff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M20 44V52M87 41V49M93 47V57" stroke="#ceefff" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="42" r="9" stroke="#ffde9a" stroke-width="3" class="windowX"/><path d="M55 34V50M47 42H63" stroke="#643642" stroke-width="2"/>
+      ${pane(19,63)}${pane(74,63)}
+      <path d="M44 97V70A11 11 0 0 1 66 70V97Z" fill="#472d48" stroke="#ffdfaa" stroke-width="2"/>
+      <circle cx="55" cy="71" r="6" stroke="#33ad76" stroke-width="3" fill="none"/><circle cx="55" cy="77" r="2.4" fill="#ff3445"/>
+      <circle cx="61" cy="84" r="2" fill="#ffd560"/>
+      <path d="M4 97Q36 93 55 96T106 97" fill="none" stroke="#f5fdff" stroke-width="8" stroke-linecap="round"/>
+      <g class="fairyX">${Array.from({length:9},(_,j)=>'<circle cx="'+(15+j*10)+'" cy="'+(25+Math.abs(4-j)*8.5)+'" r="2.7" fill="'+['#ffde49','#ff7b99','#84fff2'][j%3]+'"/>').join('')}</g>
+    </svg><div class="smokeX"><i></i><i></i><i></i></div></div>`;
+  }
+  route.innerHTML=`<div id="trail" aria-hidden="true">${[0,1,2,3,4].map(cottage).join('')}
+   <div id="ride">${sleigh}<div id="team"></div></div>
+   <div id="parcelDrop"><svg viewBox="0 0 48 51"><path d="M5 18H43V48H5Z" fill="#ff2445" stroke="#80163a" stroke-width="3"/><path d="M1 12H47V22H1Z" fill="#ff6565"/><path d="M24 48V14C-8 -8 3 24 24 14C53 -10 46 24 24 14" stroke="#ffe55e" stroke-width="6" fill="none"/></svg></div>
+  </div><div id="missionLine" role="status"><b id="missionName"></b><span id="missionTip"></span></div>`;
+  get('streak-slot').after(route);
+  const ride=get('ride'),cabins=[...route.querySelectorAll('.hut')],drop=get('parcelDrop');
+  const reducedX=()=>systemReduced()||window.madukaSettings?.motion===0;
+  function paintRoute(){
+    const colors=shades[zone];
+    document.body.style.setProperty('--winter-forest',window.winterViews[zone]);
+    document.body.style.setProperty('--horizon','linear-gradient('+colors[0]+','+colors[1]+' 65%,'+colors[2]+')');
+    localRoute.textContent=places[zone]+' · '+stops+'/5';
+    localRoute.title='Volta '+lap+' · '+rescued+' rens rescatats';
+    cabins.forEach((c,i)=>{c.classList.remove('arrived');c.classList.toggle('lit',i<stops)});
+    ride.dataset.stop=stops;ride.style.left=(stops?16+(stops-1)*16:0)+'%';
+    const herd=Math.min(3,rescued);
+    ride.dataset.herd=herd;
+    get('team').innerHTML=Array.from({length:herd},(_,i)=>'<svg viewBox="0 0 88 78" style="right:'+(11+i*19)+'%">'+deer+'</svg>').join('');
+  }
+  function showWinter(){
+    resetFever();updateStreakHud();
+    document.body.classList.toggle('x-on',xOn);
+    document.querySelector('meta[name=theme-color]').content=xOn?'#083d38':'#20382c';
+    toggleX.setAttribute('aria-pressed',String(xOn));
+    get('xmasLabel').textContent=xOn?'La nit de Nadal · Activat':'La nit de Nadal · Activa’l';
+    get('game-guide-title').textContent=xOn?'La nit de Nadal':'Controls';
+    if(xOn)paintRoute();
+    else document.body.classList.remove('blizzard');
+  }
+  function nextType(){
+    if(!routeBag.length){
+      routeBag=[1,2,3,4,5,6];
+      for(let j=5;j>0;j--){const k=Math.floor(Math.random()*(j+1));[routeBag[j],routeBag[k]]=[routeBag[k],routeBag[j]]}
+    }
+    return (stops===1||stops===3)?0:routeBag.pop();
+  }
+  function snowClock(){
+    if(duelCheck||!xOn||mission!==2||transition!==null||!sessionStarted)return;
+    const left=Math.max(0,Math.ceil((bonusAt-performance.now())/1000));
+    get('missionTip').textContent=left?'Queden '+left+' s · +300 punts':'Temps exhaurit · Continua sense extra';
+  }
+  function decorate(){
+    document.body.classList.toggle('blizzard',xOn&&mission===4);
+    stage.dataset.adventure=xOn?mission:'';
+    if(!xOn)return;
+    paintRoute();
+    get('missionName').textContent=icons[mission]+' '+(mission?types[mission]:'Repartiment');
+    get('missionTip').textContent=cluesX[mission]+(mission?' +'+extras[mission]:'');
+    const editable=tiles.filter(t=>!t.given);
+    wrapped=mission===3?editable[Math.floor(Math.random()*editable.length)]:null;if(wrapped)wrapped.element.placeholder=' ';
+    editable.forEach(t=>{
+      t.element.classList.toggle('ice',mission===1);
+      t.element.classList.toggle('wrapGift',wrapped===t);
+    });
+    syncSpecial();snowClock();
+  }
+  function syncSpecial(){
+    if(!xOn||transition!==null||duelCheck)return;
+    const cells=tiles.filter(t=>!t.given);
+    if(mission===1||mission===3)for(const t of cells){
+      if(mission===3&&t!==wrapped)continue;
+      const ok=matches(t);
+      if(ok&&!t.element.classList.contains('defrost')&&!reducedX())twinkles(t.element,7);
+      t.element.classList.toggle('defrost',ok);
+    }
+    for(const row of get('pyramid-rows').children){
+      const on=cells.filter(t=>t.element.parentElement===row).every(matches);
+      row.classList.toggle('litFloor',on);
+    }
+  }
+  function deliver(duration){
+    const event=mission===2&&duration>15000?0:extras[mission];
+    const completed=stops===4;
+    const extra=event+(completed?500:0);
+    if(mission===5)rescued++;
+    const home=cabins[stops],dest=16+stops*16;
+    stops++;
+    localRoute.textContent=places[zone]+' · '+stops+'/5';
+    ride.classList.add('flying');
+    ride.dataset.stop=stops;ride.style.left=dest+'%';
+    drop.style.left=dest+'%';
+    drop.classList.add('fall');
+    const text=completed?'Escenari complet!':mission===5?'Ren rescatat!':'Regal entregat!';
+    get('missionName').textContent='🛷 En camí…';
+    get('missionTip').textContent=completed?' +500 · '+places[(zone+1)%8]:extra?'+'+extra+' punts extra':'Molt bé!';
+    if(!reducedX()&&mission===5){
+      const guest=document.createElement('span');guest.className='rescuedNow';guest.textContent='🦌';
+      get('trail').append(guest);
+      guest.animate([{left:'93%',top:'61%'},{left:'72%',top:'1%',offset:.46},{left:dest+'%',top:'12%'}],{duration:930,easing:'ease-in-out'});
+      setTimeout(()=>guest.remove(),930);
+    }
+    setTimeout(()=>{
+      home.classList.add('lit','arrived');get('missionName').textContent=completed&&zone===7?'🎄 Bon Nadal! 40 cases il·luminades!':text;
+      if(completed){
+        const banner=document.createElement('strong');
+        banner.className='winterFinish';
+        banner.textContent=zone===7?'Bon Nadal! · 40 cases il·luminades':'5 cases il·luminades · +500';
+        get('trail').append(banner);
+      }
+      if(!reducedX())twinkles(home,7);
+      ride.classList.remove('flying');
+    },reducedX()?0:1480);
+    return {extra,completed,text};
+  }
+  function advanceRoute(){
+    drop.classList.remove('fall');get('trail').querySelector('.winterFinish')?.remove();
+    if(stops<5)return;
+    stops=0;zone=(zone+1)%8;
+    if(!zone){lap++;rescued=0;routeBag=[]}
+    ride.style.transition='none';ride.dataset.stop='0';ride.style.left='0%';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>ride.style.transition=''));
+    if(!reducedX())stage.animate([{opacity:.55},{opacity:1}],{duration:580});
+    if(!reducedX())route.animate([{opacity:.3,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:500});
+  }
+  toggleX.onclick=()=>{
+    if(transition!==null)return;
+    if(!xOn&&marquezToggle.checked)marquezToggle.click();
+    xOn=!xOn;showWinter();newPuzzle();
+  };
+  showWinter();
+  function twinkles(el,n){
+    const r=el.getBoundingClientRect();
+    for(let i=0;i<n;i++){
+      const s=document.createElement('span');
+      s.className='tinySpark';s.textContent=i%2?'✦':'✧';s.setAttribute('aria-hidden','true');
+      s.style.cssText='left:'+(r.left+r.width*Math.random())+'px;top:'+(r.top+r.height*.33)+'px;--drift:'+(Math.random()*56-28)+'px';
+      get('winterDecor').append(s);setTimeout(()=>s.remove(),800);
+    }
+  }
+  function snowWave(){
+    if(systemReduced()||!stage.animate||window.madukaSettings?.win===0)return;
+    const rows=[...get('pyramid-rows').children].reverse();
+    rows.forEach((row,i)=>{
+      row.animate([{transform:'translateY(0)'},{transform:'translateY(-7px)',filter:'brightness(1.38) drop-shadow(0 0 6px #ffe16c)',offset:.45},{transform:'translateY(0)'}],{duration:480,delay:i*120});
+      if(window.madukaSettings?.particles!==0)setTimeout(()=>twinkles(row,5),120*i);
+    });
+  }
+  stage.addEventListener('input',e=>{
+    if(duelCheck||!xOn||!e.target.matches('input.cell')||!e.target.value||systemReduced()||window.madukaSettings?.particles===0)return;
+    twinkles(e.target,3);
+  });
+  const ornaments=document.createElement('div');ornaments.id='firTrim';ornaments.setAttribute('aria-hidden','true');
+  ornaments.innerHTML='<i></i><i></i><i></i><i></i>';
+  stage.querySelector('.maduka-hud').append(ornaments);
+  const gleam=document.createElement('div');gleam.id='starField';gleam.setAttribute('aria-hidden','true');
+  for(let i=0;i<30;i++){
+    const a=document.createElement('b');a.textContent=i%3?'✦':'❄';
+    a.style.cssText='left:'+Math.random()*98+'%;top:'+Math.random()*94+'%;animation-delay:-'+Math.random()*4+'s';
+    gleam.append(a);
+  }
+  get('winterDecor').append(gleam);
+
   function renderPuzzle() {
     stopPieceMotions();
     tiles = displayBoard(
@@ -4749,6 +5052,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     check.disabled = !puzzleStarted;
     restart.disabled = false;
 
+    decorate();
     startClock();
 
     if (special && !special93IntroPlayed) {
@@ -4833,6 +5137,10 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     countdown.textContent = '0:30';
     clock.dataset.urgent = 'false';
 
+    if(xOn){
+      mission=nextType();
+      bonusAt=pyramidStartedAt+15000;
+    }
     renderPuzzle();
     updateStreakHud();
     if(fromVictory && !special && !document.hidden && !raceReducedMotion() && window.madukaSettings?.motion!==1 && stage.animate){
@@ -4960,9 +5268,11 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
       const bonus = special ? fixedBonus93 + remaining * sprintRate : 0;
       const basePoints = pointsFor(duration);
       syncFever();
-      const multiplier = puzzleHadError ? 1 : feverDeadline ? 5 : streakMultiplierFor(cleanStreak + 1);
+      const multiplier = xOn||puzzleHadError ? 1 : feverDeadline ? 5 : streakMultiplierFor(cleanStreak + 1);
       const ordinaryPoints = Math.round(basePoints * multiplier);
-      const earned = ordinaryPoints + bonus;
+      const delivery=xOn?deliver(duration):null;
+      const earned = ordinaryPoints + bonus + (delivery?.extra||0);
+      if(delivery){toggleX.disabled=true;marquezToggle.disabled=true}
       const result = time + ' · +' + earned + ' punts';
 
       if (special) {
@@ -4984,13 +5294,13 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
       if (!special) animateNormalAward(earned);
 
       lastResult.textContent =
-      'Última piràmide · ' + result +
+      'Última piràmide · ' + result + (delivery?.extra?' · Inclou '+delivery.extra+' punts extra':'') +
       (special ? ' · bonus de 1.093 + ' + (remaining * sprintRate) + ' punts de rapidesa' : '');
 
       lastResult.hidden = false;
 
       solved++;
-      if(puzzleHadError) resetFever();
+      if(xOn||puzzleHadError) resetFever();
       else {cleanStreak++;if(cleanStreak===4&&!feverDeadline)startFever();}
       updateStreakHud();
 
@@ -5019,11 +5329,14 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
       raceSolvedPulse(special);
 
       if (special) animateAward(remaining, ordinaryPoints, special);
-      victoryBurst(earned,special,basePoints,multiplier,bonus);
+      if(delivery){
+        awardChime(delivery.completed,false);snowWave();
+      }else victoryBurst(earned,special,basePoints,multiplier,bonus);
 
       transition = setTimeout(() => {
+        if(delivery){advanceRoute();toggleX.disabled=false;marquezToggle.disabled=false}
         newPuzzle();
-      }, special ? finish93Duration : 1500);
+      }, special ? finish93Duration : delivery && !reducedX() ? (delivery.completed ? (zone===7 ? 4200 : 2900) : 2140) : 1500);
 
       return;
     }
@@ -5071,7 +5384,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     const now = performance.now();
 
     startedAt = now;
-    pyramidStartedAt = now;
+    pyramidStartedAt = now;bonusAt=now+15000;
 
     startButton.hidden = true;
     check.disabled = false;
@@ -5086,6 +5399,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     announce('');
     document.dispatchEvent(new Event('pyramid-session-started'));
     focusFirstInput();
+    if(xOn)requestAnimationFrame(()=>stage.scrollIntoView({block:'center',behavior:'instant'}));
   }
 
   stage.addEventListener('keydown', moveFocus);
@@ -5096,7 +5410,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     event.target.classList.remove('erased');
 
     announce('');
-    evaluate(false);
+    syncSpecial();evaluate(false);
   });
 
   puzzleForm.addEventListener('submit', event => {
@@ -5106,7 +5420,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
 
   modes.forEach(button => {
     button.addEventListener('click', () => {
-      if (mode === button.dataset.mode) return;
+      if (mode === button.dataset.mode || (xOn&&transition!==null)) return;
 
       if(puzzleStarted && transition===null) resetFever();
       mode = button.dataset.mode;
@@ -5157,6 +5471,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
 
   marquezToggle.addEventListener('change', () => {
     marquezEnabled = marquezToggle.checked;
+    if(marquezEnabled&&xOn){xOn=false;showWinter();newPuzzle()}
     if(marquezEnabled){
       const bike=document.querySelector('.mm93-bike-art');
       if(!bike.hasAttribute('src'))bike.src='./assets/piramides-moto-93.svg';
@@ -9038,7 +9353,7 @@ function restore(){
  $('pyramid-rows').replaceChildren(...saved.nodes);tiles=saved.tiles;puzzle=saved.puzzle;puzzleStarted=saved.started;stage.inert=saved.inert;
  for(const [k,v] of saved.text)$(k).textContent=v;
  elapsed.classList.remove('hot');let dt=performance.now()-saved.at;
- startedAt+=dt;pyramidStartedAt+=dt;const prev=saved; saved=null;
+ startedAt+=dt;pyramidStartedAt+=dt;bonusAt+=dt;const prev=saved; saved=null;
  startClock();deadline=prev.deadline+dt;restart.hidden=prev.hidden;
  if(prev.special)stage.classList.add('special-93');
  if(prev.guide)specialShell.classList.add('guide-waiting');
@@ -9103,6 +9418,7 @@ function syncAvailability(){
  paintPresence();
 }
 document.addEventListener('player-profile-ready',()=>{
+ if(!playerProfile)return;
  preferenceKey='maduka:piramides:duels:'+rankingPlayerKey(playerProfile)+'|'+playerProfile.grade;
  try{enabled=localStorage.getItem(preferenceKey)!=='off'}catch{enabled=true}
  updateToggle();
@@ -10588,6 +10904,234 @@ body.marquez-theme #special-93-shell.ms-offscreen #stage .cell,
   #game-screen #touchGuide small{margin-bottom:2px}
   #game-screen #game-guide-start{margin-top:0}
 }
+</style>
+<style>
+#nadal-mode{cursor:pointer;text-align:left;font:inherit;color:#145539}
+#nadal-mode[aria-pressed=true]{background:linear-gradient(115deg,#fffce8,#dcf6e5);border:2px solid #228354;box-shadow:0 3px #a6d7b8}
+#winterDecor,#winterLights{display:none;pointer-events:none;user-select:none}
+body.x-on{background:#0b2943 var(--winter-stars) repeat;color:#173c37;--accent:#a61c37;--paper:#fffaf0;--ink:#163c37}
+body.x-on:before{content:"";position:fixed;inset:0;pointer-events:none;background:var(--winter-forest) center bottom/100% min(42vh,32vw) no-repeat, var(--winter-stars),radial-gradient(ellipse at 50% 110%,#488e9b,transparent 76%),linear-gradient(#071c38,#134563);z-index:-1}
+.x-on #winterDecor{display:block;position:fixed;inset:0;overflow:hidden;z-index:88}
+#winterDecor i{position:absolute;background:white;border-radius:100%;opacity:.68}
+.x-on #winterLights{display:block;position:relative;z-index:3;height:45px;margin-bottom:-45px;background:var(--winter-strand) top center/240px 45px repeat-x}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #winterDecor i{top:-10px!important;animation:winterFall linear infinite}
+ .x-on:not(.maduka-light-motion) #winterLights{animation:winterShine 2.5s ease-in-out infinite alternate}
+}
+@keyframes winterFall{0%{transform:translate(0,0)}45%{transform:translate(-17px,46vh)}100%{transform:translate(15px,calc(100vh + 14px))}}
+@keyframes winterShine{to{filter:brightness(1.22) drop-shadow(0 0 5px #ffe4a983)}}
+.x-on #site-header,.x-on #site-footer{background:#083d38;border-color:#efbb62;color:#fff4d8;box-shadow:0 2px #efbb62}
+.x-on :is(#site-header,#site-footer) a{color:#ffefc2!important}
+.x-on #game-screen .pyramid-image-heading{position:relative;overflow:visible;margin-top:45px;filter:drop-shadow(0 3px 1px #021b2c)}
+.x-on .pyramid-title-image{filter:drop-shadow(0 0 2px #ffe7a7)}
+.x-on .pyramid-image-heading:after{content:'';position:absolute;left:4.4%;top:-19%;width:11%;aspect-ratio:5/4;background:var(--winter-hat) center/contain no-repeat;transform:rotate(-14deg);pointer-events:none}
+body.x-on #game-screen :is(.card,.game-guide-card,.ranking-panel,#school-ranking,.recent-participants-card,#weekly-podium,#presence-panel,#mapa-escoles,#school-community),.x-on :is(#mrNav,#mrDialog,#mrCard){
+ --panel-dark:#075347!important;--panel-bright:#15816a!important;--panel-edge:#d6ad61!important;--panel-soft:#fff7e6!important;--team:#095942!important;--deep:#06483b!important;--pale:#f6faf1!important;--frame:#d7ac68!important;--accent:#a81b38!important;--accent2:#d34544!important;
+ border-color:#e2bb79!important;background-color:#fffaf0!important}
+body.x-on #game-screen :is(.game-guide-card,aside.card,#weekly-podium,#mapa-escoles){--panel-dark:#921b35!important;--panel-bright:#cc3544!important}
+body.x-on #game-screen .layout>.card[aria-labelledby="puzzle-title"]{background:linear-gradient(130deg,#fff8e4,#ffeec7);box-shadow:0 5px 0 #ad7d42,0 16px 35px #06192f66}
+body.x-on #game-screen #stage{background:var(--winter-forest) bottom center/100% 39% no-repeat,var(--winter-stars),linear-gradient(#08233f 15%,#155673 70%,#4898a7);box-shadow:inset 0 0 0 2px #134839,inset 0 0 0 4px #e1b458}
+body.x-on #stage .maduka-hud{background:linear-gradient(114deg,#7e112e,#c3303b);box-shadow:0 2px #61172b,inset 0 0 0 1px #edba79}
+.x-on #stage .hud-bottom{border-color:#e29780}
+body.x-on #stage #pyramid-rows .cell.given{background:linear-gradient(#278b73,#075345)!important;border-color:#063c37!important;color:white!important;box-shadow:inset 0 4px #bceddf,0 5px #063934,0 7px 9px #0b243c59!important}
+body.x-on #stage #pyramid-rows input.cell:not(:focus):not(.correct):not(.erased):not([aria-invalid=true]){background:linear-gradient(white,#d7f0ff);border-color:#97c7db;box-shadow:inset 0 3px #fff,0 4px #6596b1,0 7px 12px #11254355;color:#0c334b}
+body.x-on #stage #pyramid-rows input.cell:focus:not([readonly]){outline-color:#fff9dd!important}
+body.x-on #stage #pyramid-rows input.cell[aria-invalid=true]{background:#ffd3d4!important;color:#93072a!important;border-color:#db1a3b!important}
+body.x-on #game-screen :is(#start,#check,.level-option[aria-pressed=true]){background:linear-gradient(#16795d,#07523e)!important;color:white;border-color:#06473a;box-shadow:0 3px #02362a}
+.x-on #game-screen .level-option[aria-pressed=false]{border-color:#d3ac75!important;color:#0d503d!important}
+.x-on #game-screen .level-option[aria-pressed=false] :is(strong,.level-description){color:#16463d!important}
+.x-on #game-screen #nadal-mode[aria-pressed=true]{background:#fff3d3;border-color:#b72039;box-shadow:0 3px #8e1831}
+.x-on #mrNav button{color:#155447}
+.x-on #mrNav button[aria-current=true],.x-on #mrNav button.active{background:#a51b35!important;color:#fff!important}
+@media(max-width:640px){.x-on #winterLights{background-size:155px 30px;height:30px;margin-bottom:-30px}.x-on #game-screen .pyramid-image-heading{margin-top:37px}.x-on #winterDecor i:nth-child(3n){display:none}.x-on #stage #xmas{padding:0 3px}.x-on #stage #xmas svg{height:33px}}
+.x-on #mrNav button[aria-pressed=true]{background:#a51b35!important;color:#fff4d1!important}
+@media(min-width:761px){
+ .x-on #stage .maduka-hud{position:relative}
+ .x-on #stage .maduka-hud:after{content:'';position:absolute;inset:100% 1% auto;height:29px;background:var(--winter-strand) top center/25% 28px repeat-x;pointer-events:none}
+ .x-on #stage:has(#streak-hud:not([hidden])) .maduka-hud:after{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){.x-on #winterDecor{display:none}}
+.x-on #stage{position:relative;isolation:isolate}
+.x-on #stage:before{content:'';position:absolute;inset:1%;pointer-events:none;z-index:-1;border-radius:20px;background:radial-gradient(ellipse at 18% 44%,#3ef6bc55,transparent 37%),radial-gradient(ellipse at 80% 47%,#8068eb6b,transparent 40%)}
+.x-on #last-result{font-weight:800;color:#8a1833;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #stage:before{animation:northGlow 6s ease-in-out infinite alternate}
+}
+@keyframes northGlow{from{opacity:.42;transform:scaleX(.93)}to{opacity:1;transform:scaleX(1)}}
+#firTrim{display:none}
+.x-on #stage .maduka-hud{position:relative}
+.x-on #firTrim{display:block;position:absolute;inset:100% 1% auto;pointer-events:none;height:clamp(21px,3vw,32px);background:var(--winter-strand) top center/25% auto repeat-x}
+.x-on #stage .maduka-hud:after{display:none}
+#firTrim i{position:absolute;height:clamp(18px,2.6vw,35px);aspect-ratio:1;border-radius:50%;top:135%;left:2%;background:radial-gradient(circle at 30% 25%,#fff 2%,#ff8891 12%,#de173e 32%,#8c0e35 70%,#ffe8a6 105%);box-shadow:0 3px 4px #04132757;transform-origin:50% -150%}
+#firTrim i:before{content:'';position:absolute;bottom:95%;left:37%;background:#ffde86;width:26%;height:18%;border-radius:3px}
+#firTrim i:after{content:'';position:absolute;bottom:105%;left:49%;width:1px;height:145%;background:#ffdf85}
+#firTrim i:nth-child(2),#firTrim i:nth-child(3){top:210%;left:9%;background:radial-gradient(circle at 28% 22%,white,#ffe885 15%,#f6ae22 44%,#9f4f01 86%);animation-delay:-1.3s}
+#firTrim i:nth-child(3){left:auto;right:9%}
+#firTrim i:nth-child(4){left:auto;right:2%}
+.x-on #stage #streak-slot{position:relative}
+.x-on #stage:has(#streak-hud:not([hidden])) #firTrim{background:none}
+#starField b,.tinySpark{position:absolute;pointer-events:none;color:#fff6a6;text-shadow:0 0 6px #ffae00;font:900 15px system-ui}
+#starField b{opacity:.6}
+.tinySpark{font-size:21px}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #starField b{animation:wintryStars 3.2s ease-in-out infinite}
+ .tinySpark{animation:tinyGlow .75s both}
+ .x-on:not(.maduka-light-motion) #firTrim i{animation:swing 3.8s alternate ease-in-out infinite}
+ .x-on:not(.maduka-light-motion) #firTrim i:nth-child(even){animation-delay:-2.2s}
+ .x-on:not(.maduka-light-motion) #pyramid-rows input.cell:focus:not([readonly]){animation:frostFocus 1.8s alternate infinite}
+ .x-on:not(.maduka-light-motion) #firTrim{animation:winterShine 2.3s alternate infinite}
+}
+@keyframes wintryStars{0%,62%,100%{opacity:0;transform:scale(.3)}80%{opacity:1;transform:scale(1.15) rotate(60deg)}}
+@keyframes tinyGlow{0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translate(var(--drift),-60px) rotate(120deg)}}
+@keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes frostFocus{from{filter:drop-shadow(0 0 2px #ffd540)}to{filter:drop-shadow(0 0 9px #fff3a6)}}
+@media(max-width:700px){#firTrim i:nth-child(2),#firTrim i:nth-child(3){display:none}.x-on #firTrim{background-size:33% 16px}#firTrim i{top:75%}#starField b:nth-child(odd){display:none}}
+#route,#routeLabel{display:none}
+.x-on #streak-slot,.x-on #firTrim{display:none!important}
+.x-on #routeLabel{display:block;color:#ffefbc;font-size:clamp(14px,1.5vw,20px);line-height:1.12}
+body.x-on #game-screen #stage{grid-template-rows:auto auto 1fr;gap:7px;background:var(--winter-forest) bottom center/100% 44% no-repeat,var(--winter-stars),var(--horizon)}
+.x-on #route{display:block;width:100%;position:relative;min-width:0}
+#trail{position:relative;height:clamp(79px,8vw,108px);background:linear-gradient(transparent 93%,#d1ebfa96 94%,#f6fff9 98%);border-radius:8px;overflow:hidden}
+#ride{position:absolute;top:0;width:clamp(87px,21%,133px);transform:translateX(-20%);transition:left .69s ease-in-out;z-index:2;pointer-events:none}
+#ride>svg{width:100%;display:block}
+#ride[style*="left: 0%"]{transform:translateX(0)}
+#team svg{position:absolute;top:5%;width:32%}
+.cottage{position:absolute;bottom:2%;height:44%;transform:translateX(-50%);transition:filter .25s}
+.cottage .windows{fill:#233359;transition:fill .26s}
+.cottage.lit .windows{fill:#fff697}
+.cottage.lit{filter:drop-shadow(0 0 6px #ffc53c)}
+#parcelDrop{position:absolute;top:25%;transform:translateX(-50%);opacity:0;font:20px system-ui}
+#missionLine{display:flex;align-items:center;justify-content:space-between;gap:6px;color:white;font:650 clamp(12px,1.07vw,16px)/1.22 system-ui;padding:7px 10px;background:#071e36cf;border-radius:9px}
+#missionName{color:#ffe595;text-align:left}
+#missionTip{text-align:right}
+#stage[data-adventure="1"] input.cell.ice:not(.defrost):not([aria-invalid=true]){background:linear-gradient(135deg,#d9ffff 23%,#8adedf 24%,#d0f9ff 38%,#fff 39%,#87dbfc 70%,#e0fffd 71%)!important;border-color:#76deff!important;color:#09355f!important}
+#stage[data-adventure="3"] input.cell.wrapGift:placeholder-shown{background:linear-gradient(90deg,transparent 42%,#ffd646 42% 58%,transparent 58%),linear-gradient(#bd1636 40%,#ffd646 40% 60%,#ac0b2f 60%)!important}
+.x-on #stage #pyramid-rows input.cell.defrost{background:#aaf6de!important;color:#154637;border-color:#098e71}
+.x-on #stage #pyramid-rows .row.litFloor{filter:drop-shadow(0 0 7px #ffe270)}
+.x-on #stage #pyramid-rows .row.litFloor .cell{border-color:#ffcd37!important}
+.x-on.blizzard #winterDecor i{animation-duration:3.3s!important;animation-name:gale;opacity:.92}
+.x-on #stage[data-adventure="5"] #trail:after{position:absolute;right:0;bottom:3%;content:'🦌';font-size:26px}
+#route:has(.flying) #trail:after{display:none}
+@keyframes gale{from{transform:translate(24vw,-10px)}to{transform:translate(-28vw,105vh)}}
+@keyframes bobbing{to{transform:translateY(4px) rotate(2deg)}}
+@keyframes hopRein{50%{transform:translateY(4px) rotate(5deg)}}
+@keyframes delivery{0%{opacity:0;translate:0 -16px}18%{opacity:1}78%{opacity:1}100%{opacity:0;translate:0 40px;scale:.52}}
+@keyframes thaw{35%{transform:scale(1.09);filter:brightness(1.35)}}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #ride>svg{animation:bobbing 1.15s ease-in-out alternate infinite}
+ .x-on:not(.maduka-light-motion) .deer{animation:hopRein .65s ease-in-out infinite}
+ .x-on:not(.maduka-light-motion) .flying .deer{animation-duration:.25s}
+ #parcelDrop.fall{animation:delivery .56s .47s ease-in-out both}
+ .x-on #stage #pyramid-rows input.cell.defrost{animation:thaw .38s}
+}
+@media(prefers-reduced-motion:reduce){#ride{transition:none}}
+@media(max-width:700px){
+ .x-on #stage .hud-top{flex-direction:row!important;align-items:center!important}
+ .x-on #stage #routeLabel{max-width:49%;font-size:13px}
+ .x-on #stage .hud-points{max-width:50%}
+ .x-on #stage #points{font-size:15px!important}
+ #trail{height:74px}
+ #ride{width:78px}
+ #missionLine{font-size:11.5px;padding:6px}
+ .x-on #game-screen #stage{gap:4px}
+}
+#winterHelp{display:none}.x-on #winterHelp{display:inline}
+.x-on #stage #pyramid-rows{padding:10px 0 17px}
+.x-on #stage .maduka-hud{padding-block:8px}
+.x-on #stage #routeLabel{color:#fff3cb}
+.x-on #game-screen .layout>section[aria-labelledby="puzzle-title"]{align-self:start;width:100%}
+.x-on #game-screen .layout>section[aria-labelledby="puzzle-title"] .play-area{min-height:0}
+.x-on #stage #trail{position:relative}
+#ride{transform-origin:0 0;transition:left .7s ease-in-out,transform .7s ease-in-out}
+#ride[data-herd="1"]{width:min(19%,116px);transform:translateX(-22%)}
+#ride[data-herd="2"],#ride[data-herd="3"]{width:min(18%,106px);transform:translateX(-30%)}
+#ride[data-stop="5"]{transform:translateX(-31%)}
+#ride[data-stop="5"][data-herd="1"]{transform:translateX(-53%)}
+#ride[data-stop="5"][data-herd="2"]{transform:translateX(-70%)}
+#ride[data-stop="5"][data-herd="3"]{transform:translateX(-95%)}
+#ride[data-stop="0"]{transform:translateX(0)}
+.rescuedNow{position:absolute;left:93%;top:61%;font-size:23px}
+#stage[data-adventure="2"] #trail:after{content:'✦';position:absolute;top:2%;left:0;font:900 23px system-ui;color:#fff4a8;text-shadow:0 0 9px #ffe240,-10px -2px 6px #ffa822,-22px -5px 8px #fff3a7;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #stage[data-adventure="2"] #trail:after{animation:comet 4s infinite}
+ .x-on:not(.maduka-light-motion) #stage[data-adventure="6"] .row.litFloor{animation:floorGlow 1.4s infinite alternate}
+}
+@keyframes comet{0%{left:100%;top:0;opacity:0}10%,52%{opacity:1}70%,100%{left:0;top:51%;opacity:0}}
+@keyframes floorGlow{to{filter:drop-shadow(0 0 10px #ffe693) brightness(1.13)}}
+@media(min-width:701px){
+ .x-on #stage #pyramid-rows .cell{height:clamp(54px,8.5vh,85px)}
+ .x-on #stage{min-height:0}
+}
+@media(max-width:700px){.x-on #stage #pyramid-rows{padding:7px 0 12px}.x-on #routeLabel{white-space:normal}}
+
+.x-on #route{container-type:inline-size}
+.x-on #trail{--train:min(28cqw,208px);--hut:min(15.6cqw,105px);--pack:min(5.5cqw,32px);height:calc(var(--train)*.387 + var(--hut)*.927 + 64px);isolation:isolate;border-radius:12px;background:linear-gradient(transparent 65%,#92d2e239 90%,#d1f6fc 94%,white 99%);overflow:hidden}
+#trail:before{content:'';position:absolute;inset:auto 0 0;height:32%;background:var(--winter-forest) center bottom/100% 100% no-repeat;opacity:.42;pointer-events:none}
+#trail .hut{position:absolute;width:var(--hut);bottom:0;transform:translateX(-29.09%);z-index:1}
+.roofArt{width:100%;display:block;overflow:visible}
+.hut .windowX{fill:#202641;transition:fill .26s}
+.hut .fairyX,.hut .smokeX{opacity:0}
+.hut.lit .windowX{fill:#fff789;filter:drop-shadow(0 0 5px #ffae00)}
+.hut.lit .roofArt{filter:drop-shadow(0 0 6px #ffd45eaa)}
+.hut.lit .fairyX,.hut.lit .smokeX{opacity:1}
+.smokeX{position:absolute;top:3%;left:29%;pointer-events:none}
+.smokeX i{position:absolute;width:8px;height:7px;opacity:0;border-radius:100%;background:#fffae8}
+#trail #ride{width:var(--train);top:9px;transform:translateX(-24%);transition:left .77s cubic-bezier(.36,.02,.22,1);z-index:4}
+#trail #ride>svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 2px 3px #01112490)}
+#trail #ride[data-stop="0"]{left:7%!important}
+#team{position:absolute;inset:0;z-index:-1}
+#trail #team svg{width:22%;top:1%;filter:brightness(.91)}
+#trail #parcelDrop{width:var(--pack);position:absolute;z-index:3;top:calc(var(--train)*.30 + 8px);opacity:0;transform:translate(-50%,-50%);pointer-events:none}
+#parcelDrop svg{display:block;width:100%;filter:drop-shadow(0 0 5px #ffed75)}
+#trail #parcelDrop.fall{animation:chimneyDrop .77s .72s both}
+#trail .hut.arrived:after{content:'✦';position:absolute;left:29%;top:2%;color:white;text-shadow:0 0 5px #ffce1d,0 0 11px #ffb415;font-size:26px;animation:arrivalStar .72s both}
+@keyframes chimneyDrop{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-17deg)}
+  15%{opacity:1;transform:translate(-50%,-50%) scale(1.13) rotate(9deg)}
+  35%{transform:translate(-50%,-50%) scale(1) rotate(-7deg);animation-timing-function:ease-in}
+  75%{top:calc(100% - var(--hut)*.89 - var(--pack)*.5);transform:translate(-50%,-50%) scale(.76);opacity:1;clip-path:inset(-50%)}
+  80%{clip-path:inset(-15% -20% 0)}
+  100%{top:calc(100% - var(--hut)*.89 + var(--pack)*.34);transform:translate(-50%,-50%) scale(.68);opacity:1;clip-path:inset(0 -10% 100%)}
+}
+@keyframes arrivalStar{0%{opacity:0;transform:translate(-50%,0) scale(.3)}35%{opacity:1;transform:translate(-50%,-75%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-180%) scale(.5)}}
+@keyframes chimneySmoke{0%{opacity:.55;transform:translate(-3px,0) scale(.4)}100%{opacity:0;transform:translate(-14px,-33px) scale(2)}}
+@keyframes cottageFlash{0%{filter:brightness(1)}32%{filter:brightness(1.65) drop-shadow(0 0 10px #ffc544)}100%{filter:brightness(1) drop-shadow(0 0 6px #ffd45eaa)}}
+@keyframes flySled{0%,100%{transform:none}40%{transform:translateY(-7px) rotate(-4deg)}75%{transform:translateY(3px) rotate(3deg)}}
+@keyframes highStep{to{transform:rotate(31deg)}}
+@keyframes lowStep{to{transform:rotate(-25deg)}}
+@keyframes runDeer{to{transform:translateY(5px)}}
+#trail .frontLeg,#trail .backLeg{transform-origin:32px 46px}
+.x-on #stage #pyramid-rows .row.litFloor{filter:drop-shadow(0 0 7px #ffda54)}
+body.x-on #stage #pyramid-rows .row.litFloor .cell{border-color:#ffdc4c!important;outline:1px solid #fff4a8;outline-offset:0}
+@media(prefers-reduced-motion:no-preference){
+ .x-on:not(.maduka-light-motion) #ride.flying>svg{animation:flySled .77s ease-in-out}
+ .x-on:not(.maduka-light-motion) .leadA,.x-on:not(.maduka-light-motion) .leadB{animation:runDeer .45s alternate infinite ease-in-out}
+ .x-on:not(.maduka-light-motion) .leadB{animation-delay:-.36s}
+ .x-on:not(.maduka-light-motion) .frontLeg{animation:highStep .34s infinite alternate}
+ .x-on:not(.maduka-light-motion) .backLeg{animation:lowStep .34s infinite alternate}
+ .x-on:not(.maduka-light-motion) #ride.flying :is(.backLeg,.frontLeg){animation-duration:.16s}
+ .x-on:not(.maduka-light-motion) .lit .smokeX i{animation:chimneySmoke 2.2s linear infinite}
+ .x-on:not(.maduka-light-motion) .lit .smokeX i:nth-child(2){animation-delay:-.74s}
+ .x-on:not(.maduka-light-motion) .lit .smokeX i:nth-child(3){animation-delay:-1.47s}
+ .x-on:not(.maduka-light-motion) .arrived .roofArt{animation:cottageFlash .65s ease-out}
+ .x-on:not(.maduka-light-motion) #stage #pyramid-rows .row.litFloor{animation:floorGlow 1.4s infinite alternate}
+}
+@media(prefers-reduced-motion:reduce){#trail #ride{transition:none}#trail .hut.arrived:after,#trail #parcelDrop{display:none}}
+.maduka-light-motion #trail #ride{transition:none}
+.maduka-light-motion #trail .arrived:after,.maduka-light-motion #trail #parcelDrop{display:none}
+@media(max-width:700px){.x-on #trail{height:calc(var(--train)*.387 + var(--hut)*.927 + 54px)}}
+@media(min-width:701px){.x-on #stage #pyramid-rows .cell{height:clamp(47px,7.8vh,82px)}}
+
+body.dueling #route,body.dueling #routeLabel{display:none!important}
+body.dueling.x-on #game-screen #stage{grid-template-rows:auto 1fr}
+.x-on #stage #routeLabel{font-variant-numeric:tabular-nums}
+.x-on #trail #ride[data-stop="0"]{left:5%!important}
+.x-on #trail #ride[data-stop="5"]{transform:translateX(-24%)}
+.x-on #trail #ride{transition-property:left,transform}
+@media(prefers-reduced-motion:reduce){#winterDecor i,#starField b{animation:none!important}}
+
+.winterFinish{position:absolute;left:2%;top:10%;max-width:71%;background:#102844f5;color:#ffdf77;border:1px solid #ffd478;border-radius:12px;padding:7px 10px;z-index:6;font:800 clamp(12px,3cqw,20px)/1.2 system-ui;text-align:center}
+@media(max-width:700px){#missionName{min-width:36%}#missionTip{max-width:64%}}
 </style>
 </body>
 </html>

@@ -3592,10 +3592,10 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
           So de motor: desactivat
         </button>
 
-        <button id="nadal-mode" type="button" aria-pressed="true">
+        <button id="nadal-mode" type="button" aria-pressed="false">
           <span class="marquez-mode-copy">
             <strong>Mode Nadal</strong>
-            <small id="xmasLabel">Decoració activada</small>
+            <small id="xmasLabel">Clica per activar-lo</small>
           </span>
           <span aria-hidden="true">🎄</span>
         </button>
@@ -5199,7 +5199,8 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     document.body.classList.toggle('x-on',active);document.dispatchEvent(new Event('winter-toggle'));
     christmas.setAttribute('aria-pressed',String(active));
     updateStreakHud();
-    get('xmasLabel').textContent=active?'Decoració activada':'Activa la decoració';
+    get('xmasLabel').textContent=active?'Activat · Clica per desactivar-lo':'Clica per activar-lo';
+    get('touchChristmas')?.setAttribute('aria-pressed',String(active));
     if(!marquezToggle.checked) document.querySelector('meta[name=theme-color]').content=active?'#083d38':'#20382c';
   }
   christmas.addEventListener('click',()=>{
@@ -5234,7 +5235,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
   document.addEventListener('pyramid-session-started',()=>{
     if(document.body.classList.contains('x-on'))requestAnimationFrame(()=>stage.scrollIntoView({block:'center',behavior:'instant'}));
   });
-  decorateWinter(true);applyArcade();
+  decorateWinter(false);applyArcade();
   const polar=document.createElement('div');
   polar.className='polarSky';polar.setAttribute('aria-hidden','true');
   polar.innerHTML=`<svg viewBox="0 0 800 440" preserveAspectRatio="none">
@@ -9192,6 +9193,20 @@ document.addEventListener('visibilitychange', () => {
     const touchGuide=document.createElement('div');
     touchGuide.id='touchGuide';
     touchGuide.innerHTML='<p>Toca una casella buida i escriu el resultat.</p><strong>Tria el nivell</strong><div role="group" aria-label="Nivell"></div><small></small>';
+    const winterChoice=document.createElement('button');
+    winterChoice.id='touchChristmas';winterChoice.type='button';
+    winterChoice.setAttribute('aria-pressed',get('nadal-mode').getAttribute('aria-pressed'));
+    winterChoice.innerHTML='<span aria-hidden="true">🎄</span> Mode Nadal <span class="winterSwitch" aria-hidden="true"></span>';
+    winterChoice.onclick=()=>{
+      get('nadal-mode').click();
+      requestAnimationFrame(()=>{
+        const rect=get('start').getBoundingClientRect();
+        const nav=get('mrNav');
+        const limit=(nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight)-16;
+        if(rect.bottom>limit)window.scrollBy({top:rect.bottom-limit,behavior:'instant'});
+      });
+    };
+    touchGuide.append(winterChoice);
     get('game-guide-start').before(touchGuide);
     const choices=touchGuide.querySelector('div');
     function syncLevels(){
@@ -10653,13 +10668,13 @@ function reader(){
 const key=()=>noticeId+reader();
 const dialog=document.getElementById('maduka-official-notice'),copy=dialog.querySelector('.notice-copy'),button=dialog.querySelector('button');
 const lines=[
- ['Hola! Soc el MAT. Ja tens el mode Nadal activat! Entre la neu i els llums hi he amagat un regal. El vols descobrir?',''],
+ ['Hola! Soc el MAT. Clica «Mode Nadal» per activar-lo. Entre la neu i els llums hi he amagat un regal. El vols descobrir?',''],
  ['Resol 4 piràmides seguides sense errors. Per cada piràmide, els punts volaran cap al marcador i s’encendrà una estrella.',''],
  ['En encendre la quarta estrella…',''],
  ['Màgia de Nadal! ×5 durant 40 s','notice-highlight'],
  ['El cel s’omplirà d’aurores i les caselles brillaran. Cada piràmide valdrà cinc vegades més punts!',''],
  ['🎁 Quan el comptador arribi a zero, obre el regal! Pots guanyar entre 250 i 1.000 punts extra. Prem «Registra» per sumar-los al rànquing!',''],
- ['Prem ♫ per silenciar la nadala o «Mode Nadal» per tornar al joc de sempre.',''],
+ ['Prem ♫ per silenciar la nadala. Per tornar al joc de sempre, torna a clicar «Mode Nadal».',''],
  ['Bon Nadal! 🦊 MAT','notice-sign']];
 const multiplayer=[
 ['Ara pots reptar un alumne d’una altra escola a un duel de piràmides!',''],
@@ -11577,6 +11592,13 @@ body.x-on #game-screen #ranking-form.registration-dock button:not([data-state="s
  color:#ffedac;background:linear-gradient(#2c5194,#162e65);border:2px solid #ffdc79;box-shadow:0 3px #081632;font-weight:900
 }
 body.x-on #game-screen #restart{background:#193768;color:#fff4c2;border-color:#94bce9}
+
+#game-screen #touchGuide #touchChristmas{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:4px 0 10px;padding:7px;background:#fff9e7;border:1px solid #d5ab59;box-shadow:0 2px #caa05a;color:#165239}
+#touchChristmas .winterSwitch{width:32px;height:18px;border-radius:20px;background:#718292;padding:3px;margin-left:4px}
+#touchChristmas .winterSwitch:after{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white}
+#game-screen #touchGuide #touchChristmas[aria-pressed=true]{background:#12624c;color:white;border-color:#ffc856;box-shadow:0 2px #082c39}
+#touchChristmas[aria-pressed=true] .winterSwitch{background:#ffcf53}
+#touchChristmas[aria-pressed=true] .winterSwitch:after{transform:translateX(14px);background:#173655}
 </style>
 </body>
 </html>

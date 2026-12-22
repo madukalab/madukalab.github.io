@@ -412,7 +412,7 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
 
 /* OPCIONS VOLUNTÀRIES */
 
-.timed-toggle, .marquez-mode-option, #nadal-mode {
+.timed-toggle, .marquez-mode-option {
 
   display: flex;
   align-items: center;
@@ -458,18 +458,6 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   #game-rating button[aria-pressed=true] svg{animation:ratingPop .38s ease-out}
   @keyframes ratingPop{0%{transform:scale(.85)}50%{transform:scale(1.17) rotate(6deg)}100%{transform:translateY(-2px) scale(1.12)}}
 }
-#nadal-mode:disabled {
-  font: inherit;
-  text-align: left;
-  cursor: default;
-  opacity: 1;
-  background: linear-gradient(110deg, #fffdf6, #e4f5ea);
-  border-color: #aacfb9;
-  color: #15583f;
-}
-#nadal-mode small { color: #a22338; font-weight: 700; }
-#nadal-mode [aria-hidden] { font-size: 24px; }
-
 .timed-copy, .marquez-mode-copy { display: grid; gap: 5px; }
 .timed-copy strong, .marquez-mode-copy strong { font-size: 15px; }
 
@@ -516,7 +504,7 @@ input.cell.erased { border-color: #a85c25; background: #fff1d7; }
   background: #fff0ed;
 }
 
-#marquez-mode {
+#marquez-mode, #nadal-mode, #touchChristmas {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
@@ -3592,13 +3580,13 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
           So de motor: desactivat
         </button>
 
-        <button id="nadal-mode" type="button" aria-pressed="false">
+        <label class="marquez-mode-option">
           <span class="marquez-mode-copy">
             <strong>Mode Nadal</strong>
-            <small id="xmasLabel">Clica per activar-lo</small>
+            <small>Música, estrelles i regal de superratxa</small>
           </span>
-          <span aria-hidden="true">🎄</span>
-        </button>
+          <input id="nadal-mode" type="checkbox" autocomplete="off">
+        </label>
 
         <section id="game-rating" aria-labelledby="rating-title">
           <strong id="rating-title">Què et sembla el joc?</strong>
@@ -5197,15 +5185,14 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
   const christmas=get('nadal-mode');
   function decorateWinter(active){
     document.body.classList.toggle('x-on',active);document.dispatchEvent(new Event('winter-toggle'));
-    christmas.setAttribute('aria-pressed',String(active));
+    christmas.checked=active;
     updateStreakHud();
-    get('xmasLabel').textContent=active?'Activat · Clica per desactivar-lo':'Clica per activar-lo';
-    get('touchChristmas')?.setAttribute('aria-pressed',String(active));
+    if(get('touchChristmas'))get('touchChristmas').checked=active;
     if(!marquezToggle.checked) document.querySelector('meta[name=theme-color]').content=active?'#083d38':'#20382c';
   }
-  christmas.addEventListener('click',()=>{
+  christmas.addEventListener('change',()=>{
     if(marquezToggle.checked)marquezToggle.click();
-    decorateWinter(!document.body.classList.contains('x-on'));
+    decorateWinter(christmas.checked);
   });
   marquezToggle.addEventListener('change',()=>{if(marquezToggle.checked)decorateWinter(false)});
   const quest=document.createElement('span');
@@ -5230,7 +5217,7 @@ const registrationScore = () => sessionScore() - autoCreditedWins;
     title.textContent=document.body.classList.contains('x-on')?'Com es juga?':oldTitle;
   };
   applyArcade();
-  christmas.addEventListener('click',applyArcade);
+  christmas.addEventListener('change',applyArcade);
   marquezToggle.addEventListener('change',applyArcade);
   document.addEventListener('pyramid-session-started',()=>{
     if(document.body.classList.contains('x-on'))requestAnimationFrame(()=>stage.scrollIntoView({block:'center',behavior:'instant'}));
@@ -9193,12 +9180,13 @@ document.addEventListener('visibilitychange', () => {
     const touchGuide=document.createElement('div');
     touchGuide.id='touchGuide';
     touchGuide.innerHTML='<p>Toca una casella buida i escriu el resultat.</p><strong>Tria el nivell</strong><div role="group" aria-label="Nivell"></div><small></small>';
-    const winterChoice=document.createElement('button');
-    winterChoice.id='touchChristmas';winterChoice.type='button';
-    winterChoice.setAttribute('aria-pressed',get('nadal-mode').getAttribute('aria-pressed'));
-    winterChoice.innerHTML='<span aria-hidden="true">🎄</span> Mode Nadal <span class="winterSwitch" aria-hidden="true"></span>';
-    winterChoice.onclick=()=>{
-      get('nadal-mode').click();
+    const winterChoice=document.createElement('label');
+    winterChoice.className='marquez-mode-option touchWinter';
+    winterChoice.innerHTML='<strong>Mode Nadal</strong><input type="checkbox" id="touchChristmas" autocomplete="off">';
+    const touchBox=winterChoice.querySelector('input');
+    touchBox.checked=get('nadal-mode').checked;
+    touchBox.onchange=()=>{
+      if(touchBox.checked!==get('nadal-mode').checked)get('nadal-mode').click();
       requestAnimationFrame(()=>{
         const rect=get('start').getBoundingClientRect();
         const nav=get('mrNav');
@@ -10668,13 +10656,13 @@ function reader(){
 const key=()=>noticeId+reader();
 const dialog=document.getElementById('maduka-official-notice'),copy=dialog.querySelector('.notice-copy'),button=dialog.querySelector('button');
 const lines=[
- ['Hola! Soc el MAT. Clica «Mode Nadal» per activar-lo. Entre la neu i els llums hi he amagat un regal. El vols descobrir?',''],
+ ['Hola! Soc el MAT. Marca la casella «Mode Nadal». Entre la neu i els llums hi he amagat un regal. El vols descobrir?',''],
  ['Resol 4 piràmides seguides sense errors. Per cada piràmide, els punts volaran cap al marcador i s’encendrà una estrella.',''],
  ['En encendre la quarta estrella…',''],
  ['Màgia de Nadal! ×5 durant 40 s','notice-highlight'],
  ['El cel s’omplirà d’aurores i les caselles brillaran. Cada piràmide valdrà cinc vegades més punts!',''],
  ['🎁 Quan el comptador arribi a zero, obre el regal! Pots guanyar entre 250 i 1.000 punts extra. Prem «Registra» per sumar-los al rànquing!',''],
- ['Prem ♫ per silenciar la nadala. Per tornar al joc de sempre, torna a clicar «Mode Nadal».',''],
+ ['Prem ♫ per silenciar la nadala. Per tornar al joc de sempre, desmarca «Mode Nadal».',''],
  ['Bon Nadal! 🦊 MAT','notice-sign']];
 const multiplayer=[
 ['Ara pots reptar un alumne d’una altra escola a un duel de piràmides!',''],
@@ -10869,6 +10857,12 @@ carol.src='./assets/nadal-kevin-macleod.mp3';
 document.body.append(carol);
 const holiday=()=>document.body.classList.contains('x-on');
 let allowed=false;
+// Native looping handles seamless playback. Recover if the browser emits ended instead.
+carol.addEventListener('ended',()=>{
+ if(!holiday()||!allowed||!cfg.carol||document.hidden)return;
+ carol.currentTime=0;
+ carol.play().catch(()=>{});
+});
 function refreshMusic(){
  const control=$('bellSong');
  control.setAttribute('aria-pressed',String(cfg.carol));
@@ -10882,7 +10876,7 @@ function start(){
  stop();refreshMusic();
  if(document.hidden)return;
  if(holiday()){
-   if(cfg.carol&&allowed)carol.play().catch(()=>{});
+   if(cfg.carol&&allowed){carol.loop=true;if(carol.ended)carol.currentTime=0;carol.play().catch(()=>{});}
    return;
  }
  if(!cfg.music)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!ctx){ctx=new C();bus=ctx.createGain();bus.connect(ctx.destination)}ctx.resume().catch(()=>{});bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.025);note();timer=setInterval(note,(songs[cfg.track]||songs.adventure).beat)}catch{$('ms-status').textContent='El navegador no permet reproduir música.'}}
@@ -11272,8 +11266,6 @@ body.marquez-theme #special-93-shell.ms-offscreen #stage .cell,
 }
 </style>
 <style>
-#nadal-mode{cursor:pointer;text-align:left;font:inherit;color:#145539}
-#nadal-mode[aria-pressed=true]{background:linear-gradient(115deg,#fffce8,#dcf6e5);border:2px solid #228354;box-shadow:0 3px #a6d7b8}
 #winterDecor,#winterLights{display:none;pointer-events:none;user-select:none}
 body.x-on{background:#0b2943 var(--winter-stars) repeat;color:#173c37;--accent:#a61c37;--paper:#fffaf0;--ink:#163c37}
 body.x-on:before{content:"";position:fixed;inset:0;pointer-events:none;background:var(--winter-forest) center bottom/100% min(42vh,32vw) no-repeat, var(--winter-stars),radial-gradient(ellipse at 50% 110%,#488e9b,transparent 76%),linear-gradient(#071c38,#134563);z-index:-1}
@@ -11306,7 +11298,6 @@ body.x-on #stage #pyramid-rows input.cell[aria-invalid=true]{background:#ffd3d4!
 body.x-on #game-screen :is(#start,#check,.level-option[aria-pressed=true]){background:linear-gradient(#16795d,#07523e)!important;color:white;border-color:#06473a;box-shadow:0 3px #02362a}
 .x-on #game-screen .level-option[aria-pressed=false]{border-color:#d3ac75!important;color:#0d503d!important}
 .x-on #game-screen .level-option[aria-pressed=false] :is(strong,.level-description){color:#16463d!important}
-.x-on #game-screen #nadal-mode[aria-pressed=true]{background:#fff3d3;border-color:#b72039;box-shadow:0 3px #8e1831}
 .x-on #mrNav button{color:#155447}
 .x-on #mrNav button[aria-current=true],.x-on #mrNav button.active{background:#a51b35!important;color:#fff!important}
 @media(max-width:640px){.x-on #winterLights{background-size:155px 30px;height:30px;margin-bottom:-30px}.x-on #game-screen .pyramid-image-heading{margin-top:37px}.x-on #winterDecor i:nth-child(3n){display:none}.x-on #stage #xmas{padding:0 3px}.x-on #stage #xmas svg{height:33px}}
@@ -11479,9 +11470,9 @@ body.x-on #game-screen aside.card .level-description{opacity:.88}
 body.x-on #game-screen aside.card .level-points{background:#ffde72;color:#623000;box-shadow:0 2px #d68408}
 .x-on .peak{display:block;position:absolute;left:10px;top:50%;width:46px;transform:translateY(-50%);color:var(--medal)}
 .peak svg{display:block;width:100%}
-body.x-on #game-screen aside.card :is(.timed-toggle,.marquez-mode-option,#nadal-mode){background:#112a54;border:1px solid #5379ac;color:white;box-shadow:0 3px #051834}
-body.x-on #game-screen aside.card :is(.timed-toggle,.marquez-mode-option,#nadal-mode) :is(strong,small,.timed-copy span){color:#eafaff}
-body.x-on #game-screen aside.card :is(#timed,#nadal-mode)[aria-pressed=true]{background:linear-gradient(105deg,#95163d,#c02c46);border-color:#ffcf77}
+body.x-on #game-screen aside.card :is(.timed-toggle,.marquez-mode-option){background:#112a54;border:1px solid #5379ac;color:white;box-shadow:0 3px #051834}
+body.x-on #game-screen aside.card :is(.timed-toggle,.marquez-mode-option) :is(strong,small,.timed-copy span){color:#eafaff}
+body.x-on #game-screen aside.card :is(#timed[aria-pressed=true],.marquez-mode-option:has(input:checked)){background:linear-gradient(105deg,#95163d,#c02c46);border-color:#ffcf77}
 .x-on #game-rating{color:#112957}
 body.x-on .victory-banner.winterPraise{font-style:italic;letter-spacing:.015em;-webkit-text-stroke:2px #430d32;text-shadow:0 3px #ae174a,0 6px #57122d,0 8px 14px #18072b}
 @keyframes gotStar{0%{transform:scale(.3) rotate(-80deg)}55%{transform:scale(1.38) rotate(12deg)}100%{transform:scale(1)}}
@@ -11593,12 +11584,8 @@ body.x-on #game-screen #ranking-form.registration-dock button:not([data-state="s
 }
 body.x-on #game-screen #restart{background:#193768;color:#fff4c2;border-color:#94bce9}
 
-#game-screen #touchGuide #touchChristmas{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:4px 0 10px;padding:7px;background:#fff9e7;border:1px solid #d5ab59;box-shadow:0 2px #caa05a;color:#165239}
-#touchChristmas .winterSwitch{width:32px;height:18px;border-radius:20px;background:#718292;padding:3px;margin-left:4px}
-#touchChristmas .winterSwitch:after{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white}
-#game-screen #touchGuide #touchChristmas[aria-pressed=true]{background:#12624c;color:white;border-color:#ffc856;box-shadow:0 2px #082c39}
-#touchChristmas[aria-pressed=true] .winterSwitch{background:#ffcf53}
-#touchChristmas[aria-pressed=true] .winterSwitch:after{transform:translateX(14px);background:#173655}
+#game-screen #touchGuide .touchWinter{margin:4px 0 10px;padding:8px 12px;color:#312c61;background:#fff;border:1px solid #c1b6dc}
+body.x-on #game-screen #touchGuide .touchWinter{background:#a51b3d;color:#fff;border-color:#ffc856}
 </style>
 </body>
 </html>

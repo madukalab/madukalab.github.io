@@ -290,8 +290,33 @@ main{min-height:100dvh}
 .record .btn:disabled{opacity:.7}
 #league .backTop{margin:16px auto 0}
 @media(max-height:760px){.result .record{margin-top:13px}.result .record .btn{font-size:17px;padding:7px}.result .fan{margin:10px auto 14px}.result .commands{margin-top:16px}}
+/* MADUKA – lettering exclusiu de la capçalera */
+@font-face {
+  font-family: Maduka;
+  src: url(data:font/woff;base64,d09GRgABAAAAAASMAAoAAAAABPAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRSFFdmNtYXAAAAGsAAAAQAAAAFQAsQFhZ2x5ZgAAAfwAAAIoAAACWlerb11oZWFkAAAA9AAAADYAAAA2MY/c0GhoZWEAAAEsAAAAHgAAACQHZQOCaG10eAAAAZQAAAAYAAAAGBGbAIRsb2NhAAAB7AAAAA4AAAAOAk8Bj21heHAAAAFMAAAAFwAAACAACQBEbmFtZQAABCQAAABOAAAAXdapDHxwb3N0AAAEdAAAABgAAAAuAI0AXAABAAAAAQAAImFJiF8PPPUAAQPoAAAAAOdITH4AAAAA50hMfgAP//cD2wL9AAAAAwACAAAAAAAAeJxjYGRgYM7+3wwk3zKIMXAzP2IAiqAANgBlwgPvAAB4nGNgZGBgYGNwYmBiAAEIiQQAB6MATgB4nGNgZnrPOIGBlYGFgTBgRObYAwGQcmQIZc7+38zAwJzNUIumXoGBAQAKXwYdAAABpAAWA+0AFgM5ABYC5gAWAu4AFgL9ABZ4nGNgYGBiYGBgBmIRIMkIplkYHIA0DwMHUI6FwZHBhcGbwZch9P9/oCgS7//B//v/7/q/5f96sD44AAC65BAJAAAAAABhAJkAwQD2AS0AAHicTZHLaxNRGMXvvZOZm5B03pmZTJObyZjOJG1n8ug8WpoESwtCRpEm4qLgTijdqFiR4sZ/wMdGXGl34sYi+AfoVhREsnVVXNmNERQFaeJMBHF3vs35nfMdAAE3nVKf0HewAUDYS4U9pCgqoVQlDMIgSHRKVVhk2W7KtlgKM7HADJYZy7YUWtQKWgZb3mqLl+pWJctxw05hc6PBMFppXknRhWWvyZeNXApnabVslrM7O2xBEVmacPVzTrRX37t9cN2pNjVY1M3BxS6rkqOBadCu4925e3DVnK/pOYizza3ty0us1OysCQ+PFM81GD561lqEHAcAAvL0lKqiH0AH5bhDIM0qiLPUlm3TmEUuWlixLUw6L/hOv9/hD6OMuOgHSxky+Uxyy4FfE2D38WYaHxzDvrEwN7dgTF5/0Z2KBFVtmI40FUoV58NIVRMemf5Gb9EpmAMKAJIXBiklL7PItvxQ6cUsTAZvYO7+pcPje9F4ddAWudZwHT3awqT36sG1p1eKcjq6QZ85e+F8l6QBBKXpT/QRfQVm4paEzwuyEjv5ghcE7dnJUi4Vkoq/7puGt7ZSMRPV2N69ub+73YDoiV6VEG/qk5eNHoHlngP7xaoomNrkeXRr2OKF9nC/H5OS5Cfo23+kfDwyoTCOv0VZNszLDOMi/y/pl9j2nBLi348lymiFK/zkJOFW/uHeTUUsmEuuPBrnl2slNiNBZqSbPJKq838A+wN2c3icLYgxDoAgEAQHJBoTtfcj/oKGH1wCoYCK5P7vYZxid3aBwINj4li/nHg2Wwsu7PYcnL97Lu4oWZukUrXLICJklGadKFTzbj5eF7ILAgAAeJxjYGLAD9iA2IBBhUGdwYJBDwAFGwDq) format('woff');
+  font-weight: 900;
+  font-display: swap;
+}
+#league .round{position:static;inset:auto}
+.home header{display:flex;pointer-events:none}
+.home header button{display:none}
+header .brand{display:flex;align-items:center;min-height:44px;color:white;font:900 clamp(20px,3vw,26px)/1 Maduka,Arial,sans-serif;text-decoration:none;text-shadow:0 3px #011853;pointer-events:auto}
+header .brand:is(:hover,:focus-visible){color:#ffe35b}
+body:not(.playing) .brand{margin-right:auto}
+@media(max-width:500px){
+ .playing header{gap:6px;padding:7px 9px}
+ .playing .brand{font-size:clamp(14px,4.7vw,20px)}
+ .playing #collection .albumBtn{font-size:16px;gap:6px;padding:3px 6px}
+ .playing #collection small{margin-left:-4px}
+}
+@media(max-width:360px){
+ .playing header{gap:5px;padding-inline:6px}
+ .playing header button:not(.albumBtn){width:34px;height:34px;flex:none}
+ .playing #collection .albumBtn{padding:3px 5px}
+ .playing #collection small{display:none}
+}
 </style>
-<body><div class="stars" aria-hidden="true"></div><header><b>MADUKA</b><div id="collection"></div><button id="sound" aria-label="So"></button><button id="help" aria-label="Instruccions">?</button><button id="stop" aria-label="Pausa">Ⅱ</button></header><main></main>
+<body><div class="stars" aria-hidden="true"></div><header><a class="brand" href="./" aria-label="MADUKA · Torna enrere">MADUKA</a><div id="collection"></div><button id="sound" aria-label="So"></button><button id="help" aria-label="Instruccions">?</button><button id="stop" aria-label="Pausa">Ⅱ</button></header><main></main>
 <section id="league" aria-label="Rànquing de Banderes del món"><article>
 <h2>Rànquing <button class="round" id="rankRefresh" aria-label="Actualitza el rànquing" onclick="loadBoard()">↻</button></h2>
 <p>Les 20 millors puntuacions · Un rècord per àlies</p>
@@ -696,6 +721,13 @@ function setupBoard(){
  }else loadBoard()
 }
 
+$('.brand').addEventListener('click',e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!document.referrer||history.length<2)return
+ const prevPage=new URL(document.referrer)
+ if(prevPage.origin===location.origin&&prevPage.pathname!==location.pathname){
+  e.preventDefault();history.back()
+ }
+})
 home()
 setupBoard()
 </script></body></html>

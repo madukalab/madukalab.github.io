@@ -1818,6 +1818,109 @@ const rankingUrl = "https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChC
 let giftBusy = false;
 let giftSchools = new Map();
 
+// Centres revisats de Piràmides (schoolGroups + schoolTowns). El servidor
+// conserva també altes antigues sense validar. Cal coincidir en nom i municipi.
+const reviewedGiftSchools = [
+  ["Escola Antoni Doltra","Pineda de Mar"],
+  ["Escola Riudellots de la Selva","Riudellots de la Selva"],
+  ["Institut Escola El Pi Gros","Sant Cebrià de Vallalta","ie pigros","Institut Escola Pi Gros","IE El Pi Gros"],
+  ["Escola Puig d'Arques","Cassà de la Selva","El puig d arques","escolapuidarques"],
+  ["Escola Sant Jordi","Vilanova i la Geltrú"],
+  ["Escola Mare de Déu de Montserrat","Les Borges Blanques"],
+  ["Escola Montserrat Solà","Mataró","Montserrat Solà"],
+  ["Escola L'Estel","Sant Guim de Freixenet","Escolá estel","Escola Estel"],
+  ["Escola Lluís Millet","Santa Coloma de Gramenet"],
+  ["Escola Joan Maragall","Lleida"],
+  ["Escola Charles Darwin","El Prat de Llobregat"],
+  ["Escola Josep Dalmau i Carles","Girona","Escola Josep Dalmau Carles"],
+  ["Escola Joc de la Bola","Lleida","Esola Joc de la Bola"],
+  ["Escola Forn d'Anells","Fornells de la Selva"],
+  ["Escola Francesc Feliu","Aitona","Francesc Feliu"],
+  ["Escola Valldeflors","Tremp","Valldeflors"],
+  ["Escola Ramon Estadella i Torradeflot","Guissona","escola estadella","escola mestre ramon estadella i torradeflot","Escola Ramon Estadella","Escola Romon Estadella","Escola Ramon Esradella"],
+  ["Escola Josep Masclans","Vallbona d'Anoia"],
+  ["Escola L'Aragai","Vilanova i la Geltrú"],
+  ["Escola Mediterrània","Cornellà de Llobregat"],
+  ["Escola Joan XXIII","Lleida","Joan XXIII"],
+  ["Escola Eladi Homs","Valls","Eladi Homs"],
+  ["Escola Parc de l'Aigua","Lleida","Parc de l'Aigua","escola de l'aigua","Parc de l’Aigua","Parc de l Aigua","Escola Parc de l'Aigua (Lleida)","Parc de l'Aigua Lleida","Parc del aigua"],
+  ["Escola Sant Ramon","Pla de Santa Maria","Sant Ramon","Sant Ramon Pla de Santa Maria","Escola Sant Ramon (Pla de Santa Maria)","Escola Sant Ramon (El Pla de Santa Maria)"],
+  ["Escola Ginesta","Vilanova i la Geltrú","Ginesta","Ginesta Vilanova","Escola Ginesta (Vilanova i la Geltrú)","Ginesta Vilanova i la Geltru"],
+  ["Escola Enxaneta","Valls","Enxaneta","Enxaneta Valls","Escola Enxaneta (Valls)"],
+  ["Escola Sant Gil","Torà","Sant Gil","Sant Gil Torà","Sant Gil (Torà)"],
+  ["Escola Minerva","Lleida","Minerva","Minerva Lleida","Escola Minerva (Lleida)"],
+  ["Escola Manuel Ortiz i Castelló","Juneda","Manuel Ortiz i Castello","MANUEL ORTIZI CATELLÓ","Manuel Ortiz Castello","Manuel Ortiz","Manuel Ortiz i Catello","Manuel Ortiz i Castelló Juneda","Mauel Ortiz i Castello","Manuel Ortiz i Casrello","Manuel Oriz i Castello","Manuel Orti z i Castello","manuel ortis","escola manuel ortis i castego","escola Manuel Ortiz Castellò Juneda","escola manuel ortic castello","manuel orytis"],
+  ["Escola L’Assumpció","Deltebre","L'Assumpció","Assumpció","escola l'ssumpcio","Assumpcio deltebre","Assumció"],
+  ["Escola Carles III","La Ràpita","Carles III","Carles III La Ràpita"],
+  ["Escola Consol Ferré","Amposta","Consol Ferré","Consol Ferre","Consol Ferré Amposta"],
+  ["Escola Agustí Barberà","Amposta","Agustí Barberà","Agusti Barbera","Agustí Barberà Amposta","Agustí barberà"],
+  ["Escola Els Planells","Artesa de Segre","Els Planells","els planells"],
+  ["Escola Pau Delclòs","Tarragona","Pau Delclòs","Pau Delclos","Pau Delcòs"],
+  ["Escola La Bassa","Torregrossa","La Bassa"],
+  ["Escola Sant Salvador","Albatàrrec","Sant Salvador"],
+  ["Escola Minyons d’Urgell","Fondarella","Minyons d'Urgell","Minyons d' Urgell","Minyons","Minyonsdurgell","Minions d'Urgell"],
+  ["Escola Jaume Balmes","Cervera","Jaume Balmes Cervera","Escola Jaume Balmes de Cervera","Jaume Balmes","Jaumebalmes","Jaume Balmes s","Jaume Bames","balmes","jaumes balmes","Escola Joume Balmes","Jaume Balmess"],
+  ["Escola Jaume Balmes","Santa Bàrbara","Jaume Balmes Santa Bàrbara","Jaume Balmes de Santa Bàrbara","Jaume Balmes Santa"],
+  ["Escola La Rabassa","Les Borges Blanques","La Rabassa"],
+  ["Escola La Canonja","Tarragona","La Canonja"],
+  ["Escola Camps Elisis","Lleida","Camps Elisis","Camps Elisi","Caps Elisis","Campselisis"],
+  ["Escola Eugeni d’Ors","Valls","Eugeni d'Ors","Eugenidors","Eugeni dors","Eugeni d,Ors","Eugeni d Ors de Valls","Eugeni d Ors Valls","ecola eugeni dors"],
+  ["Escola de Ponts","Ponts","Ponts"],
+  ["Escola Mossèn Josep Arques","Cervera","Mossèn Josep Arques","Mossen Josep Arques","Mosen Josep Arques","Mn. Josep Arques","Arques","Josep Arques","escola mosssen josep arques"],
+  ["Escola Les Muralles","Montblanc","Les Muralles"],
+  ["Escola Riu Segre","Lleida","Riu Segre","ESCOLA RIU SEGR"],
+  ["Escola Dolors Martí i Badia","Igualada","Dolors Martí i Badia","Dolors Marti i Badia","Dolors Martí","Dolors Marti"],
+  ["Escola Sant Josep de Calassanç","Lleida","Sant Josep de Calassanç","Sant Josep de Calassanc"],
+  ["IE Castell d’Òdena","Òdena"],
+  ["Escola Miquel Utrillo","Sitges","Escola miquel ultrillo","Miquel Utrillo Sitges","Miquel Ultrillo Sitges","Escolá Miguel utrillo","Escola Miguel Utrillo","Miguel Utrillo Sitges","Miguel Ultrillo Sitges","Escola Miquel Utillo","Escola Miguel Utillo","Escola Miquel Utrillo de Sitges","Escola Miguel Utrillo de Sitges","Escola Miquel Ultrillo de Sitges"],
+  ["Escola Països Catalans","Lleida"],
+  ["Escola Antònia Simó i Arnó","Almacelles","Antònia Simó i Arnó"],
+  ["Escola La Minerva","Calella","La Minerva"],
+  ["Escola Montserrat","Malgrat de Mar"],
+  ["Escola Jaume I","Pineda de Mar","Jaume I","Jaume l","Jaume 1","Jaume Primer"],
+  ["Escola Sot del Camp","Sant Vicenç de Montalt","escoloa sot del camp","Sot del Camp"],
+  ["Escola Joan Maragall","Arenys de Mar","Joan Maragall"],
+  ["Escola Santa Susanna","Santa Susanna"],
+  ["Escola Sagrada Família","La Llagosta","SAFA","Sagrada Família","Escola SAFA"],
+  ["Escola Mare de Déu de l’Horta","Ivars d’Urgell","escola Mare De Deu De l'Hrta","Mare de Déu de l'Horta"],
+  ["Escola Sant Jordi","Pineda de Mar","Ecola sant jordi"],
+  ["Escola La Parellada","Santa Oliva","ecola la parellada","La Parellada","Escola La Parellada (Santa Oliva)"],
+  ["Escola Carrassumada","Torres de Segre","Carrassumada"],
+  ["Escola Joan Coromines","Mataró","Joan Coromines"],
+  ["Escola Josep Maria Soler i Gené","Montbrió del Camp","Escola Josep M. Soler i Gené"],
+  ["Escola Guillem de Mont-rodon","Vic","Escolanguillem","Escola Guillem"],
+  ["Escola Tagamanent","La Garriga","Tagamanent"],
+  ["Escola Tarragona","Tarragona","Esc Tgn"]
+];
+
+function giftDirectory(schools) {
+  const key = s => s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').trim();
+  const townKey = s => key(s).replace(/^(el |la |els |les |l['’])/,'').replace(/[^a-z0-9]/g,'');
+  const nameKey = s => key(s).replace(/^escola\s*/, '').replace(/[^a-z0-9]/g,'');
+  const matches = new Map();
+  for (const item of schools) {
+    if (typeof item?.name !== 'string' || !item.name.trim()) continue;
+    if (demo24) {
+      matches.set(item.name, {school:item.name, schoolTown:""});
+      continue;
+    }
+    const parts = item.name.trim().replace(/\s*\(([^()]+)\)$/, ' · $1').split(/\s*·\s*/);
+    const town = typeof item.town === 'string' && item.town.trim() || parts[1];
+    if (!town || parts.length > 2 || (parts[1] && townKey(parts[1]) !== townKey(town))) continue;
+    const base = nameKey(parts[0]);
+    const row = reviewedGiftSchools.find(([name, city, ...aliases]) =>
+      townKey(city) === townKey(town) && [name,...aliases].some(v => nameKey(v) === base));
+    if (!row) continue;
+    const [name, city] = row;
+    const label = name + " · " + city;
+    // Preferim el registre oficial i conservem els valors exactes del servidor.
+    const priority = item.name === label ? 3 : parts[0] === name ? 2 : base === nameKey(name) ? 1 : 0;
+    if (!matches.has(label) || matches.get(label).priority < priority)
+      matches.set(label, {school:item.name, schoolTown:town, priority});
+  }
+  return new Map([...matches].sort(([a],[b]) => a.localeCompare(b,"ca")));
+}
+
 function getGift() {
   const saved = JSON.parse(adventStore.getItem(giftKey) || "null");
   return /^Advent26-[a-f0-9]{16}$/.test(saved?.name) && saved.school ? saved : null;
@@ -1859,7 +1962,7 @@ async function openSchoolGift() {
   feedback.textContent = "";
   if (!dialog.open) presentCard();
   try {
-    const gift = getGift();
+    let gift = getGift();
     if (gift?.sent) {
       document.querySelector("#gift-info").hidden = true;
       feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + gift.school + ".";
@@ -1870,19 +1973,17 @@ async function openSchoolGift() {
     giftSchool.disabled = true;
     giftButton.disabled = true;
     feedback.textContent = "Carregant les escoles…";
-    if (gift) {
-      giftSchool.append(new Option(gift.school, gift.school, true, true));
-    } else {
-      const result = await rankingRequest();
-      if (!dialog.open || activeDay !== 24) return;
-      giftSchools = new Map((result.schools || [])
-        .filter(school => typeof school?.name === "string" && school.name.trim())
-        .map(school => [school.name, school.town || ""]));
-      if (!giftSchools.size) throw Error("directory");
-      for (const [name, town] of [...giftSchools].sort(([a],[b]) => a.localeCompare(b,"ca"))) {
-        giftSchool.append(new Option(town ? name + " · " + town : name, name));
-      }
+    giftSchools.clear();
+    const result = await rankingRequest();
+    if (!dialog.open || activeDay !== 24) return;
+    giftSchools = giftDirectory(result.schools || []);
+    if (!giftSchools.size) throw Error("directory");
+    for (const [label, record] of giftSchools) {
+      giftSchool.append(new Option(label, label));
+      if (gift && record.school === gift.school && record.schoolTown === gift.schoolTown)
+        giftSchool.value = label;
     }
+    if (gift && !giftSchool.value) gift = null;
     giftSchool.disabled = Boolean(gift);
     giftButton.disabled = giftBusy;
     feedback.textContent = giftBusy ? (demo24 ? "Simulant l’enviament…" : "Enviant els punts…") : "";
@@ -1902,15 +2003,15 @@ giftForm.addEventListener("submit", async event => {
   closeButton.disabled = true;
   let confirmed = false;
   giftButton.disabled = true;
-  const school = giftSchool.value;
+  const selectedSchool = giftSchools.get(giftSchool.value);
   try {
     await withGiftLock(async () => {
       let gift = getGift();
-      if (!gift) {
-        if (!giftSchools.has(school)) throw Error("school");
+      if (!gift?.sent) {
+        if (!selectedSchool) throw Error("school");
         gift = {
-          name: "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
-          school, schoolTown: giftSchools.get(school), grade: "5è", score: giftPoints
+          name: gift?.name || "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
+          school: selectedSchool.school, schoolTown: selectedSchool.schoolTown, grade: "5è", score: giftPoints
         };
         adventStore.setItem(giftKey, JSON.stringify(gift));
       }

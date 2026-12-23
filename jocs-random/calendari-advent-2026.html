@@ -1818,8 +1818,8 @@ const rankingUrl = "https://script.google.com/macros/s/AKfycbx2ZnkJoNADzC7sBuChC
 let giftBusy = false;
 let giftSchools = new Map();
 
-// Centres revisats de Piràmides (schoolGroups + schoolTowns). El servidor
-// conserva també altes antigues sense validar. Cal coincidir en nom i municipi.
+// Piràmides: noms de presentació i equivalències. Les noves altes del
+// directori compartit no requereixen afegir una fila a aquesta taula.
 const reviewedGiftSchools = [
   ["Escola Antoni Doltra","Pineda de Mar"],
   ["Escola Riudellots de la Selva","Riudellots de la Selva"],
@@ -1893,28 +1893,87 @@ const reviewedGiftSchools = [
   ["Escola Tarragona","Tarragona","Esc Tgn"]
 ];
 
+const giftExclusions = new Set(["portugalbrutal","portugalbrutalportugal","yousuf67676767676767escolajosepmasclans","nalsjdijuneda","gctyvgf","naskskhihiaspalzlnlqnosknons","herfjosepdalmaucarles","arqusarquecervera","ca67","gcassa","carlesiilesborges","sisi","ccarlesiii","jauce","enzoenzo","7f65b7rfyt79tbyf6r","deer3hafsa","provaprova","escdeprovallicadamunt","inventada","hola","6e","anti67","pcmat","epda","5e","jaumebeltran","","67","pro","entradaalapuerta","hugitoescolasant","eso","5678","sdasdsdad","escprovavic","laescoladels67","noah","noindicada","67papoi","67papoisantvicencdemontalt","carlesiiipeixet","assumpcionohose","assumpcioassumpcio","assumpciocomtarragona","assumpciotarragona","perdonaregistralescolapuigdarquesdecassadelaselva"]);
+const giftEquivalences = new Map([
+  ["esolajocdelabolaescolajocdelabolalleida","Escola Joc de la Bola · Lleida"],
+  ["jocdelabolaescolajocdelabolalleida","Escola Joc de la Bola · Lleida"],
+  ["iepigrossantcebriadevallalta","Institut Escola El Pi Gros · Sant Cebrià de Vallalta"],
+  ["insitutescolapigrosdesantcebria","Institut Escola El Pi Gros · Sant Cebrià de Vallalta"],
+  ["elpuigdarquescassadelaselva","Escola Puig d'Arques · Cassà de la Selva"],
+  ["puidarquescassadelaselva","Escola Puig d'Arques · Cassà de la Selva"],
+  ["estelsantguimdefreixenet","Escola L'Estel · Sant Guim de Freixenet"],
+  ["lluismilletsantacoloma","Escola Lluís Millet · Santa Coloma de Gramenet"],
+  ["charlesdarwinalpratdellobregat","Escola Charles Darwin · El Prat de Llobregat"],
+  ["charlesdarwinelprat","Escola Charles Darwin · El Prat de Llobregat"],
+  ["josepdelescolajosepdalmaucarles","Escola Josep Dalmau i Carles · Girona"],
+  ["mestreramonestadellaitorradeflotguissona","Escola Ramon Estadella i Torradeflot · Guissona"],
+  ["ramonestadellaitorradeflotguissona","Escola Ramon Estadella i Torradeflot · Guissona"],
+  ["mediteraniacornella","Escola Mediterrània · Cornellà de Llobregat"],
+  ["mediterraniacornella","Escola Mediterrània · Cornellà de Llobregat"],
+  ["parcdelaiguacatescolaparcdelaigua","Escola Parc de l'Aigua · Lleida"],
+  ["ginestaescolaginesta","Escola Ginesta · Vilanova i la Geltrú"],
+  ["ginestaescolagiesta","Escola Ginesta · Vilanova i la Geltrú"],
+  ["ginestavilanova","Escola Ginesta · Vilanova i la Geltrú"],
+  ["enxanetaenxaneta","Escola Enxaneta · Valls"],
+  ["manuelortizicastellolleidajuneda","Escola Manuel Ortiz i Castelló · Juneda"],
+  ["minyonsdurgellfondarella","Escola Minyons d’Urgell · Fondarella"],
+  ["minyonsdurgellminyonsdurgell","Escola Minyons d’Urgell · Fondarella"],
+  ["minyonsdurgellescolaminyonsdurgell","Escola Minyons d’Urgell · Fondarella"],
+  ["esclatjaumebalmeacerveta","Escola Jaume Balmes · Cervera"],
+  ["santabarbaraesc0lajaumebalmescatalunya","Escola Jaume Balmes · Santa Bàrbara"],
+  ["miquelultrillositges","Escola Miquel Utrillo · Sitges"],
+  ["miquelutilloescolamiquelutrillo","Escola Miquel Utrillo · Sitges"],
+  ["paisoscatalanslleidabalafia","Escola Països Catalans · Lleida"],
+  ["escoloasotdelcampsantvicencdemontalt","Escola Sot del Camp · Sant Vicenç de Montalt"],
+  ["sotdecampsantvicensdemontalt","Escola Sot del Camp · Sant Vicenç de Montalt"],
+  ["sotdelcampsantvicentsdemontalt","Escola Sot del Camp · Sant Vicenç de Montalt"],
+  ["safalallagosta","Escola Sagrada Família · La Llagosta"],
+  ["marededeudelhortaivarsdurgell","Escola Mare de Déu de l’Horta · Ivars d’Urgell"],
+  ["marededeudelhrtaivarsdurgell","Escola Mare de Déu de l’Horta · Ivars d’Urgell"],
+  ["ecolasantjordipinedademar","Escola Sant Jordi · Pineda de Mar"],
+  ["santjordipinedademar","Escola Sant Jordi · Pineda de Mar"],
+  ["ecolalaparelladasantaoliva","Escola La Parellada · Santa Oliva"],
+  ["laparelladaescolalaparellad","Escola La Parellada · Santa Oliva"],
+  ["laparelladasantaoliba","Escola La Parellada · Santa Oliva"],
+  ["tagamanentlagarriga","Escola Tagamanent · La Garriga"]
+]);
+
 function giftDirectory(schools) {
   const key = s => s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').trim();
   const townKey = s => key(s).replace(/^(el |la |els |les |l['’])/,'').replace(/[^a-z0-9]/g,'');
   const nameKey = s => key(s).replace(/^escola\s*/, '').replace(/[^a-z0-9]/g,'');
-  const matches = new Map();
+  const matches = new Map(), labels = new Map();
   for (const item of schools) {
     if (typeof item?.name !== 'string' || !item.name.trim()) continue;
     if (demo24) {
       matches.set(item.name, {school:item.name, schoolTown:""});
       continue;
     }
-    const parts = item.name.trim().replace(/\s*\(([^()]+)\)$/, ' · $1').split(/\s*·\s*/);
-    const town = typeof item.town === 'string' && item.town.trim() || parts[1];
-    if (!town || parts.length > 2 || (parts[1] && townKey(parts[1]) !== townKey(town))) continue;
+    if (item.approved === false || item.verified === false ||
+        /^(pendent|rebutjat|pending|rejected)$/i.test(item.status || '')) continue;
+    const raw = item.name.trim();
+    const parts = raw.includes(' · ') ? raw.split(' · ') : raw.replace(/\s*\(([^()]+)\)$/, ' · $1').split(' · ');
+    const town = typeof item.town === 'string' && item.town.trim() || parts[1] || "";
     const base = nameKey(parts[0]);
-    const row = reviewedGiftSchools.find(([name, city, ...aliases]) =>
-      townKey(city) === townKey(town) && [name,...aliases].some(v => nameKey(v) === base));
-    if (!row) continue;
-    const [name, city] = row;
-    const label = name + " · " + city;
-    // Preferim el registre oficial i conservem els valors exactes del servidor.
-    const priority = item.name === label ? 3 : parts[0] === name ? 2 : base === nameKey(name) ? 1 : 0;
+    const full = nameKey(parts[0] + ' · ' + town);
+    if (!base || giftExclusions.has(base) || giftExclusions.has(full) ||
+        giftExclusions.has(nameKey(raw)) || parts.length > 2 ||
+        (parts[1] && townKey(parts[1]) !== townKey(town))) continue;
+    const candidates = reviewedGiftSchools.filter(([name, city, ...aliases]) =>
+      (!town || townKey(city) === townKey(town)) && [name,...aliases].some(v => nameKey(v) === base));
+    const row = candidates.length === 1 ? candidates[0] : null;
+    let label = row ? row[0] + ' · ' + row[1] : giftEquivalences.get(full);
+    let priority = row ? (raw === label ? 4 : parts[0] === row[0] ? 3 : base === nameKey(row[0]) ? 2 : 1) : 0;
+    if (!label) {
+      // El directori també conté registres anteriors a la validació del servidor.
+      if (!town || ![parts[0],town].every(v => /^\p{L}[\p{L}0-9 .·’'&-]{1,79}$/u.test(v)) ||
+          /\b(prova|test|inventada|pendent|rebutjat)\b/i.test(raw) ||
+          /^(?:[1-6][erntaè]|portugalbrutal)$/i.test(base)) continue;
+      label = parts[0] + ' · ' + town;
+    }
+    const identity = label.split(' · ').map((part,i) => i ? townKey(part) : nameKey(part)).join('|');
+    label = labels.get(identity) || label;
+    labels.set(identity,label);
     if (!matches.has(label) || matches.get(label).priority < priority)
       matches.set(label, {school:item.name, schoolTown:town, priority});
   }
@@ -1965,7 +2024,7 @@ async function openSchoolGift() {
     let gift = getGift();
     if (gift?.sent) {
       document.querySelector("#gift-info").hidden = true;
-      feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + gift.school + ".";
+      feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + (gift.schoolLabel || gift.school) + ".";
       return;
     }
     giftSchool.replaceChildren(new Option("Tria una escola", ""));
@@ -2003,7 +2062,8 @@ giftForm.addEventListener("submit", async event => {
   closeButton.disabled = true;
   let confirmed = false;
   giftButton.disabled = true;
-  const selectedSchool = giftSchools.get(giftSchool.value);
+  const schoolLabel = giftSchool.value;
+  const selectedSchool = giftSchools.get(schoolLabel);
   try {
     await withGiftLock(async () => {
       let gift = getGift();
@@ -2022,14 +2082,14 @@ giftForm.addEventListener("submit", async event => {
         if (result.ok !== true || !result.entries.some(entry =>
           entry.name?.toLowerCase() === gift.name.toLowerCase() &&
           Number(entry.score) === giftPoints)) throw Error("unconfirmed gift");
-        adventStore.setItem(giftKey, JSON.stringify({...gift, sent:true}));
+        adventStore.setItem(giftKey, JSON.stringify({...gift, schoolLabel, sent:true}));
       }
       if (activeDay === 24 && dialog.open) {
         giftForm.hidden = true;
         document.querySelector("#gift-info").hidden = true;
         feedback.dataset.success = "";
         confirmed = true;
-        feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + gift.school + "!";
+        feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + (gift.schoolLabel || schoolLabel) + "!";
       }
     });
   } catch {

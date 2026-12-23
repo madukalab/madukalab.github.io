@@ -1647,7 +1647,7 @@ function returnMagic(door) {
   }
 }
 function closeCard() {
-  if (giftBusy || !dialog.open || dialog.hasAttribute("data-closing")) return;
+  if (!dialog.open || dialog.hasAttribute("data-closing")) return;
   magicSound("return");
   if (reducedMotion.matches) return dialog.close();
   const initial = getComputedStyle(dialog).transform;
@@ -2135,7 +2135,7 @@ async function rankingRequest(payload) {
   if (demo24) {
     if (!payload) return {schools:[{name:"Escola de prova A"},{name:"Escola de prova B"}]};
     await new Promise(resolve=>setTimeout(resolve,900));
-    return {ok:true,entries:[{name:payload.name,score:payload.score}]};
+    return {ok:true,entries:[{name:payload.name,school:payload.school,score:payload.score}]};
   }
   const response = await fetch(rankingUrl, {
     cache: "no-store",
@@ -2168,6 +2168,10 @@ async function openSchoolGift() {
       feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + (gift.schoolLabel || gift.school) + ".";
       return;
     }
+    if (gift) {
+      showPendingGift(gift);
+      return resumeGift();
+    }
     giftSchool.replaceChildren(new Option("Tria una escola", ""));
     giftForm.hidden = false;
     giftSchool.disabled = true;
@@ -2176,18 +2180,16 @@ async function openSchoolGift() {
     giftSchools.clear();
     const result = await rankingRequest();
     if (!dialog.open || activeDay !== 24) return;
+    if (getGift()) return openSchoolGift();
     giftSchools = giftDirectory(result);
     if (!giftSchools.size) throw Error("directory");
     for (const [label, record] of giftSchools) {
       giftSchool.append(new Option(label, label));
-      if (gift && record.school === gift.school && record.schoolTown === gift.schoolTown)
-        giftSchool.value = label;
     }
-    if (gift && !giftSchool.value) gift = null;
-    giftSchool.disabled = Boolean(gift);
-    giftButton.disabled = giftBusy;
-    feedback.textContent = giftBusy ? (demo24 ? "Simulant l’enviament…" : "Enviant els punts…") : "";
-    (gift ? giftButton : giftSchool).focus();
+    giftSchool.disabled = false;
+    giftButton.disabled = false;
+    feedback.textContent = "";
+    giftSchool.focus();
   } catch {
     if (dialog.open && activeDay === 24) {
       feedback.textContent = "No s’han pogut carregar les escoles. Tanca el sobre i torna’l a obrir per reintentar-ho.";
@@ -2195,59 +2197,114 @@ async function openSchoolGift() {
   }
 }
 
-giftForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  if (!dialog.open || dialog.hasAttribute("data-closing") || giftBusy || !finalReady() || !solved.has(24) || giftForm.hidden) return;
+let retryTimer;
+function giftCardOpen() {
+  return activeDay === 24 && dialog.open && !dialog.hasAttribute("data-closing");
+}
+function showPendingGift(gift) {
+  if (!giftCardOpen()) return;
+  giftForm.hidden = true;
+  document.querySelector("#gift-info").hidden = true;
+  const school = gift.schoolLabel || gift.school;
+  feedback.textContent = demo24 ? "Simulant l’enviament…" :
+    gift.attempts ? "Regal pendent per a " + school + ". Ho tornarem a provar automàticament. Pots tancar el sobre." :
+    "Enviant els 100.000 punts a " + school + "…";
+}
+function finishGift(gift) {
+  clearTimeout(retryTimer);
+  if (!giftCardOpen()) return refresh();
+  giftForm.hidden = true;
+  document.querySelector("#gift-info").hidden = true;
+  feedback.dataset.success = "";
+  feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." :
+    "Has regalat 100.000 punts a " + (gift.schoolLabel || gift.school) + "!";
+  rewardDay = 24;
+  awaitingLight.add(24);
+  closeCard();
+}
+function scheduleGift(gift) {
+  showPendingGift(gift);
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(resumeGift, Math.max(0, gift.nextTry - Date.now()));
+}
+function resumeGift() {
+  try {
+    const gift = getGift();
+    if (gift && !gift.sent) return deliverGift();
+    if (gift?.sent) refresh();
+  } catch {}
+}
+async function deliverGift(selection) {
+  if (giftBusy) return;
   giftBusy = true;
-  const closeButton = document.querySelector("#close");
-  closeButton.disabled = true;
-  let confirmed = false;
-  giftButton.disabled = true;
-  const schoolLabel = giftSchool.value;
-  const selectedSchool = giftSchools.get(schoolLabel);
+  clearTimeout(retryTimer);
   try {
     await withGiftLock(async () => {
+      // La identitat del premi és la parella àlies + escola. No es canvia
+      // el destinatari després del primer intent, ni tan sols en una altra pestanya.
       let gift = getGift();
-      if (!gift?.sent) {
-        if (!selectedSchool) throw Error("school");
+      if (!gift) {
+        if (!selection) return;
         gift = {
-          name: gift?.name || "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
-          school: selectedSchool.school, schoolTown: selectedSchool.schoolTown, grade: "5è", score: giftPoints
+          name: "Advent26-" + crypto.randomUUID().replaceAll("-", "").slice(0,16),
+          ...selection, grade:"5è", score:giftPoints
         };
         adventStore.setItem(giftKey, JSON.stringify(gift));
       }
-      if (!gift.sent) {
-        giftSchool.disabled = true;
-        if (activeDay === 24 && dialog.open) feedback.textContent = (demo24 ? "Simulant l’enviament…" : "Enviant els punts…");
-        const result = await rankingRequest(gift);
+      if (gift.sent) return finishGift(gift);
+      if (gift.nextTry > Date.now()) return scheduleGift(gift);
+      showPendingGift(gift);
+      const {name,school,schoolTown,grade,score} = gift;
+      try {
+        if (!demo24 && navigator.onLine === false) throw Error("offline");
+        const result = await rankingRequest({name,school,schoolTown,grade,score});
+        const normalized = value => String(value || "").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
         if (result.ok !== true || !result.entries.some(entry =>
-          entry.name?.toLowerCase() === gift.name.toLowerCase() &&
+          normalized(entry.name) === normalized(name) && normalized(entry.school) === normalized(school) &&
           Number(entry.score) === giftPoints)) throw Error("unconfirmed gift");
-        adventStore.setItem(giftKey, JSON.stringify({...gift, schoolLabel, sent:true}));
+      } catch {
+        // Espera progressiva amb variació per separar els intents de tota la classe.
+        const attempts = (gift.attempts || 0) + 1;
+        const delay = Math.min(120000, 5000 * 2 ** Math.min(attempts-1,5)) * (0.5 + Math.random()/2);
+        const pending = {...gift, attempts, nextTry:Date.now()+Math.ceil(delay)};
+        scheduleGift(pending);
+        adventStore.setItem(giftKey, JSON.stringify(pending));
+        return;
       }
-      if (activeDay === 24 && dialog.open) {
-        giftForm.hidden = true;
-        document.querySelector("#gift-info").hidden = true;
-        feedback.dataset.success = "";
-        confirmed = true;
-        feedback.textContent = demo24 ? "Simulació completada. No s’han enviat punts." : "Has regalat 100.000 punts a " + (gift.schoolLabel || schoolLabel) + "!";
-      }
+      const sent = {...gift, sent:true};
+      adventStore.setItem(giftKey, JSON.stringify(sent));
+      finishGift(sent);
     });
   } catch {
-    if (activeDay === 24 && dialog.open) {
-      feedback.textContent = "No s’ha pogut confirmar el regal. Torna-ho a provar.";
+    // Sense emmagatzematge persistent no s'envia cap regal nou.
+    if (giftCardOpen()) {
+      feedback.textContent = "No s’ha pogut desar la confirmació. Reobre el sobre en aquest navegador.";
       giftButton.disabled = false;
     }
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(resumeGift, 30000);
   } finally {
     giftBusy = false;
-    closeButton.disabled = false;
-    if (confirmed && activeDay === 24 && dialog.open) {
-      rewardDay = 24;
-      awaitingLight.add(24);
-      closeCard();
-    }
   }
+}
+giftForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!giftCardOpen() || giftBusy || !finalReady() || !solved.has(24) || giftForm.hidden) return;
+  const schoolLabel = giftSchool.value;
+  const selected = giftSchools.get(schoolLabel);
+  if (!selected) return;
+  giftButton.disabled = true;
+  await deliverGift({schoolLabel, school:selected.school, schoolTown:selected.schoolTown});
 });
+if (!demo24) {
+  window.addEventListener("pageshow", resumeGift);
+  window.addEventListener("online", resumeGift);
+  window.addEventListener("storage", event => {
+    if (event.key !== giftKey || giftBusy) return;
+    if (giftSent()) finishGift(getGift());
+    else resumeGift();
+  });
+}
 
 function matchesChallenge(day, response) {
   const key = challenges[day - 1][1];

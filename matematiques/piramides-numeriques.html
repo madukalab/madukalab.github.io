@@ -3617,7 +3617,7 @@ body.dueling #duelHud{--mint:#55e6c0;display:grid;grid-template-columns:1fr 1.12
     </div>
   </main>
 
-  <footer class="wrap" id="site-footer" inert>MADUKA - Materials Educatius oberts<div id="carolCredit">Música de Nadal · <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100369" target="_blank" rel="noopener">We Wish you a Merry Christmas</a> · Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Versió en MP3 amb el volum reduït i una entrada gradual.</div></footer>
+  <footer class="wrap" id="site-footer" inert>MADUKA - Materials Educatius oberts <details id="carolCredit"><summary>Crèdits musicals</summary>Música de Nadal · <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100369" target="_blank" rel="noopener">We Wish you a Merry Christmas</a> · Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Versió en MP3 amb el volum reduït i una entrada gradual.</details></footer>
 
   <!-- MOTO IL·LUSTRADA -->
 
@@ -11568,7 +11568,10 @@ body:has(#snowPrize[open]){overflow:hidden}
 body:not(.x-on) #bellSong{display:none!important}
 #bellSong{font:bold 23px system-ui;background:linear-gradient(#b1fff2,#23c8ba);color:#08234c;border-color:#defcec}
 #bellSong[aria-pressed=false]{background:#e8eaff;color:#52618b;text-decoration:line-through}
-#carolCredit{font:500 12px/1.6 system-ui;margin-top:12px}
+#carolCredit{display:inline-block;font:500 12px/1.6 system-ui;vertical-align:baseline}
+#carolCredit summary{cursor:pointer;display:inline;text-decoration:underline;margin-inline-start:6px}
+#carolCredit[open]{display:block;margin-top:8px}
+#carolCredit[open] summary{display:block;margin:0 0 4px}
 #carolCredit a{text-decoration:underline}
 @media(max-width:370px){.x-on #game-screen .maduka-notice-toolbar button{width:36px;height:36px;min-width:0}}
 @keyframes iceOrbit{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
